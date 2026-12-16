@@ -522,9 +522,9 @@ const LandingPage = () => {
           <div className="footer-corp-inline">
             <span>Celebre Tecnologia e Sistemas LTDA.</span>
             <span className="corp-divider">•</span>
-            <span>CNPJ: 54.839.293/0001-42</span>
+            <span>CNPJ: 29.385.979/0001-45</span>
             <span className="corp-divider">•</span>
-            <span>São Paulo - SP</span>
+            <span>Vargem Grande do Sul - SP</span>
           </div>
           <p className="footer-copy">© 2026 Celebre Sistemas. Todos os direitos reservados.</p>
         </div>

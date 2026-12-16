@@ -56,7 +56,7 @@ const TermosDeUso = () => {
             </div>
             <div className="doc-meta-item">
               <i className="fa-solid fa-id-card"></i>
-              <span>CNPJ: 54.839.293/0001-42</span>
+              <span>CNPJ: 29.385.979/0001-45</span>
             </div>
           </div>
         </div>
@@ -191,7 +191,7 @@ const TermosDeUso = () => {
               Legislação e Foro
             </h2>
             <p>
-              Estes Termos de Uso são regidos e interpretados segundo as leis da República Federativa do Brasil. Fica eleito o Foro da Comarca de São Paulo/SP para dirimir quaisquer controvérsias oriundas deste instrumento.
+              Estes Termos de Uso são regidos e interpretados segundo as leis da República Federativa do Brasil. Fica eleito o Foro da Comarca de Vargem Grande do Sul/SP para dirimir quaisquer controvérsias oriundas deste instrumento.
             </p>
           </section>
 

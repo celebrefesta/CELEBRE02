@@ -56,7 +56,7 @@ const PoliticaPrivacidade = () => {
             </div>
             <div className="doc-meta-item">
               <i className="fa-solid fa-id-card"></i>
-              <span>CNPJ: 54.839.293/0001-42</span>
+              <span>CNPJ: 29.385.979/0001-45</span>
             </div>
           </div>
         </div>
@@ -186,7 +186,7 @@ const PoliticaPrivacidade = () => {
             <ul>
               <li><strong>E-mail de Privacidade:</strong> celebrefesta25@gmail.com</li>
               <li><strong>Atendimento ao Titular:</strong> (19) 99856-4109</li>
-              <li><strong>Endereço:</strong> São Paulo - SP, Brasil</li>
+              <li><strong>Endereço:</strong> Vargem Grande do Sul - SP, Brasil</li>
             </ul>
           </section>
 

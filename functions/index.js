@@ -213,10 +213,10 @@ async function dispararEmailComprovanteExclusao(email, nome, motivo, protoCustom
             <tr>
               <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 22px 30px; text-align: center; font-size: 11.5px; color: #94a3b8; line-height: 1.5;">
                 <p style="margin: 0 0 6px 0; font-weight: 600; color: #64748b;">
-                  Celebre Tecnologia e Sistemas LTDA. • CNPJ: 54.839.293/0001-42
+                  Celebre Tecnologia e Sistemas LTDA. • CNPJ: 29.385.979/0001-45
                 </p>
                 <p style="margin: 0;">
-                  São Paulo - SP • Brasil • <a href="https://celebrefesta.com.br" style="color: #94a3b8; text-decoration: underline;">celebrefesta.com.br</a>
+                  Vargem Grande do Sul - SP • Brasil • <a href="https://celebrefesta.com.br" style="color: #94a3b8; text-decoration: underline;">celebrefesta.com.br</a>
                 </p>
               </td>
             </tr>
@@ -1080,10 +1080,10 @@ exports.enviarComprovanteExclusao = functions.https.onRequest((req, res) => {
                 <tr>
                   <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 22px 30px; text-align: center; font-size: 11.5px; color: #94a3b8; line-height: 1.5;">
                     <p style="margin: 0 0 6px 0; font-weight: 600; color: #64748b;">
-                      Celebre Tecnologia e Sistemas LTDA. • CNPJ: 54.839.293/0001-42
+                      Celebre Tecnologia e Sistemas LTDA. • CNPJ: 29.385.979/0001-45
                     </p>
                     <p style="margin: 0;">
-                      São Paulo - SP • Brasil • <a href="https://celebrefesta.com.br" style="color: #94a3b8; text-decoration: underline;">celebrefesta.com.br</a>
+                      Vargem Grande do Sul - SP • Brasil • <a href="https://celebrefesta.com.br" style="color: #94a3b8; text-decoration: underline;">celebrefesta.com.br</a>
                     </p>
                   </td>
                 </tr>

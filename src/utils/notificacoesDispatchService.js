@@ -119,7 +119,7 @@ export const TAGS_DISPONIVEIS = [
   { tag: '{horario_devolucao}', label: 'Horário Devolução', exemplo: '18h00' },
   { tag: '{valor_total}', label: 'Valor Total (R$)', exemplo: '850,00' },
   { tag: '{chave_pix}', label: 'Chave Pix da Locadora', exemplo: '19998564109' },
-  { tag: '{link_contrato}', label: 'Link de Assinatura', exemplo: 'https://celebre-9f5c9.web.app/assinatura/abc123' },
+  { tag: '{link_contrato}', label: 'Link de Assinatura', exemplo: 'https://celebrefesta.com.br/assinatura/abc123' },
   { tag: '{nome_empresa}', label: 'Nome da Locadora', exemplo: 'Celebre Festas' },
   { tag: '{telefone_empresa}', label: 'Telefone da Locadora', exemplo: '(19) 99856-4109' },
   { tag: '{endereco_galpão}', label: 'Endereço do Galpão', exemplo: 'Rua das Flores, 120 - Galpão 02' }
@@ -139,7 +139,7 @@ export const interpolarTags = (texto = '', dados = {}) => {
     '{horario_devolucao}': dados.horarioDevolucao || '18h00',
     '{valor_total}': dados.valorTotal ? Number(dados.valorTotal).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '0,00',
     '{chave_pix}': dados.chavePix || dados.pix || '(19) 99856-4109',
-    '{link_contrato}': dados.linkContrato || 'https://celebre-9f5c9.web.app/assinatura/exemplo',
+    '{link_contrato}': dados.linkContrato || 'https://celebrefesta.com.br/assinatura/exemplo',
     '{nome_empresa}': dados.nomeEmpresa || 'Celebre Festas',
     '{telefone_empresa}': dados.telefoneEmpresa || '(19) 99856-4109',
     '{endereco_galpão}': dados.enderecoGalpao || 'Galpão Principal - Consulte a equipe'
@@ -959,7 +959,7 @@ export const enviarDisparoTeste = async ({ canal, contato, tenantId, dadosEmpres
     horarioDevolucao: '17h00',
     valorTotal: '450.00',
     chavePix: dadosEmpresa.chavePix || '19998564109',
-    linkContrato: 'https://celebre-9f5c9.web.app/assinatura/teste-celebre',
+    linkContrato: 'https://celebrefesta.com.br/assinatura/teste-celebre',
     nomeEmpresa,
     telefoneEmpresa: telEmpresa,
     enderecoGalpao: dadosEmpresa.enderecoCompleto || 'Rua Central de Eventos, 500 - Galpão A'
