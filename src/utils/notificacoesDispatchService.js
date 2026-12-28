@@ -374,68 +374,35 @@ export const dispararWhatsAppAutomatico = async ({
     return { sucesso: true, modo: 'nativo_link' };
   }
 
-  // ── Modo API: disparo 100% automático ─────────────────────────────────────
+  // ── Modo API: disparo 100% automático via Cloud Function autenticada (credenciais lidas no servidor) ──
   try {
+    const headers = await obterAuthHeaders();
+    const payloadWa = {
+      tenantId,
+      evento: 'disparo_whatsapp_api',
+      telefone: numDDI,
+      mensagem,
+      destinatarioNome: destinatarioNome || telefone,
+      tipoEvento
+    };
+
     let response;
-
-    // ---- Z-API ----------------------------------------------------------------
-    if (provider === 'zapi') {
-      // URL formato: https://api.z-api.io/instances/INSTANCE_ID/token/TOKEN/send-text
-      // Client-Token vai no header
-      response = await fetch(apiUrl, {
+    try {
+      response = await fetch('/api/enviar-notificacao', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Client-Token': apiKey
-        },
-        body: JSON.stringify({
-          phone: numDDI,
-          message: mensagem
-        })
+        headers,
+        body: JSON.stringify(payloadWa)
       });
+    } catch (_) {
+      response = null;
     }
 
-    // ---- Evolution API --------------------------------------------------------
-    else if (provider === 'evolution') {
-      // URL formato: https://evolution.seuservidor.com/message/sendText/INSTANCIA
-      response = await fetch(apiUrl, {
+    if (!response || !response.ok) {
+      response = await fetch('https://enviarnotificacaoautomatica-yfhz7t44jq-uc.a.run.app', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': apiKey
-        },
-        body: JSON.stringify({
-          number: numDDI,
-          options: { delay: 1200, presence: 'composing' },
-          textMessage: { text: mensagem }
-        })
+        headers,
+        body: JSON.stringify(payloadWa)
       });
-    }
-
-    // ---- Twilio WhatsApp -------------------------------------------------------
-    else if (provider === 'twilio') {
-      // apiKey formato: 'AccountSID:AuthToken:+14155238886'
-      const [accountSid, authToken, fromNumber] = apiKey.split(':');
-      const formData = new URLSearchParams();
-      formData.append('To', `whatsapp:+${numDDI}`);
-      formData.append('From', `whatsapp:${fromNumber}`);
-      formData.append('Body', mensagem);
-
-      response = await fetch(
-        `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': 'Basic ' + btoa(`${accountSid}:${authToken}`),
-            'Content-Type': 'application/x-www-form-urlencoded'
-          },
-          body: formData.toString()
-        }
-      );
-    }
-
-    else {
-      throw new Error(`Provedor "${provider}" não reconhecido. Use: zapi, evolution ou twilio.`);
     }
 
     if (!response || !response.ok) {
@@ -444,14 +411,7 @@ export const dispararWhatsAppAutomatico = async ({
     }
 
     const resJson = await response.json();
-
-    await registrarHistoricoDisparo({
-      tenantId, destinatario: destinatarioNome || telefone, contato: numDDI,
-      canal: 'whatsapp', tipoEvento, mensagem: (mensagem || '').slice(0, 300),
-      status: 'sucesso', detalhes: `Enviado via API ${provider} | ID: ${resJson?.messageId || resJson?.zaapId || resJson?.sid || 'ok'}`
-    });
-
-    return { sucesso: true, modo: `api_${provider}`, resposta: resJson };
+    return { sucesso: true, modo: resJson.modo || `api_${provider}`, resposta: resJson };
 
   } catch (err) {
     await registrarHistoricoDisparo({
@@ -545,45 +505,46 @@ export const dispararEmailResend = async ({ email, assunto, html, tenantId, dest
 };
 
 /**
- * Disparo Real de SMS via Twilio REST API
+ * Disparo Real de SMS via Cloud Function autenticada (credenciais Twilio protegidas no servidor)
  */
-export const dispararSmsTwilio = async ({ telefone, mensagem, accountSid, authToken, fromNumber, tenantId, destinatarioNome }) => {
+export const dispararSmsTwilio = async ({ telefone, mensagem, tenantId, destinatarioNome }) => {
   const numLimpo = String(telefone || '').replace(/\D/g, '');
   const to = numLimpo.startsWith('+') ? numLimpo : (numLimpo.startsWith('55') ? `+${numLimpo}` : `+55${numLimpo}`);
 
-  const formData = new URLSearchParams();
-  formData.append('To', to);
-  formData.append('From', fromNumber);
-  formData.append('Body', String(mensagem || '').slice(0, 160));
+  const headers = await obterAuthHeaders();
+  const payloadSms = {
+    tenantId,
+    evento: 'disparo_sms_twilio',
+    telefone: to,
+    mensagem: String(mensagem || '').slice(0, 160),
+    destinatarioNome: destinatarioNome || to
+  };
 
-  const authHeader = 'Basic ' + btoa(`${accountSid}:${authToken}`);
-  const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
-    method: 'POST',
-    headers: {
-      'Authorization': authHeader,
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
-    body: formData.toString()
-  });
+  let response;
+  try {
+    response = await fetch('/api/enviar-notificacao', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payloadSms)
+    });
+  } catch (_) {
+    response = null;
+  }
 
-  if (!response.ok) {
-    const errData = await response.json().catch(() => ({}));
-    throw new Error(errData.message || `Erro Twilio HTTP ${response.status}`);
+  if (!response || !response.ok) {
+    response = await fetch('https://enviarnotificacaoautomatica-yfhz7t44jq-uc.a.run.app', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payloadSms)
+    });
+  }
+
+  if (!response || !response.ok) {
+    const errData = await response?.json().catch(() => ({}));
+    throw new Error(errData?.error || errData?.message || `Erro SMS HTTP ${response?.status}`);
   }
 
   const resJson = await response.json();
-  if (tenantId) {
-    await registrarHistoricoDisparo({
-      tenantId,
-      destinatario: destinatarioNome || to,
-      contato: to,
-      canal: 'sms',
-      tipoEvento: 'disparo_sms_twilio',
-      mensagem: mensagem.slice(0, 160),
-      status: 'sucesso',
-      detalhes: `SID Twilio: ${resJson.sid}`
-    });
-  }
   return { sucesso: true, sid: resJson.sid };
 };
 

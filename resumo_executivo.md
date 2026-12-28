@@ -861,8 +861,10 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 - ✅ **🔒 Blindagem Crítica de Backend (`functions/index.js`) e Regras (`firestore.rules` / `storage.rules`)**:
   - Autenticação obrigatória (`verifyIdToken`) em todas as funções administrativas, de pagamento e de e-mail; remoção do endpoint temporário `consultarAssinaturaThiago`; cálculo oficial de preço no servidor; validação HMAC-SHA256 + idempotência atômica (`pagamentos_processados`) no webhook Mercado Pago; CORS por allowlist explícita; protocolos LGPD com `crypto.randomBytes`.
   - Bloqueio de *Tenant Hijacking* (`usuarios`/`equipe`), bloqueio de auto-promoção de plano/assinatura, isolamento multi-tenant de `financeiro_recorrentes`, `solicitacoes_lgpd` e `moodboard_elementos`, trava de imutabilidade em `contratos` assinados e criação de `storage.rules` + headers HTTP de segurança no `firebase.json`.
-- ✅ **🛡️ Blindagem Frontend, Segredos & Git (`securityUtils.js`)**:
+- ✅ **🛡️ Blindagem Frontend, Mensageria Server-Side, Segredos & Git (`securityUtils.js`)**:
   - Remoção de 100% das chaves Resend e Mercado Pago do frontend (`src/utils/*`, remoção de `src/plano.js`, remoção do proxy `/api-resend`).
+  - Migração completa dos disparos de WhatsApp API (Z-API, Evolution, Twilio) e SMS (Twilio) para `enviarNotificacaoAutomatica` no backend autenticado com filtro anti-SSRF, encerrando **15/20 achados no Lagune (100% das pendências de código zeradas)**.
+  - Remoção do fallback JSONP de `consultaCnpj.js` (mantendo apenas `fetch` JSON em BrasilAPI, MinhaReceita e CNPJ.ws) e remoção dos arquivos obsoletos `SUBIR_PLAYSTORE_AMANHA.md` e `public/celebre.apk`.
   - Eliminação total das 14 expressões regulares ReDoS (`lagune regex` zerado), neutralização de CSV Formula Injection, sanitização de SVGs (`dangerouslySetInnerHTML`) e escape completo em todas as janelas de impressão (`document.write`), validação de uploads (`MIME`/tamanho/nome seguro), SRI SHA-512 no Font Awesome e remoção de `.keystore`/`scratch/` do rastreamento Git (`git rm --cached`, arquivos locais preservados).
 - ✅ **Validação & Estratégia Play Store**: `node --check functions/index.js` e `npm run build` aprovados com **0 erros**; alterações salvas no GitHub com **deploy retido até a aprovação do app `br.com.celebre.app` na Google Play Store**.
 
@@ -920,5 +922,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 28/12/2026 — 15h00 (BRT)  
+> **⏱️ Última atualização:** 28/12/2026 — 15h10 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

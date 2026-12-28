@@ -2,11 +2,10 @@
  * Motor Centralizado de Consulta de CNPJ com Failover Multi-Provedor
  * Sistema Celebre - Consulta na Receita Federal
  * 
- * Provedores:
+ * Provedores (somente JSON via fetch HTTPS — sem JSONP):
  * 1. BrasilAPI (CORS aberto, ultra-rápido)
- * 2. ReceitaWS (JSONP nativo para contornar restrições de CORS no browser)
- * 3. MinhaReceita.org (Espelho público da base da RFB)
- * 4. CNPJ.ws Pública (API pública aberta)
+ * 2. MinhaReceita.org (Espelho público da base da RFB)
+ * 3. CNPJ.ws Pública (API pública aberta)
  */
 
 import { formatCNPJ, formatCEP, formatTelefone } from './mascaras.js';
@@ -51,58 +50,6 @@ export const limparNomeEmpresarioMEI = (razaoSocial) => {
   if (!razaoSocial || typeof razaoSocial !== 'string') return '';
   const limpo = removerDigitosBordas(razaoSocial);
   return formatarTextoEmpresa(limpo);
-};
-
-/**
- * Consulta ReceitaWS via JSONP dinâmico para contornar trava de CORS do navegador
- */
-const consultarReceitaWSJsonp = (cnpjLimpo, timeoutMs = 8000) => {
-  return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined') {
-      return reject(new Error('Ambiente sem window.'));
-    }
-
-    const callbackName = `receitaws_cb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-    const script = document.createElement('script');
-    let timer = null;
-
-    const cleanup = () => {
-      if (timer) clearTimeout(timer);
-      try {
-        delete window[callbackName];
-      } catch (_) {
-        window[callbackName] = undefined;
-      }
-      if (script && script.parentNode) {
-        script.parentNode.removeChild(script);
-      }
-    };
-
-    timer = setTimeout(() => {
-      cleanup();
-      reject(new Error('Tempo limite excedido na consulta ReceitaWS.'));
-    }, timeoutMs);
-
-    window[callbackName] = (response) => {
-      cleanup();
-      if (!response) {
-        return reject(new Error('Resposta vazia da ReceitaWS.'));
-      }
-      if (response.status === 'ERROR') {
-        return reject(new Error(response.message || 'CNPJ não encontrado na ReceitaWS.'));
-      }
-      resolve(response);
-    };
-
-    script.src = `https://receitaws.com.br/v1/cnpj/${cnpjLimpo}?callback=${callbackName}`;
-    script.async = true;
-    script.onerror = () => {
-      cleanup();
-      reject(new Error('Falha de rede ao contatar ReceitaWS.'));
-    };
-
-    document.head.appendChild(script);
-  });
 };
 
 /**
@@ -175,35 +122,7 @@ export const consultarCNPJ = async (cnpjEntrada) => {
     // Falha silenciosa, aciona failover
   }
 
-  // 2º TENTATIVA: ReceitaWS via JSONP (Oficial e tolerante a CORS)
-  if (!dadosBrutos) {
-    try {
-      const resp2 = await consultarReceitaWSJsonp(cnpjLimpo, 7000);
-      if (resp2 && (resp2.nome || resp2.fantasia)) {
-        dadosBrutos = {
-          razao_social: resp2.nome,
-          nome_fantasia: resp2.fantasia || resp2.nome,
-          cep: resp2.cep,
-          logradouro: resp2.logradouro,
-          numero: resp2.numero,
-          complemento: resp2.complemento,
-          bairro: resp2.bairro,
-          municipio: resp2.municipio,
-          uf: resp2.uf,
-          telefone: resp2.telefone,
-          email: resp2.email,
-          situacao: resp2.situacao || 'ATIVA',
-          data_abertura: resp2.abertura,
-          atividade_principal: resp2.atividade_principal?.[0]?.text || ''
-        };
-        provedorUtilizado = 'ReceitaWS';
-      }
-    } catch (_) {
-      // Falha silenciosa, aciona failover
-    }
-  }
-
-  // 3º TENTATIVA: MinhaReceita.org
+  // 2º TENTATIVA: MinhaReceita.org (JSON puro via fetch)
   if (!dadosBrutos) {
     try {
       const resp3 = await fetchComTimeout(`https://minhareceita.org/${cnpjLimpo}`, {}, 6500);

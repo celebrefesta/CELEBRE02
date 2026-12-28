@@ -1996,7 +1996,7 @@ exports.enviarNotificacaoAutomatica = functions.https.onRequest((req, res) => {
         return res.status(401).send({ error: 'Autenticação obrigatória para disparar notificações.' });
       }
 
-      const { tenantId, evento, destinatario, dados, email, assunto, html, destinatarioNome } = req.body;
+      const { tenantId, evento, destinatario, dados, email, assunto, html, destinatarioNome, telefone, mensagem, tipoEvento } = req.body;
       if (!isSuperAdminToken(decoded)) {
         if (!tenantId || tenantId === 'sistema') {
           return res.status(403).send({ error: 'Envios de sistema são restritos ao Super Admin.' });
@@ -2006,6 +2006,165 @@ exports.enviarNotificacaoAutomatica = functions.https.onRequest((req, res) => {
           return res.status(403).send({ error: 'Usuário sem permissão para disparar notificações deste tenant.' });
         }
       }
+
+      // Helper anti-SSRF para URLs de provedores externos (Z-API / Evolution)
+      const validarUrlExternaSegura = (rawUrl) => {
+        try {
+          const u = new URL(String(rawUrl || '').trim());
+          if (u.protocol !== 'https:') return null;
+          const host = u.hostname.toLowerCase();
+          if (
+            host === 'localhost' ||
+            host === '::1' ||
+            host.endsWith('.local') ||
+            host.endsWith('.internal') ||
+            /^127\./.test(host) ||
+            /^10\./.test(host) ||
+            /^192\.168\./.test(host) ||
+            /^169\.254\./.test(host) ||
+            /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+          ) {
+            return null;
+          }
+          return u.href;
+        } catch (_) {
+          return null;
+        }
+      };
+
+      const carregarProvedoresTenant = async (tId) => {
+        let prov = null;
+        try {
+          const empSnap = await db.collection('configuracoes_empresa').doc(tId).get();
+          if (empSnap.exists && empSnap.data()?.configuracoesNotificacoes?.provedores) {
+            prov = empSnap.data().configuracoesNotificacoes.provedores;
+          }
+        } catch (_) {}
+        if (!prov) {
+          try {
+            const notifSnap = await db.collection('configuracoes_notificacoes').doc(tId).get();
+            if (notifSnap.exists && notifSnap.data()?.provedores) {
+              prov = notifSnap.data().provedores;
+            }
+          } catch (_) {}
+        }
+        return prov || {};
+      };
+
+      // 📱 ROTA SEGURA SERVER-SIDE: WhatsApp API (Z-API / Evolution / Twilio)
+      if (evento === 'disparo_whatsapp_api') {
+        const provedores = await carregarProvedoresTenant(tenantId);
+        const provider = String(provedores.whatsappProvider || '').toLowerCase().trim();
+        const apiUrl = provedores.whatsappApiUrl || '';
+        const apiKey = provedores.whatsappApiKey || '';
+        const numLimpo = String(telefone || '').replace(/\D/g, '');
+        if (!numLimpo || numLimpo.length < 10) {
+          return res.status(400).send({ error: 'Telefone inválido para envio WhatsApp.' });
+        }
+        const numDDI = numLimpo.startsWith('55') ? numLimpo : `55${numLimpo}`;
+        const textoMsg = String(mensagem || '').slice(0, 4000);
+
+        let respWa;
+        if (provider === 'zapi') {
+          const urlSegura = validarUrlExternaSegura(apiUrl);
+          if (!urlSegura || !apiKey) return res.status(400).send({ error: 'Configuração Z-API inválida ou URL não HTTPS.' });
+          respWa = await fetch(urlSegura, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Client-Token': apiKey },
+            body: JSON.stringify({ phone: numDDI, message: textoMsg })
+          });
+        } else if (provider === 'evolution') {
+          const urlSegura = validarUrlExternaSegura(apiUrl);
+          if (!urlSegura || !apiKey) return res.status(400).send({ error: 'Configuração Evolution inválida ou URL não HTTPS.' });
+          respWa = await fetch(urlSegura, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'apikey': apiKey },
+            body: JSON.stringify({
+              number: numDDI,
+              options: { delay: 1200, presence: 'composing' },
+              textMessage: { text: textoMsg }
+            })
+          });
+        } else if (provider === 'twilio') {
+          const [accountSid, authToken, fromNumber] = String(apiKey).split(':');
+          if (!accountSid || !authToken || !fromNumber || !/^[A-Za-z0-9]+$/.test(accountSid)) {
+            return res.status(400).send({ error: 'Credenciais Twilio WhatsApp incompletas.' });
+          }
+          const formData = new URLSearchParams();
+          formData.append('To', `whatsapp:+${numDDI}`);
+          formData.append('From', `whatsapp:${fromNumber}`);
+          formData.append('Body', textoMsg);
+          const basic = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+          respWa = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`, {
+            method: 'POST',
+            headers: { 'Authorization': `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+          });
+        } else {
+          return res.status(400).send({ error: 'Provedor WhatsApp não configurado ou não suportado.' });
+        }
+
+        const resJsonWa = await respWa.json().catch(() => ({}));
+        if (!respWa.ok) {
+          return res.status(respWa.status).send({ error: resJsonWa?.message || resJsonWa?.error || `Erro HTTP ${respWa.status}` });
+        }
+
+        await db.collection('historico_notificacoes').add({
+          tenantId,
+          evento: tipoEvento || 'disparo_whatsapp_api',
+          destinatario: destinatarioNome || numDDI,
+          contato: numDDI,
+          canal: 'whatsapp',
+          mensagem: textoMsg.slice(0, 300),
+          status: 'sucesso',
+          detalhes: `Enviado via servidor (${provider}) | ID: ${resJsonWa?.messageId || resJsonWa?.zaapId || resJsonWa?.sid || 'ok'}`,
+          enviadoEm: new Date().toISOString(),
+          timestamp: Date.now()
+        });
+        return res.status(200).send({ sucesso: true, modo: `api_${provider}`, id: resJsonWa?.messageId || resJsonWa?.zaapId || resJsonWa?.sid || 'ok' });
+      }
+
+      // 📩 ROTA SEGURA SERVER-SIDE: SMS Twilio
+      if (evento === 'disparo_sms_twilio') {
+        const provedores = await carregarProvedoresTenant(tenantId);
+        const accountSid = provedores.twilioAccountSid || '';
+        const authToken = provedores.twilioAuthToken || '';
+        const fromNumber = provedores.twilioFromNumber || '';
+        if (!accountSid || !authToken || !fromNumber || !/^[A-Za-z0-9]+$/.test(accountSid)) {
+          return res.status(400).send({ error: 'Credenciais Twilio SMS não configuradas no servidor.' });
+        }
+        const numLimpo = String(telefone || '').replace(/\D/g, '');
+        const to = numLimpo.startsWith('55') ? `+${numLimpo}` : `+55${numLimpo}`;
+        const textoSms = String(mensagem || '').slice(0, 160);
+        const formData = new URLSearchParams();
+        formData.append('To', to);
+        formData.append('From', fromNumber);
+        formData.append('Body', textoSms);
+        const basic = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+        const respSms = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`, {
+          method: 'POST',
+          headers: { 'Authorization': `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: formData.toString()
+        });
+        const resJsonSms = await respSms.json().catch(() => ({}));
+        if (!respSms.ok) {
+          return res.status(respSms.status).send({ error: resJsonSms?.message || `Erro Twilio HTTP ${respSms.status}` });
+        }
+        await db.collection('historico_notificacoes').add({
+          tenantId,
+          evento: 'disparo_sms_twilio',
+          destinatario: destinatarioNome || to,
+          contato: to,
+          canal: 'sms',
+          mensagem: textoSms,
+          status: 'sucesso',
+          detalhes: `SID Twilio (servidor): ${resJsonSms.sid}`,
+          enviadoEm: new Date().toISOString(),
+          timestamp: Date.now()
+        });
+        return res.status(200).send({ sucesso: true, sid: resJsonSms.sid });
+      }
+
       const RESEND_API_KEY = getResendApiKey();
 
       // Se for disparo direto para um e-mail (ex: teste operacional ou disparo unitário sem bloqueio de CORS)

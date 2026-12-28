@@ -6,7 +6,9 @@
 - ⚡ **Autenticação, Preço no Servidor, Idempotência de Webhook, CORS e Remoção de Segredos em Cloud Functions (`functions/index.js`)**
 - 🛡️ **Utilitário Central de Segurança (`src/utils/securityUtils.js`), Eliminação de 14 ReDoS, CSV Injection, XSS (SVG/`document.write`) e SRI**
 - 🔑 **Higiene do Repositório Git (`.gitignore` + Remoção de `.keystore`, `signing-key-info.txt` e `scratch/` do índice Git)**
-- 📱 **Preservação 100% da Revisão da Google Play Store (`br.com.celebre.app` em análise — nenhum deploy em produção executado nesta rodada)**
+- 🔒 **100% das Pendências de Código Zeradas no Lagune (15/20 fechadas em `.lagune/memory/history.md`; restam apenas os 5 passos de nuvem pós-Play Store)**
+- 📱 **WhatsApp/SMS (Twilio, Z-API, Evolution) 100% Migrados para Cloud Function Autenticada com Proteção Anti-SSRF**
+- 🧹 **Eliminação de JSONP (`consultaCnpj.js`) e Limpeza de Artefatos Obsoletos (`SUBIR_PLAYSTORE_AMANHA.md`, `public/celebre.apk`)**
 
 **Arquivos de Escopo Principal:**
 - [.lagune/memory/charter.md](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.lagune/memory/charter.md) & [.lagune/memory/history.md](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.lagune/memory/history.md)
@@ -55,6 +57,9 @@
 * Criado [src/utils/securityUtils.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/utils/securityUtils.js) com `obterAuthHeaders`, `escapeHtml`, `sanitizarUrlSegura`, `sanitizarSvg`, `sanitizarCelulaCSV`, `validarArquivoUpload` e `gerarNomeArquivoSeguro`.
 * Removido `src/plano.js`, proxy `/api-resend` em [vite.config.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/vite.config.js) e todas as chaves hardcoded de e-mail; atualizados todos os chamadores de pagamento/cancelamento/admin para enviar ID Token.
 * Escapados todos os 4 pontos de SVG `dangerouslySetInnerHTML` e todas as janelas `document.write` (`Financeiro`, `Locacoes`, `Compras`, `Logistica`, `AbaCatalogoEstoque`, `AbaMarketing`); neutralizado CSV Injection em `AbaFaturamentoAdmin`, `Clientes` e `Financeiro`.
+* Migrados os disparos automáticos de WhatsApp API (Z-API, Evolution, Twilio) e SMS (Twilio) de [notificacoesDispatchService.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/utils/notificacoesDispatchService.js) para `enviarNotificacaoAutomatica` em [functions/index.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/functions/index.js) com leitura de credenciais direto do Firestore no servidor e filtro anti-SSRF (HTTPS obrigatório, bloqueio de IPs privados/localhost).
+* Removido o fallback JSONP (`<script>` externo da ReceitaWS) de [consultaCnpj.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/utils/consultaCnpj.js), mantendo os 3 provedores JSON seguros via `fetch` (`BrasilAPI`, `MinhaReceita`, `CNPJ.ws`).
+* Removidos o guia obsoleto `SUBIR_PLAYSTORE_AMANHA.md` e o pacote legado `public/celebre.apk` (substituído pelo novo app oficial `br.com.celebre.app` em revisão na Google Play Store).
 * Eliminadas todas as 14 regexes ReDoS; adicionado SRI SHA-512 ao Font Awesome em [index.html](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/index.html); atualizados `.gitignore` e índice Git (`git rm --cached`) para remover `.keystore`, `signing-key-info.txt` e `scratch/` sem apagar arquivos locais.
 
 ---
@@ -66,7 +71,7 @@ Assim que `br.com.celebre.app` for aprovado na Google Play Store:
 2. Validar caminhos ativos no Firebase Storage Console antes de publicar `storage.rules`.
 3. Publicar em produção: `firebase deploy --only hosting,functions,firestore:rules,storage`.
 4. **Rotacionar (revogar e gerar novas)** as chaves antigas no painel do Resend e do Mercado Pago.
-5. Executar `npm audit --omit=dev` e avaliar migração das chamadas Twilio/Z-API/Evolution para Cloud Function.
+5. Executar `npm audit --omit=dev` com acesso à internet e restringir a Web API Key (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`) + ativar Firebase App Check no Google Cloud/Firebase Console.
 
 ---
 

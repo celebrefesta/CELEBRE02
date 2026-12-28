@@ -99,3 +99,10 @@
 - **Category:** Inclusion of Functionality from Untrusted Control Sphere and Unneeded Build Scripts (CWE-829)
 - **What it is:** Scripts temporários de geração e verificação de pacotes Android mantidos na pasta de rascunhos do repositório invocam `child_process.exec` com comandos de shell, e a página principal carrega a folha de estilo externa do Font Awesome via CDN pública (`cdnjs.cloudflare.com`) sem atributo de integridade criptográfica (`integrity`) nem `crossorigin`.
 - **Closed:** 2026-12-28
+
+### Client-side third-party messaging credentials and direct browser API calls
+
+- **Classification:** High
+- **Category:** Cleartext Exposure of Third-Party API Credentials to Client (CWE-522)
+- **What it is:** O serviço de despacho de notificações no navegador lê credenciais de APIs externas de WhatsApp/SMS (como Account SID e Auth Token do Twilio ou chaves Z-API/Evolution) armazenadas nas configurações da empresa e realiza chamadas HTTP autenticadas diretamente do frontend.
+- **Closed:** 2026-12-28

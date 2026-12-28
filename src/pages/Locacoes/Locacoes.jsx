@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import './Locacoes.css';
 import { db } from '../../firebaseConfig';
 import { collection, getDocs, deleteDoc, doc, updateDoc, addDoc, getDoc, serverTimestamp, query, where } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth'; 
+import { getAuth } from 'firebase/auth';
 import { gerarPropostaPDF } from '../../utils/gerarPropostaPDF';
 import { escapeHtml, sanitizarUrlSegura } from '../../utils/securityUtils';
 import ModalCalendarioDisponibilidade from './ModalCalendarioDisponibilidade';
@@ -14,22 +14,22 @@ import ModalBipagemGalpao from '../Logistica/ModalBipagemGalpao';
 
 // 🟢 ÍCONE OFICIAL DO WHATSAPP (VETORIAL #25D366)
 const IconeWhatsApp = ({ size = 15, color = "#25D366" }) => (
-  <svg 
-    width={size} 
-    height={size} 
-    viewBox="0 0 24 24" 
-    fill="none" 
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
     xmlns="http://www.w3.org/2000/svg"
     style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
   >
-    <path 
-      d="M17.472 14.382C17.15 14.22 15.57 13.441 15.275 13.334C14.98 13.227 14.766 13.173 14.551 13.495C14.337 13.816 13.72 14.539 13.533 14.754C13.345 14.968 13.158 14.995 12.836 14.834C12.514 14.673 11.478 14.333 10.247 13.236C9.289 12.382 8.642 11.328 8.455 11.006C8.267 10.685 8.435 10.51 8.597 10.35C8.742 10.205 8.92 9.972 9.081 9.785C9.242 9.597 9.296 9.463 9.403 9.249C9.51 9.034 9.457 8.847 9.376 8.686C9.296 8.525 8.653 6.945 8.385 6.299C8.124 5.671 7.859 5.756 7.662 5.746C7.474 5.736 7.26 5.734 7.045 5.734C6.831 5.734 6.483 5.814 6.188 6.136C5.893 6.457 5.063 7.234 5.063 8.815C5.063 10.395 6.215 11.922 6.376 12.137C6.537 12.351 8.642 15.602 11.868 16.993C12.636 17.324 13.237 17.523 13.704 17.671C14.475 17.916 15.176 17.881 15.731 17.798C16.35 17.706 17.636 17.02 17.904 16.27C18.172 15.519 18.172 14.876 18.092 14.742C18.011 14.608 17.797 14.544 17.472 14.382Z" 
+    <path
+      d="M17.472 14.382C17.15 14.22 15.57 13.441 15.275 13.334C14.98 13.227 14.766 13.173 14.551 13.495C14.337 13.816 13.72 14.539 13.533 14.754C13.345 14.968 13.158 14.995 12.836 14.834C12.514 14.673 11.478 14.333 10.247 13.236C9.289 12.382 8.642 11.328 8.455 11.006C8.267 10.685 8.435 10.51 8.597 10.35C8.742 10.205 8.92 9.972 9.081 9.785C9.242 9.597 9.296 9.463 9.403 9.249C9.51 9.034 9.457 8.847 9.376 8.686C9.296 8.525 8.653 6.945 8.385 6.299C8.124 5.671 7.859 5.756 7.662 5.746C7.474 5.736 7.26 5.734 7.045 5.734C6.831 5.734 6.483 5.814 6.188 6.136C5.893 6.457 5.063 7.234 5.063 8.815C5.063 10.395 6.215 11.922 6.376 12.137C6.537 12.351 8.642 15.602 11.868 16.993C12.636 17.324 13.237 17.523 13.704 17.671C14.475 17.916 15.176 17.881 15.731 17.798C16.35 17.706 17.636 17.02 17.904 16.27C18.172 15.519 18.172 14.876 18.092 14.742C18.011 14.608 17.797 14.544 17.472 14.382Z"
       fill={color}
     />
-    <path 
-      fillRule="evenodd" 
-      clipRule="evenodd" 
-      d="M12.004 2C6.48 2 2 6.48 2 12.004C2 13.768 2.46 15.424 3.264 16.864L2.052 21.32L6.612 20.124C8.008 20.884 9.608 21.32 11.296 21.32C11.532 21.32 11.768 21.312 12.004 21.3C17.528 21.3 22.008 16.82 22.008 11.296C22.008 5.772 17.528 2 12.004 2ZM12.004 19.64C10.536 19.64 9.144 19.236 7.944 18.524L7.656 18.352L4.956 19.06L5.676 16.428L5.488 16.128C4.704 14.88 4.288 13.416 4.288 11.892C4.288 7.692 7.744 4.276 11.944 4.276C16.144 4.276 19.56 7.692 19.56 11.892C19.56 16.092 16.204 19.64 12.004 19.64Z" 
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12.004 2C6.48 2 2 6.48 2 12.004C2 13.768 2.46 15.424 3.264 16.864L2.052 21.32L6.612 20.124C8.008 20.884 9.608 21.32 11.296 21.32C11.532 21.32 11.768 21.312 12.004 21.3C17.528 21.3 22.008 16.82 22.008 11.296C22.008 5.772 17.528 2 12.004 2ZM12.004 19.64C10.536 19.64 9.144 19.236 7.944 18.524L7.656 18.352L4.956 19.06L5.676 16.428L5.488 16.128C4.704 14.88 4.288 13.416 4.288 11.892C4.288 7.692 7.744 4.276 11.944 4.276C16.144 4.276 19.56 7.692 19.56 11.892C19.56 16.092 16.204 19.64 12.004 19.64Z"
       fill={color}
     />
   </svg>
@@ -37,40 +37,40 @@ const IconeWhatsApp = ({ size = 15, color = "#25D366" }) => (
 
 // 🏷️ TIPOS DE EVENTO DISPONÍVEIS
 const TIPOS_EVENTO = [
-  { value: 'aniversario',       label: 'Aniversário',       emoji: '🎂' },
-  { value: 'casamento',         label: 'Casamento',         emoji: '💍' },
-  { value: 'formatura',         label: 'Formatura',         emoji: '🎓' },
-  { value: 'corporativo',       label: 'Corporativo',       emoji: '💼' },
-  { value: 'cha_bebe',          label: 'Chá de Bebê',       emoji: '👶' },
-  { value: 'debutante',         label: 'Debutante',         emoji: '👑' },
-  { value: 'batizado',          label: 'Batizado',          emoji: '⛪' },
-  { value: 'confraternizacao',  label: 'Confraternização', emoji: '🥂' },
-  { value: 'outro',             label: 'Outro',             emoji: '🎉' },
+  { value: 'aniversario', label: 'Aniversário', emoji: '🎂' },
+  { value: 'casamento', label: 'Casamento', emoji: '💍' },
+  { value: 'formatura', label: 'Formatura', emoji: '🎓' },
+  { value: 'corporativo', label: 'Corporativo', emoji: '💼' },
+  { value: 'cha_bebe', label: 'Chá de Bebê', emoji: '👶' },
+  { value: 'debutante', label: 'Debutante', emoji: '👑' },
+  { value: 'batizado', label: 'Batizado', emoji: '⛪' },
+  { value: 'confraternizacao', label: 'Confraternização', emoji: '🥂' },
+  { value: 'outro', label: 'Outro', emoji: '🎉' },
 ];
 
 const Locacoes = () => {
   const navigate = useNavigate();
-  const location = useLocation(); 
+  const location = useLocation();
 
   const auth = getAuth();
   const usuarioLogado = auth.currentUser;
-  
+
   // 🔥 CHAVE MESTRA: Pega o ID da empresa no navegador ou o do próprio usuário
   const tenantId = localStorage.getItem('tenantId') || usuarioLogado?.uid;
 
   const [lista, setLista] = useState([]);
   const [busca, setBusca] = useState('');
-  
+
   const [filtroStatus, setFiltroStatus] = useState('todos');
-  const [filtroServico, setFiltroServico] = useState('todos'); 
+  const [filtroServico, setFiltroServico] = useState('todos');
   const [filtroOrdenacao, setFiltroOrdenacao] = useState('recentes');
-  const [filtroDataEvento, setFiltroDataEvento] = useState(''); 
+  const [filtroDataEvento, setFiltroDataEvento] = useState('');
   const [filtroPeriodo, setFiltroPeriodo] = useState('todos');
   // 🚨 FILTROS RÁPIDOS DE OPERAÇÃO DO DIA E ROMANEIO
   const [filtroOperacao, setFiltroOperacao] = useState('todos'); // 'todos' | 'saem_hoje' | 'entram_hoje' | 'atrasados'
   const [modalRomaneioPedido, setModalRomaneioPedido] = useState(null);
   const [modalBipagemLocacao, setModalBipagemLocacao] = useState(null);
-  
+
   const [loading, setLoading] = useState(true);
   const [menuAberto, setMenuAberto] = useState(null);
 
@@ -109,9 +109,9 @@ const Locacoes = () => {
   const calcularLucroFesta = (pedido) => {
     const faturamento = Number(pedido.valorTotal || pedido.total || 0);
     const pedId = pedido.id;
-    const pedNum = pedido.numeroPedido || (pedido.id ? pedido.id.slice(0,6) : '');
+    const pedNum = pedido.numeroPedido || (pedido.id ? pedido.id.slice(0, 6) : '');
 
-    const comprasVinculadas = (listaCompras || []).filter(c => 
+    const comprasVinculadas = (listaCompras || []).filter(c =>
       (c.locacaoId && c.locacaoId === pedId) ||
       (c.numeroPedido && c.numeroPedido === pedNum) ||
       (c.vinculo && (c.vinculo.includes(pedNum) || c.vinculo.includes(pedId)))
@@ -221,9 +221,9 @@ const Locacoes = () => {
   const [modalEvento, setModalEvento] = useState(null);
   const [modalPagamento, setModalPagamento] = useState(false);
   const [pedidoSelecionado, setPedidoSelecionado] = useState(null);
-  const [pagamento, setPagamento] = useState({ 
-    valor: '', 
-    formaPagto: 'Pix', 
+  const [pagamento, setPagamento] = useState({
+    valor: '',
+    formaPagto: 'Pix',
     data: new Date().toISOString().split('T')[0],
     comprovanteNome: '',
     comprovantePreview: ''
@@ -397,8 +397,8 @@ const Locacoes = () => {
 
   useEffect(() => {
     if (!usuarioLogado) {
-        navigate('/login');
-        return;
+      navigate('/login');
+      return;
     }
 
     if (location.state && location.state.buscarPedidoId) {
@@ -411,7 +411,7 @@ const Locacoes = () => {
   const carregarLocacoes = async () => {
     if (!usuarioLogado) return;
     setLoading(true);
-    
+
     try {
       // 🎯 BUSCA DADOS DA EMPRESA EM PARALELO
       const qClientes = query(collection(db, "clientes"), where("userId", "==", tenantId));
@@ -436,10 +436,10 @@ const Locacoes = () => {
       const dicionarioClientes = {};
       const mapaObjetosClientes = {};
       clientesSnapshot.forEach(d => {
-          const cData = d.data();
-          const nomeC = cData.nome || cData.nomeFantasia || cData.razaoSocial || cData.nomeCompleto || "Sem Nome";
-          dicionarioClientes[d.id] = nomeC;
-          mapaObjetosClientes[d.id] = { id: d.id, ...cData };
+        const cData = d.data();
+        const nomeC = cData.nome || cData.nomeFantasia || cData.razaoSocial || cData.nomeCompleto || "Sem Nome";
+        dicionarioClientes[d.id] = nomeC;
+        mapaObjetosClientes[d.id] = { id: d.id, ...cData };
       });
       setClientesObjMap(mapaObjetosClientes);
 
@@ -455,48 +455,48 @@ const Locacoes = () => {
         const idSalvo = data.clienteId || data.idCliente || (typeof data.cliente === 'string' ? data.cliente : null);
 
         if (idSalvo && dicionarioClientes[idSalvo]) {
-            nomeDoClienteReal = dicionarioClientes[idSalvo];
+          nomeDoClienteReal = dicionarioClientes[idSalvo];
         } else if (data.cliente && typeof data.cliente === 'object') {
-            nomeDoClienteReal = data.cliente.nome || data.cliente.nomeFantasia || nomeDoClienteReal;
+          nomeDoClienteReal = data.cliente.nome || data.cliente.nomeFantasia || nomeDoClienteReal;
         }
 
         let tipoServico = "DECORAÇÃO";
         if (data.tipoServico || data.tipoDaFesta || data.modalidade) {
-           tipoServico = String(data.tipoServico || data.tipoDaFesta || data.modalidade).toUpperCase();
+          tipoServico = String(data.tipoServico || data.tipoDaFesta || data.modalidade).toUpperCase();
         } else if (data.logistica && String(data.logistica.tipoFrete || data.logistica.frete).toUpperCase().includes('RETIRADA')) {
-           tipoServico = "PEGUE E MONTE";
+          tipoServico = "PEGUE E MONTE";
         }
-        
+
         let timestampCriacao = 0;
         if (data.criadoEm) {
-            timestampCriacao = data.criadoEm.toMillis ? data.criadoEm.toMillis() : new Date(data.criadoEm).getTime();
+          timestampCriacao = data.criadoEm.toMillis ? data.criadoEm.toMillis() : new Date(data.criadoEm).getTime();
         }
 
         let statusReal = String(data.status || '').toLowerCase().trim();
         let isVencido = false;
 
         if (data.dataRetirada && data.dataRetirada < hojeStr) {
-            if (statusReal.includes('orcam')) {
-                isVencido = true;
-            }
+          if (statusReal.includes('orcam')) {
+            isVencido = true;
+          }
         }
 
-        return { 
-            id: doc.id, 
-            ...data, 
-            status: statusReal, 
-            isOrcamentoVencido: isVencido,
-            clienteNome: nomeDoClienteReal, 
-            tipoServicoFormatado: tipoServico, 
-            createdAtMs: timestampCriacao 
+        return {
+          id: doc.id,
+          ...data,
+          status: statusReal,
+          isOrcamentoVencido: isVencido,
+          clienteNome: nomeDoClienteReal,
+          tipoServicoFormatado: tipoServico,
+          createdAtMs: timestampCriacao
         };
       });
 
       setLista(dados);
-    } catch (error) { 
-        console.error(error);
-    } finally { 
-        setLoading(false); 
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -504,7 +504,7 @@ const Locacoes = () => {
   const handleFinalizarPedidoRapido = async (pedido) => {
     const num = pedido.numeroPedido || (pedido.id ? pedido.id.slice(0, 6).toUpperCase() : '');
     const cliente = pedido.clienteNome || 'Cliente';
-    
+
     const confirmacao = window.confirm(
       `✅ FINALIZAR PEDIDO #${num} (${cliente})?\n\n` +
       `Isso registrará a devolução das peças ao galpão, liberará os itens no estoque e moverá o pedido para a aba FINALIZADOS.\n\n` +
@@ -555,12 +555,12 @@ const Locacoes = () => {
         if (pedidoParaExcluir) {
           try {
             await addDoc(collection(db, "logs_atividades"), {
-              empresaId: tenantId, 
+              empresaId: tenantId,
               funcionarioId: usuarioLogado.uid,
               nomeFuncionario: localStorage.getItem('funcName') || usuarioLogado.displayName || usuarioLogado.email || "Equipe",
               acao: "EXCLUSÃO DE PEDIDO",
               tipo: "EXCLUSAO",
-              detalhes: `Excluiu permanentemente o pedido #${pedidoParaExcluir.numeroPedido || id.substring(0,6).toUpperCase()} do cliente ${pedidoParaExcluir.clienteNome}`,
+              detalhes: `Excluiu permanentemente o pedido #${pedidoParaExcluir.numeroPedido || id.substring(0, 6).toUpperCase()} do cliente ${pedidoParaExcluir.clienteNome}`,
               dataHora: new Date().toISOString()
             });
           } catch (errorEspiao) {
@@ -645,39 +645,39 @@ const Locacoes = () => {
       return;
     }
     setSalvandoPagamento(true);
-    
+
     try {
       const novoValorPago = Number(pedidoSelecionado.valorPago || 0) + Number(pagamento.valor);
-      await updateDoc(doc(db, "locacoes", pedidoSelecionado.id), { 
+      await updateDoc(doc(db, "locacoes", pedidoSelecionado.id), {
         valorPago: novoValorPago,
         ultimoComprovanteUrl: pagamento.comprovantePreview || null,
         ultimoComprovanteNome: pagamento.comprovanteNome || null
       });
-      
+
       // 🎯 CAIXA DA EMPRESA
       await addDoc(collection(db, "financeiro_lancamentos"), {
-        tipo: 'entrada', 
-        categoria: 'Locação', 
-        valor: Number(pagamento.valor), 
+        tipo: 'entrada',
+        categoria: 'Locação',
+        valor: Number(pagamento.valor),
         formaPagto: pagamento.formaPagto,
-        data: pagamento.data, 
-        status: 'pago', 
+        data: pagamento.data,
+        status: 'pago',
         comprovanteUrl: pagamento.comprovantePreview || null,
         comprovanteNome: pagamento.comprovanteNome || null,
         createdAt: serverTimestamp(),
-        descricao: `Ref. Pedido #${pedidoSelecionado.numeroPedido || (pedidoSelecionado.id ? pedidoSelecionado.id.substring(0,6) : 'S/N')} - ${pedidoSelecionado.clienteNome}`,
-        userId: tenantId 
+        descricao: `Ref. Pedido #${pedidoSelecionado.numeroPedido || (pedidoSelecionado.id ? pedidoSelecionado.id.substring(0, 6) : 'S/N')} - ${pedidoSelecionado.clienteNome}`,
+        userId: tenantId
       });
 
       // 🔥 INÍCIO DO ESPIÃO (REGISTRO DE PAGAMENTO) 🔥
       try {
         await addDoc(collection(db, "logs_atividades"), {
-          empresaId: tenantId, 
+          empresaId: tenantId,
           funcionarioId: usuarioLogado.uid,
           nomeFuncionario: localStorage.getItem('funcName') || usuarioLogado.displayName || usuarioLogado.email || "Equipe",
           acao: "REGISTRO DE PAGAMENTO",
           tipo: "EDICAO",
-          detalhes: `Registrou entrada de R$ ${Number(pagamento.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})} via ${pagamento.formaPagto} no pedido #${pedidoSelecionado.numeroPedido || pedidoSelecionado.id.substring(0,6).toUpperCase()} (${pedidoSelecionado.clienteNome})`,
+          detalhes: `Registrou entrada de R$ ${Number(pagamento.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} via ${pagamento.formaPagto} no pedido #${pedidoSelecionado.numeroPedido || pedidoSelecionado.id.substring(0, 6).toUpperCase()} (${pedidoSelecionado.clienteNome})`,
           dataHora: new Date().toISOString()
         });
       } catch (errorEspiao) {
@@ -688,11 +688,11 @@ const Locacoes = () => {
       alert("Recebido com sucesso!");
       carregarLocacoes();
       setModalPagamento(false);
-    } catch (e) { 
+    } catch (e) {
       console.error("Erro ao registrar pagamento:", e);
       alert(`Erro ao salvar pagamento: ${e.message || 'Erro desconhecido'}`);
-    } finally { 
-      setSalvandoPagamento(false); 
+    } finally {
+      setSalvandoPagamento(false);
     }
   };
 
@@ -703,13 +703,13 @@ const Locacoes = () => {
     filtrados = filtrados.filter(i => {
       const nomeMatch = (i.clienteNome || '').toLowerCase().includes(termo);
       const numeroAppMatch = (i.numeroPedido || '').includes(termo);
-      const idRealMatch = (i.id || '').toLowerCase().includes(termo); 
+      const idRealMatch = (i.id || '').toLowerCase().includes(termo);
       return nomeMatch || numeroAppMatch || idRealMatch;
     });
   }
 
   if (filtroDataEvento) {
-      filtrados = filtrados.filter(i => i.dataRetirada === filtroDataEvento);
+    filtrados = filtrados.filter(i => i.dataRetirada === filtroDataEvento);
   }
 
   if (filtroPeriodo === 'hoje') {
@@ -772,44 +772,44 @@ const Locacoes = () => {
   }
 
   if (filtroStatus === 'todos') {
-      filtrados = filtrados.filter(i => {
-          const st = String(i.status || '').toLowerCase();
-          return !st.includes('cancelado') && !st.includes('finalizado') && !i.isOrcamentoVencido;
-      });
+    filtrados = filtrados.filter(i => {
+      const st = String(i.status || '').toLowerCase();
+      return !st.includes('cancelado') && !st.includes('finalizado') && !i.isOrcamentoVencido;
+    });
   } else if (filtroStatus === 'orcamentos') {
-      filtrados = filtrados.filter(i => {
-          const st = String(i.status || '').toLowerCase();
-          return st.includes('orcam') && !i.isOrcamentoVencido;
-      });
+    filtrados = filtrados.filter(i => {
+      const st = String(i.status || '').toLowerCase();
+      return st.includes('orcam') && !i.isOrcamentoVencido;
+    });
   } else if (filtroStatus === 'confirmados') {
-      filtrados = filtrados.filter(i => {
-          const st = String(i.status || '').toLowerCase();
-          return !st.includes('orcam') && !st.includes('cancelado') && !st.includes('finalizado') && !i.isOrcamentoVencido;
-      });
+    filtrados = filtrados.filter(i => {
+      const st = String(i.status || '').toLowerCase();
+      return !st.includes('orcam') && !st.includes('cancelado') && !st.includes('finalizado') && !i.isOrcamentoVencido;
+    });
   } else if (filtroStatus === 'finalizados') {
-      filtrados = filtrados.filter(i => {
-          const st = String(i.status || '').toLowerCase();
-          return st.includes('finalizado');
-      });
+    filtrados = filtrados.filter(i => {
+      const st = String(i.status || '').toLowerCase();
+      return st.includes('finalizado');
+    });
   } else if (filtroStatus === 'cancelados') {
-      filtrados = filtrados.filter(i => {
-          const st = String(i.status || '').toLowerCase();
-          return st.includes('cancelado') || i.isOrcamentoVencido;
-      });
+    filtrados = filtrados.filter(i => {
+      const st = String(i.status || '').toLowerCase();
+      return st.includes('cancelado') || i.isOrcamentoVencido;
+    });
   }
 
   if (filtroServico === 'pegue') {
-      filtrados = filtrados.filter(i => i.tipoServicoFormatado.includes('PEGUE'));
+    filtrados = filtrados.filter(i => i.tipoServicoFormatado.includes('PEGUE'));
   } else if (filtroServico === 'decoracao') {
-      filtrados = filtrados.filter(i => !i.tipoServicoFormatado.includes('PEGUE'));
+    filtrados = filtrados.filter(i => !i.tipoServicoFormatado.includes('PEGUE'));
   }
 
   filtrados.sort((a, b) => {
     const getPriority = (item) => {
-        const st = String(item.status || '').toLowerCase();
-        if (st.includes('cancelado') || item.isOrcamentoVencido) return 3; 
-        if (st.includes('finalizado')) return 2; 
-        return 1; 
+      const st = String(item.status || '').toLowerCase();
+      if (st.includes('cancelado') || item.isOrcamentoVencido) return 3;
+      if (st.includes('finalizado')) return 2;
+      return 1;
     };
 
     const pA = getPriority(a);
@@ -824,7 +824,7 @@ const Locacoes = () => {
     } else if (filtroOrdenacao === 'maiorValor') {
       return Number(b.valorTotal || 0) - Number(a.valorTotal || 0);
     } else {
-      return b.createdAtMs - a.createdAtMs; 
+      return b.createdAtMs - a.createdAtMs;
     }
   });
 
@@ -842,7 +842,7 @@ const Locacoes = () => {
     return !s.includes('orcam') && !s.includes('cancelado') && !s.includes('finalizado') && !i.isOrcamentoVencido;
   }).length;
 
-  const countOrcamentos = lista.filter(i => 
+  const countOrcamentos = lista.filter(i =>
     String(i.status || '').toLowerCase().includes('orcam') && !i.isOrcamentoVencido
   ).length;
 
@@ -869,12 +869,12 @@ const Locacoes = () => {
 
   // 🏷️ SALVAR TIPO DE EVENTO
   const salvarTipoEvento = async (tipoValue) => {
-      if (!modalEvento) return;
-      try {
-          await updateDoc(doc(db, 'locacoes', modalEvento.id), { tipoEvento: tipoValue || null });
-          setLista(prev => prev.map(i => i.id === modalEvento.id ? { ...i, tipoEvento: tipoValue || null } : i));
-          setModalEvento(null);
-      } catch (e) { alert('Erro ao salvar tipo de evento.'); }
+    if (!modalEvento) return;
+    try {
+      await updateDoc(doc(db, 'locacoes', modalEvento.id), { tipoEvento: tipoValue || null });
+      setLista(prev => prev.map(i => i.id === modalEvento.id ? { ...i, tipoEvento: tipoValue || null } : i));
+      setModalEvento(null);
+    } catch (e) { alert('Erro ao salvar tipo de evento.'); }
   };
 
   return (
@@ -891,17 +891,17 @@ const Locacoes = () => {
           </div>
         </div>
         <div className="header-actions">
-          <button 
+          <button
             type="button"
-            className="btn-primary-celebre" 
+            className="btn-primary-celebre"
             onClick={() => navigate('/locacoes/nova')}
           >
             <i className="fas fa-plus"></i>
             <span>NOVA LOCAÇÃO</span>
           </button>
-          <button 
+          <button
             type="button"
-            className="btn-secondary-celebre" 
+            className="btn-secondary-celebre"
             onClick={() => navigate('/disponibilidade')}
             title="Ver Matriz de Disponibilidade do Acervo"
           >
@@ -913,8 +913,8 @@ const Locacoes = () => {
 
       {/* 📱 CONTROLE OPCIONAL DE CARDS KPI NO CELULAR (RECOLHER / EXPANDIR) */}
       <div className="kpi-mobile-toggle-wrapper">
-        <button 
-          type="button" 
+        <button
+          type="button"
           className={`btn-toggle-kpi-mobile ${!mostrarKpiMobile ? 'is-collapsed' : ''}`}
           onClick={toggleKpiMobile}
           aria-expanded={mostrarKpiMobile}
@@ -1017,11 +1017,11 @@ const Locacoes = () => {
         <div className="filter-row-top">
           <div className="search-input-box">
             <i className="fas fa-search search-box-icon"></i>
-            <input 
-              type="text" 
-              placeholder="Buscar por cliente, pedido, CPF..." 
-              value={busca} 
-              onChange={e => setBusca(e.target.value)} 
+            <input
+              type="text"
+              placeholder="Buscar por cliente, pedido, CPF..."
+              value={busca}
+              onChange={e => setBusca(e.target.value)}
               className="search-input-field"
             />
             {busca && (
@@ -1032,8 +1032,8 @@ const Locacoes = () => {
           </div>
 
           <div className="operacao-chips-grid">
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`chip-operacao gold ${filtroOperacao === 'saem_hoje' ? 'active' : ''}`}
               onClick={() => setFiltroOperacao(filtroOperacao === 'saem_hoje' ? 'todos' : 'saem_hoje')}
               title="Filtrar pedidos com saída/retirada para hoje"
@@ -1041,8 +1041,8 @@ const Locacoes = () => {
               🚚 SAEM <span className="chip-badge gold">{saemHojeCount}</span>
             </button>
 
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`chip-operacao emerald ${filtroOperacao === 'entram_hoje' ? 'active' : ''}`}
               onClick={() => setFiltroOperacao(filtroOperacao === 'entram_hoje' ? 'todos' : 'entram_hoje')}
               title="Filtrar pedidos com devolução para hoje"
@@ -1050,8 +1050,8 @@ const Locacoes = () => {
               📦 ENTRAM <span className="chip-badge emerald">{entramHojeCount}</span>
             </button>
 
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`chip-operacao rose ${filtroOperacao === 'atrasados' ? 'active' : ''} ${atrasadosCount > 0 ? 'pulse' : ''}`}
               onClick={() => setFiltroOperacao(filtroOperacao === 'atrasados' ? 'todos' : 'atrasados')}
               title="Filtrar pedidos com devolução atrasada"
@@ -1060,8 +1060,8 @@ const Locacoes = () => {
             </button>
 
             {filtroOperacao !== 'todos' && (
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="chip-operacao-limpar"
                 onClick={() => setFiltroOperacao('todos')}
                 title="Limpar filtro operacional"
@@ -1074,9 +1074,9 @@ const Locacoes = () => {
 
         {/* NÍVEL 2: PÍLULAS DE STATUS 100% APARENTES (SEM BARRA DE ROLAGEM) */}
         <div className="filter-pills-grid">
-          <button 
-            type="button" 
-            className={`pill-btn status-em-processo ${filtroStatus === 'todos' ? 'active' : ''}`} 
+          <button
+            type="button"
+            className={`pill-btn status-em-processo ${filtroStatus === 'todos' ? 'active' : ''}`}
             onClick={() => setFiltroStatus('todos')}
           >
             <span className="pill-icon-box">
@@ -1086,9 +1086,9 @@ const Locacoes = () => {
             <span className="pill-badge">{chipCountEmProcesso}</span>
           </button>
 
-          <button 
-            type="button" 
-            className={`pill-btn status-orcamentos ${filtroStatus === 'orcamentos' ? 'active' : ''}`} 
+          <button
+            type="button"
+            className={`pill-btn status-orcamentos ${filtroStatus === 'orcamentos' ? 'active' : ''}`}
             onClick={() => setFiltroStatus('orcamentos')}
           >
             <span className="pill-icon-box">
@@ -1098,9 +1098,9 @@ const Locacoes = () => {
             <span className="pill-badge">{chipCountOrcamentos}</span>
           </button>
 
-          <button 
-            type="button" 
-            className={`pill-btn status-confirmados ${filtroStatus === 'confirmados' ? 'active' : ''}`} 
+          <button
+            type="button"
+            className={`pill-btn status-confirmados ${filtroStatus === 'confirmados' ? 'active' : ''}`}
             onClick={() => setFiltroStatus('confirmados')}
           >
             <span className="pill-icon-box">
@@ -1110,9 +1110,9 @@ const Locacoes = () => {
             <span className="pill-badge">{chipCountConfirmados}</span>
           </button>
 
-          <button 
-            type="button" 
-            className={`pill-btn status-finalizados ${filtroStatus === 'finalizados' ? 'active' : ''}`} 
+          <button
+            type="button"
+            className={`pill-btn status-finalizados ${filtroStatus === 'finalizados' ? 'active' : ''}`}
             onClick={() => setFiltroStatus('finalizados')}
           >
             <span className="pill-icon-box">
@@ -1122,9 +1122,9 @@ const Locacoes = () => {
             <span className="pill-badge">{chipCountArquivados}</span>
           </button>
 
-          <button 
-            type="button" 
-            className={`pill-btn status-cancelados ${filtroStatus === 'cancelados' ? 'active' : ''}`} 
+          <button
+            type="button"
+            className={`pill-btn status-cancelados ${filtroStatus === 'cancelados' ? 'active' : ''}`}
             onClick={() => setFiltroStatus('cancelados')}
           >
             <span className="pill-icon-box">
@@ -1139,17 +1139,17 @@ const Locacoes = () => {
         <div className="filter-sub-grid">
           <div className="date-input-wrapper">
             <span className="date-input-prefix">📅 Data:</span>
-            <input 
-              type="date" 
-              value={filtroDataEvento} 
-              onChange={e => setFiltroDataEvento(e.target.value)} 
+            <input
+              type="date"
+              value={filtroDataEvento}
+              onChange={e => setFiltroDataEvento(e.target.value)}
               className="select-pill-filter date-input-field"
               title="Filtrar por data do evento"
             />
             {filtroDataEvento && (
-              <button 
+              <button
                 type="button"
-                onClick={() => setFiltroDataEvento('')} 
+                onClick={() => setFiltroDataEvento('')}
                 className="btn-clear-search-date"
                 title="Limpar Data"
               >
@@ -1195,7 +1195,7 @@ const Locacoes = () => {
             </tr>
           </thead>
           <tbody>
-            
+
             {loading && (
               <tr>
                 <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#94a3b8" }}>
@@ -1213,692 +1213,692 @@ const Locacoes = () => {
             )}
 
             {!loading && filtrados.length > 0 && filtrados.map(item => {
-                const valorTotal = Number(item.valorTotal || 0);
-                const valorPago = Number(item.valorPago || 0);
-                const saldoDevedor = valorTotal - valorPago;
-                const statusStr = String(item.status || '').toLowerCase();
-                const isCancelado = statusStr.includes('cancelado') || item.isOrcamentoVencido;
-                const isOrcamento = statusStr.includes('orcam'); 
-                
-                const temAvaria = item.itens?.some(i => i.avaria);
-                const temFalta = item.itens?.some(i => i.faltou);
-                const temAlertas = temAvaria || temFalta;
+              const valorTotal = Number(item.valorTotal || 0);
+              const valorPago = Number(item.valorPago || 0);
+              const saldoDevedor = valorTotal - valorPago;
+              const statusStr = String(item.status || '').toLowerCase();
+              const isCancelado = statusStr.includes('cancelado') || item.isOrcamentoVencido;
+              const isOrcamento = statusStr.includes('orcam');
 
-                const initials = getInitials(item.clienteNome);
-                const tipoEventoInfo = item.tipoEvento ? TIPOS_EVENTO.find(t => t.value === item.tipoEvento) : null;
+              const temAvaria = item.itens?.some(i => i.avaria);
+              const temFalta = item.itens?.some(i => i.faltou);
+              const temAlertas = temAvaria || temFalta;
 
-                let alertaOperacional = null;
-                let corAlerta = '';
-                let esteiraParadaCritica = false;
-                
-                if (item.dataRetirada && !statusStr.includes('finalizado') && !statusStr.includes('cancelado') && !item.isOrcamentoVencido) {
-                    const hojeObj = new Date();
-                    hojeObj.setHours(0,0,0,0);
-                    const locDateObj = new Date(item.dataRetirada + 'T00:00:00');
-                    const devDateObj = item.dataDevolucao ? new Date(item.dataDevolucao + 'T00:00:00') : locDateObj;
-                    const diffMs = locDateObj.getTime() - hojeObj.getTime();
-                    const diasParaFesta = Math.ceil(diffMs / (1000 * 3600 * 24));
-                    
-                    if ((diasParaFesta < 0 || devDateObj.getTime() < hojeObj.getTime()) && !isOrcamento) {
-                        esteiraParadaCritica = true;
-                        alertaOperacional = `🚨 ESTEIRA PARADA! (Festa foi em ${item.dataRetirada.split('-').reverse().join('/')})`;
-                        corAlerta = "#dc2626";
-                    } else if (statusStr.includes('confirmado') && diasParaFesta <= 4 && diasParaFesta >= 0) {
-                        alertaOperacional = `📦 Separar Peças! (${diasParaFesta === 0 ? 'É Hoje!' : `Faltam ${diasParaFesta} dias`})`; 
-                        corAlerta = "#f59e0b";
-                    } else if (statusStr.includes('preparacao') && diasParaFesta <= 0) {
-                        alertaOperacional = "🚚 Entregar Hoje!";
-                        corAlerta = "#ef4444"; 
-                    } else if (statusStr.includes('entregue') && devDateObj.getTime() <= hojeObj.getTime()) {
-                        alertaOperacional = "⏳ Cobrar Devolução!";
-                        corAlerta = "#ef4444"; 
+              const initials = getInitials(item.clienteNome);
+              const tipoEventoInfo = item.tipoEvento ? TIPOS_EVENTO.find(t => t.value === item.tipoEvento) : null;
+
+              let alertaOperacional = null;
+              let corAlerta = '';
+              let esteiraParadaCritica = false;
+
+              if (item.dataRetirada && !statusStr.includes('finalizado') && !statusStr.includes('cancelado') && !item.isOrcamentoVencido) {
+                const hojeObj = new Date();
+                hojeObj.setHours(0, 0, 0, 0);
+                const locDateObj = new Date(item.dataRetirada + 'T00:00:00');
+                const devDateObj = item.dataDevolucao ? new Date(item.dataDevolucao + 'T00:00:00') : locDateObj;
+                const diffMs = locDateObj.getTime() - hojeObj.getTime();
+                const diasParaFesta = Math.ceil(diffMs / (1000 * 3600 * 24));
+
+                if ((diasParaFesta < 0 || devDateObj.getTime() < hojeObj.getTime()) && !isOrcamento) {
+                  esteiraParadaCritica = true;
+                  alertaOperacional = `🚨 ESTEIRA PARADA! (Festa foi em ${item.dataRetirada.split('-').reverse().join('/')})`;
+                  corAlerta = "#dc2626";
+                } else if (statusStr.includes('confirmado') && diasParaFesta <= 4 && diasParaFesta >= 0) {
+                  alertaOperacional = `📦 Separar Peças! (${diasParaFesta === 0 ? 'É Hoje!' : `Faltam ${diasParaFesta} dias`})`;
+                  corAlerta = "#f59e0b";
+                } else if (statusStr.includes('preparacao') && diasParaFesta <= 0) {
+                  alertaOperacional = "🚚 Entregar Hoje!";
+                  corAlerta = "#ef4444";
+                } else if (statusStr.includes('entregue') && devDateObj.getTime() <= hojeObj.getTime()) {
+                  alertaOperacional = "⏳ Cobrar Devolução!";
+                  corAlerta = "#ef4444";
+                }
+
+                // 🛠️ ALERTA CRÍTICO: VERIFICAR SE O PEDIDO CONTÉM PEÇAS EM REPARO/MANUTENÇÃO NO PERÍODO DA FESTA
+                const pecasEmManutencaoNoPedido = [];
+                (item.itens || item.carrinho || []).forEach(it => {
+                  const pecaEstoque = (estoque || []).find(p => String(p.id) === String(it.id) || (p.codigo && p.codigo === it.codigo) || (p.nome && it.nome && p.nome.trim().toLowerCase() === it.nome.trim().toLowerCase()));
+                  if (pecaEstoque) {
+                    const emMaint = pecaEstoque.qtdManutencao !== undefined ? Number(pecaEstoque.qtdManutencao) : (pecaEstoque.status === 'manutencao' ? Number(pecaEstoque.quantidade || 1) : 0);
+                    if (emMaint > 0) {
+                      const dataProntidao = pecaEstoque.dataPrevisaoRetorno;
+                      if (!dataProntidao || dataProntidao >= item.dataRetirada) {
+                        pecasEmManutencaoNoPedido.push({ nome: pecaEstoque.nome, dataProntidao });
+                      }
                     }
+                  }
 
-                    // 🛠️ ALERTA CRÍTICO: VERIFICAR SE O PEDIDO CONTÉM PEÇAS EM REPARO/MANUTENÇÃO NO PERÍODO DA FESTA
-                    const pecasEmManutencaoNoPedido = [];
-                    (item.itens || item.carrinho || []).forEach(it => {
-                      const pecaEstoque = (estoque || []).find(p => String(p.id) === String(it.id) || (p.codigo && p.codigo === it.codigo) || (p.nome && it.nome && p.nome.trim().toLowerCase() === it.nome.trim().toLowerCase()));
-                      if (pecaEstoque) {
-                        const emMaint = pecaEstoque.qtdManutencao !== undefined ? Number(pecaEstoque.qtdManutencao) : (pecaEstoque.status === 'manutencao' ? Number(pecaEstoque.quantidade || 1) : 0);
-                        if (emMaint > 0) {
-                          const dataProntidao = pecaEstoque.dataPrevisaoRetorno;
-                          if (!dataProntidao || dataProntidao >= item.dataRetirada) {
-                            pecasEmManutencaoNoPedido.push({ nome: pecaEstoque.nome, dataProntidao });
+                  const pecasCompostas = it.itensDecoracao || it.itensDoKit || it.pecasKit || it.especificacoes?.itensDecoracao || it.especificacoes?.itensDoKit || it.especificacoes?.pecasKit || [];
+                  pecasCompostas.forEach(p => {
+                    const pecaCompEstoque = (estoque || []).find(pe => String(pe.id) === String(p.id) || (pe.codigo && pe.codigo === p.codigo) || (pe.nome && p.nome && pe.nome.trim().toLowerCase() === p.nome.trim().toLowerCase()));
+                    if (pecaCompEstoque) {
+                      const emMaint = pecaCompEstoque.qtdManutencao !== undefined ? Number(pecaCompEstoque.qtdManutencao) : (pecaCompEstoque.status === 'manutencao' ? Number(pecaCompEstoque.quantidade || 1) : 0);
+                      if (emMaint > 0) {
+                        const dataProntidao = pecaCompEstoque.dataPrevisaoRetorno;
+                        if (!dataProntidao || dataProntidao >= item.dataRetirada) {
+                          if (!pecasEmManutencaoNoPedido.some(pm => pm.nome === pecaCompEstoque.nome)) {
+                            pecasEmManutencaoNoPedido.push({ nome: pecaCompEstoque.nome, dataProntidao });
                           }
                         }
                       }
-
-                      const pecasCompostas = it.itensDecoracao || it.itensDoKit || it.pecasKit || it.especificacoes?.itensDecoracao || it.especificacoes?.itensDoKit || it.especificacoes?.pecasKit || [];
-                      pecasCompostas.forEach(p => {
-                        const pecaCompEstoque = (estoque || []).find(pe => String(pe.id) === String(p.id) || (pe.codigo && pe.codigo === p.codigo) || (pe.nome && p.nome && pe.nome.trim().toLowerCase() === p.nome.trim().toLowerCase()));
-                        if (pecaCompEstoque) {
-                          const emMaint = pecaCompEstoque.qtdManutencao !== undefined ? Number(pecaCompEstoque.qtdManutencao) : (pecaCompEstoque.status === 'manutencao' ? Number(pecaCompEstoque.quantidade || 1) : 0);
-                          if (emMaint > 0) {
-                            const dataProntidao = pecaCompEstoque.dataPrevisaoRetorno;
-                            if (!dataProntidao || dataProntidao >= item.dataRetirada) {
-                              if (!pecasEmManutencaoNoPedido.some(pm => pm.nome === pecaCompEstoque.nome)) {
-                                pecasEmManutencaoNoPedido.push({ nome: pecaCompEstoque.nome, dataProntidao });
-                              }
-                            }
-                          }
-                        }
-                      });
-                    });
-
-                    if (pecasEmManutencaoNoPedido.length > 0) {
-                      const p1 = pecasEmManutencaoNoPedido[0];
-                      alertaOperacional = `🚨 REPARO PENDENTE! (${p1.nome}${p1.dataProntidao ? ` até ${p1.dataProntidao.split('-').reverse().join('/')}` : ' sem data'})`;
-                      corAlerta = "#dc2626";
                     }
+                  });
+                });
+
+                if (pecasEmManutencaoNoPedido.length > 0) {
+                  const p1 = pecasEmManutencaoNoPedido[0];
+                  alertaOperacional = `🚨 REPARO PENDENTE! (${p1.nome}${p1.dataProntidao ? ` até ${p1.dataProntidao.split('-').reverse().join('/')}` : ' sem data'})`;
+                  corAlerta = "#dc2626";
                 }
+              }
 
-                return (
-                  <tr 
-                    key={item.id} 
-                    className={`${temAlertas ? 'linha-alerta' : ''} ${esteiraParadaCritica ? 'linha-esteira-parada' : ''}`} 
-                    style={{ opacity: isCancelado ? 0.6 : 1, cursor: 'pointer' }}
-                    onClick={() => navigate(`/locacoes/editar/${item.id}`)}
-                    title="Clique para abrir detalhes do pedido"
-                  >
-                    <td className="pedido-id-cell">
-                      <div className="mobile-card-header-row">
-                        <div className="mobile-card-header-left">
-                          <span className="pedido-id-text">
-                            {item.numeroPedido ? (
-                              `#${item.numeroPedido}`
-                            ) : item.id ? (
-                              `#${item.id.slice(0, 6)}`
-                            ) : isCancelado ? (
-                              <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '11px' }}>PERDIDO</span>
-                            ) : isOrcamento ? (
-                              <span style={{ color: '#f59e0b', fontWeight: 'bold', fontSize: '11px' }}>ORÇAMENTO</span>
-                            ) : (
-                              <span style={{ color: '#94a3b8', fontWeight: 'bold' }}>#S/N</span>
-                            )}
-                          </span>
+              return (
+                <tr
+                  key={item.id}
+                  className={`${temAlertas ? 'linha-alerta' : ''} ${esteiraParadaCritica ? 'linha-esteira-parada' : ''}`}
+                  style={{ opacity: isCancelado ? 0.6 : 1, cursor: 'pointer' }}
+                  onClick={() => navigate(`/locacoes/editar/${item.id}`)}
+                  title="Clique para abrir detalhes do pedido"
+                >
+                  <td className="pedido-id-cell">
+                    <div className="mobile-card-header-row">
+                      <div className="mobile-card-header-left">
+                        <span className="pedido-id-text">
+                          {item.numeroPedido ? (
+                            `#${item.numeroPedido}`
+                          ) : item.id ? (
+                            `#${item.id.slice(0, 6)}`
+                          ) : isCancelado ? (
+                            <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '11px' }}>PERDIDO</span>
+                          ) : isOrcamento ? (
+                            <span style={{ color: '#f59e0b', fontWeight: 'bold', fontSize: '11px' }}>ORÇAMENTO</span>
+                          ) : (
+                            <span style={{ color: '#94a3b8', fontWeight: 'bold' }}>#S/N</span>
+                          )}
+                        </span>
 
-                          <span className={`status-pill-v2 ${item.isOrcamentoVencido ? 'cancelado' : statusStr.replace(/\s+/g, '')}`}>
-                            {item.isOrcamentoVencido ? 'PERDIDO' : item.status?.trim().toUpperCase() || 'S/S'}
-                          </span>
-                        </div>
+                        <span className={`status-pill-v2 ${item.isOrcamentoVencido ? 'cancelado' : statusStr.replace(/\s+/g, '')}`}>
+                          {item.isOrcamentoVencido ? 'PERDIDO' : item.status?.trim().toUpperCase() || 'S/S'}
+                        </span>
+                      </div>
 
-                        <div 
-                          className="dropdown-container mobile-top-menu"
-                          onMouseEnter={(e) => { e.stopPropagation(); setHoveredPedido(null); }}
-                          onMouseLeave={(e) => e.stopPropagation()}
+                      <div
+                        className="dropdown-container mobile-top-menu"
+                        onMouseEnter={(e) => { e.stopPropagation(); setHoveredPedido(null); }}
+                        onMouseLeave={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          className="btn-pontinhos"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setHoveredPedido(null);
+                            setMenuAberto(menuAberto === item.id ? null : item.id);
+                          }}
+                          title="Opções do pedido"
                         >
-                          <button 
-                            type="button"
-                            className="btn-pontinhos" 
-                            onClick={(e) => { 
-                              e.stopPropagation();
-                              setHoveredPedido(null);
-                              setMenuAberto(menuAberto === item.id ? null : item.id); 
-                            }}
-                            title="Opções do pedido"
-                          >
-                            ⋮
-                          </button>
-                          
-                          {menuAberto === item.id && (
-                            <div className="menu-suspenso animate-pop" onClick={(e) => e.stopPropagation()}>
-                              <button 
+                          ⋮
+                        </button>
+
+                        {menuAberto === item.id && (
+                          <div className="menu-suspenso animate-pop" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                abrirModalWhatsAppPedido(item, item.valorTotal - item.valorPago > 0 ? 'cobranca' : 'pre_evento');
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon green">💬</span> WhatsApp & Cobrança
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalLucroPedido(item);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon emerald">📈</span> Lucro Real da Festa
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                imprimirComprovante(item);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon gold">🖨️</span> Imprimir Recibo
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalPagamento(item);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon emerald">💳</span> Registrar Pagamento Rápido
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate('/novo-lancamento', {
+                                  state: {
+                                    locacaoId: item.id,
+                                    clienteNome: item.clienteNome,
+                                    tipo: 'entrada'
+                                  }
+                                });
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon gold">💰</span> Lançar no Financeiro Completo
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalRomaneioPedido(item);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon gold">📋</span> Romaneio & Checklist
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalBipagemLocacao(item);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon blue">⚡</span> Bipar Peças (Scanner)
+                            </button>
+
+                            <div className="menu-divider" />
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleExcluir(item.id);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu item-excluir"
+                            >
+                              <span className="item-icon red">🗑️</span> Excluir Pedido
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+
+                  <td className="cliente-info-cell">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                      {/* AVATAR DOURADO PADRÃO CLIENTES */}
+                      <div className="avatar-quadrado avatar-letra-gold">
+                        {initials}
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <strong style={{ textDecoration: isCancelado ? 'line-through' : 'none', color: 'var(--texto-principal)', fontSize: '0.94rem', fontWeight: '800' }}>
+                            {item.clienteNome}
+                          </strong>
+                          {(() => {
+                            const selo = getSeloVIPLocacao(item.clienteId, item.clienteNome);
+                            if (selo) {
+                              return (
+                                <span style={{ backgroundColor: selo.bg, color: selo.color, border: `1px solid ${selo.border}`, padding: '1px 6px', borderRadius: '8px', fontSize: '0.65rem', fontWeight: '800' }}>
+                                  {selo.badge}
+                                </span>
+                              );
+                            }
+                            return null;
+                          })()}
+                        </div>
+                        <div
+                          className="tags-row"
+                          style={{ marginTop: '4px' }}
+                          onMouseEnter={(e) => { setHoveredPedido(item); setHoverPos({ x: e.clientX, y: e.clientY }); }}
+                          onMouseLeave={() => setHoveredPedido(null)}
+                          onMouseMove={(e) => setHoverPos({ x: e.clientX, y: e.clientY })}
+                        >
+                          <span className={`tag-servico ${item.tipoServicoFormatado.includes('PEGUE') ? 'pegue' : 'deco'}`}>
+                            {item.tipoServicoFormatado}
+                          </span>
+                          {/* 🏷️ TAG TIPO DE EVENTO */}
+                          {tipoEventoInfo ? (
+                            <span
+                              className="tag-evento"
+                              onClick={(e) => { e.stopPropagation(); setModalEvento(item); }}
+                              title="Clique para alterar tipo de evento"
+                            >
+                              {tipoEventoInfo.emoji} {tipoEventoInfo.label}
+                            </span>
+                          ) : (
+                            <button
+                              className="btn-add-tipo-evento"
+                              onClick={(e) => { e.stopPropagation(); setModalEvento(item); }}
+                              title="Definir tipo de evento"
+                            >
+                              + Evento
+                            </button>
+                          )}
+                          {temFalta && <span className="tag-alerta erro">FALTAM PEÇAS</span>}
+                          {temAvaria && <span className="tag-alerta aviso">AVARIAS</span>}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td className="desktop-only-cell">
+                    <span className="mobile-label">DATA EVENTO:</span>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '700' }}>
+                      {item.dataRetirada ? new Date(item.dataRetirada + 'T12:00:00').toLocaleDateString('pt-BR') : '-'}
+                    </span>
+                  </td>
+
+                  {/* DESKTOP COLUNAS SEPARADAS DE VALOR E A RECEBER */}
+                  <td className="desktop-only-cell valor-cell">
+                    <span className="valor-total" style={{ fontSize: '0.9rem', fontWeight: '800' }}>R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                    {(() => {
+                      const lk = calcularLucroFesta(item);
+                      return (
+                        <div
+                          onClick={(e) => { e.stopPropagation(); setModalLucroPedido(item); }}
+                          style={{
+                            marginTop: '4px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '3px',
+                            background: lk.gastosTotais > 0 ? '#f0fdf4' : '#f8fafc',
+                            border: `1px solid ${lk.gastosTotais > 0 ? '#bbf7d0' : '#e2e8f0'}`,
+                            borderRadius: '6px',
+                            padding: '2px 6px',
+                            fontSize: '0.68rem',
+                            fontWeight: '800',
+                            color: lk.lucroLimpo >= 0 ? '#15803d' : '#dc2626',
+                            cursor: 'pointer'
+                          }}
+                          title="Clique para ver o Raio-X de Custos e Lucro Real desta festa"
+                        >
+                          <span>📈 Lucro: R$ {lk.lucroLimpo.toLocaleString('pt-BR', { minimumFractionDigits: 0 })}</span>
+                        </div>
+                      );
+                    })()}
+                  </td>
+
+                  <td className="desktop-only-cell receber-cell">
+                    {saldoDevedor > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                        <span
+                          className="badge-status-pro devedor"
+                          style={statusStr.includes('finalizado') ? { background: '#fff1f2', color: '#e11d48', border: '1px solid #fecdd3', fontWeight: '800' } : {}}
+                        >
+                          {statusStr.includes('finalizado') ? '🚨 Saldo Devedor: ' : '▲ '}R$ {saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate('/novo-lancamento', {
+                              state: {
+                                locacaoId: item.id,
+                                locacaoNumero: item.numeroPedido || (item.id ? item.id.slice(0, 6) : ''),
+                                clienteId: item.clienteId || '',
+                                clienteNome: item.clienteNome,
+                                tipo: 'entrada',
+                                categoria: 'Locações e Eventos',
+                                valor: saldoDevedor,
+                                descricao: `Recebimento de Saldo - Pedido #${item.numeroPedido || (item.id ? item.id.slice(0, 6) : '')} (${item.clienteNome})`
+                              }
+                            });
+                          }}
+                          style={{
+                            background: '#f0fdf4',
+                            color: '#15803d',
+                            border: '1px solid #86efac',
+                            borderRadius: '6px',
+                            padding: '2px 8px',
+                            fontSize: '0.68rem',
+                            fontWeight: '800',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '3px'
+                          }}
+                          title="Quitar / Abater saldo no Financeiro"
+                        >
+                          ⚡ Quitar / Abater
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="badge-status-pro ok">
+                        ✓ PAGO
+                      </span>
+                    )}
+                  </td>
+
+                  {/* MOBILE PAINEL INTEGRADO EM 2 COLUNAS DE LUXO */}
+                  <td className="mobile-only-finance-cell">
+                    <div className="mobile-finance-integrated-panel">
+                      <div className="mobile-finance-panel-col">
+                        <span className="mobile-finance-panel-label">📅 Data do Evento</span>
+                        <span className="mobile-finance-panel-val">
+                          {item.dataRetirada ? new Date(item.dataRetirada + 'T12:00:00').toLocaleDateString('pt-BR') : '-'}
+                        </span>
+                      </div>
+                      <div className="mobile-finance-panel-col border-left">
+                        <div className="mobile-finance-total-row">
+                          <span className="mobile-finance-panel-label">💰 Total:</span>
+                          <strong className="valor-total">
+                            R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                          </strong>
+                        </div>
+                        <div className="mobile-finance-status-row">
+                          {saldoDevedor > 0 ? (
+                            <div className="mobile-saldo-pendente-group">
+                              <span className="badge-devedor-mini" style={statusStr.includes('finalizado') ? { background: '#fee2e2', color: '#b91c1c' } : {}}>
+                                {statusStr.includes('finalizado') ? 'Devedor: ' : 'Pendente: '}R$ {saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                              </span>
+                              <button
                                 type="button"
-                                onClick={(e) => { 
-                                  e.stopPropagation();
-                                  abrirModalWhatsAppPedido(item, item.valorTotal - item.valorPago > 0 ? 'cobranca' : 'pre_evento');
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
-                              >
-                                <span className="item-icon green">💬</span> WhatsApp & Cobrança
-                              </button>
-
-                              <button 
-                                type="button" 
-                                onClick={(e) => { 
-                                  e.stopPropagation();
-                                  setModalLucroPedido(item);
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
-                              >
-                                <span className="item-icon emerald">📈</span> Lucro Real da Festa
-                              </button>
-
-                              <button 
-                                type="button"
-                                onClick={(e) => { 
-                                  e.stopPropagation();
-                                  imprimirComprovante(item);
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
-                              >
-                                <span className="item-icon gold">🖨️</span> Imprimir Recibo
-                              </button>
-
-                              <button 
-                                type="button" 
-                                onClick={(e) => { 
-                                  e.stopPropagation();
-                                  setModalPagamento(item);
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
-                              >
-                                <span className="item-icon emerald">💳</span> Registrar Pagamento Rápido
-                              </button>
-
-                              <button 
-                                type="button" 
-                                onClick={(e) => { 
+                                className="btn-quitar-mini"
+                                onClick={(e) => {
                                   e.stopPropagation();
                                   navigate('/novo-lancamento', {
                                     state: {
                                       locacaoId: item.id,
+                                      locacaoNumero: item.numeroPedido || (item.id ? item.id.slice(0, 6) : ''),
+                                      clienteId: item.clienteId || '',
                                       clienteNome: item.clienteNome,
-                                      tipo: 'entrada'
+                                      tipo: 'entrada',
+                                      categoria: 'Locações e Eventos',
+                                      valor: saldoDevedor,
+                                      descricao: `Recebimento de Saldo - Pedido #${item.numeroPedido || (item.id ? item.id.slice(0, 6) : '')} (${item.clienteNome})`
                                     }
                                   });
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
+                                }}
+                                title="Quitar saldo pendente"
                               >
-                                <span className="item-icon gold">💰</span> Lançar no Financeiro Completo
-                              </button>
-
-                              <button 
-                                type="button" 
-                                onClick={(e) => { 
-                                  e.stopPropagation();
-                                  setModalRomaneioPedido(item);
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
-                              >
-                                <span className="item-icon gold">📋</span> Romaneio & Checklist
-                              </button>
-
-                              <button 
-                                type="button" 
-                                onClick={(e) => { 
-                                  e.stopPropagation();
-                                  setModalBipagemLocacao(item);
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
-                              >
-                                <span className="item-icon blue">⚡</span> Bipar Peças (Scanner)
-                              </button>
-
-                              <div className="menu-divider" />
-
-                              <button 
-                                type="button" 
-                                onClick={(e) => { 
-                                  e.stopPropagation();
-                                  handleExcluir(item.id);
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu item-excluir"
-                              >
-                                <span className="item-icon red">🗑️</span> Excluir Pedido
+                                Quitar
                               </button>
                             </div>
+                          ) : (
+                            <span className="badge-pago-mini">
+                              ✓ 100% Pago
+                            </span>
                           )}
                         </div>
                       </div>
-                    </td>
+                    </div>
+                  </td>
 
-                    <td className="cliente-info-cell">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                        {/* AVATAR DOURADO PADRÃO CLIENTES */}
-                        <div className="avatar-quadrado avatar-letra-gold">
-                          {initials}
-                        </div>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                            <strong style={{ textDecoration: isCancelado ? 'line-through' : 'none', color: 'var(--texto-principal)', fontSize: '0.94rem', fontWeight: '800' }}>
-                              {item.clienteNome}
-                            </strong>
-                            {(() => {
-                              const selo = getSeloVIPLocacao(item.clienteId, item.clienteNome);
-                              if (selo) {
-                                return (
-                                  <span style={{ backgroundColor: selo.bg, color: selo.color, border: `1px solid ${selo.border}`, padding: '1px 6px', borderRadius: '8px', fontSize: '0.65rem', fontWeight: '800' }}>
-                                    {selo.badge}
-                                  </span>
-                                );
-                              }
-                              return null;
-                            })()}
-                          </div>
-                          <div 
-                            className="tags-row" 
-                            style={{ marginTop: '4px' }}
-                            onMouseEnter={(e) => { setHoveredPedido(item); setHoverPos({ x: e.clientX, y: e.clientY }); }}
-                            onMouseLeave={() => setHoveredPedido(null)}
-                            onMouseMove={(e) => setHoverPos({ x: e.clientX, y: e.clientY })}
-                          >
-                            <span className={`tag-servico ${item.tipoServicoFormatado.includes('PEGUE') ? 'pegue' : 'deco'}`}>
-                              {item.tipoServicoFormatado}
-                            </span>
-                            {/* 🏷️ TAG TIPO DE EVENTO */}
-                            {tipoEventoInfo ? (
-                              <span
-                                className="tag-evento"
-                                onClick={(e) => { e.stopPropagation(); setModalEvento(item); }}
-                                title="Clique para alterar tipo de evento"
-                              >
-                                {tipoEventoInfo.emoji} {tipoEventoInfo.label}
-                              </span>
-                            ) : (
-                              <button
-                                className="btn-add-tipo-evento"
-                                onClick={(e) => { e.stopPropagation(); setModalEvento(item); }}
-                                title="Definir tipo de evento"
-                              >
-                                + Evento
-                              </button>
-                            )}
-                            {temFalta && <span className="tag-alerta erro">FALTAM PEÇAS</span>}
-                            {temAvaria && <span className="tag-alerta aviso">AVARIAS</span>}
-                          </div>
-                        </div>
+                  <td className="status-cell">
+                    <span className={`status-pill-v2 ${item.isOrcamentoVencido ? 'cancelado' : statusStr.replace(/\s+/g, '')}`}>
+                      {item.isOrcamentoVencido ? 'PERDIDO / ABANDONADO' : item.status?.trim().toUpperCase() || 'S/S'}
+                    </span>
+                    {alertaOperacional && (
+                      <div style={{ marginTop: '6px', fontSize: '0.75rem', fontWeight: '800', color: corAlerta, textTransform: 'uppercase' }}>
+                        {alertaOperacional}
                       </div>
-                    </td>
-                    
-                    <td className="desktop-only-cell">
-                      <span className="mobile-label">DATA EVENTO:</span>
-                      <span style={{ fontSize: '0.85rem', fontWeight: '700' }}>
-                        {item.dataRetirada ? new Date(item.dataRetirada + 'T12:00:00').toLocaleDateString('pt-BR') : '-'}
-                      </span>
-                    </td>
-                    
-                    {/* DESKTOP COLUNAS SEPARADAS DE VALOR E A RECEBER */}
-                    <td className="desktop-only-cell valor-cell">
-                      <span className="valor-total" style={{ fontSize: '0.9rem', fontWeight: '800' }}>R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      {(() => {
-                        const lk = calcularLucroFesta(item);
-                        return (
-                          <div 
-                            onClick={(e) => { e.stopPropagation(); setModalLucroPedido(item); }}
-                            style={{
-                              marginTop: '4px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              background: lk.gastosTotais > 0 ? '#f0fdf4' : '#f8fafc',
-                              border: `1px solid ${lk.gastosTotais > 0 ? '#bbf7d0' : '#e2e8f0'}`,
-                              borderRadius: '6px',
-                              padding: '2px 6px',
-                              fontSize: '0.68rem',
-                              fontWeight: '800',
-                              color: lk.lucroLimpo >= 0 ? '#15803d' : '#dc2626',
-                              cursor: 'pointer'
-                            }}
-                            title="Clique para ver o Raio-X de Custos e Lucro Real desta festa"
-                          >
-                            <span>📈 Lucro: R$ {lk.lucroLimpo.toLocaleString('pt-BR', { minimumFractionDigits: 0 })}</span>
-                          </div>
-                        );
-                      })()}
-                    </td>
-                    
-                    <td className="desktop-only-cell receber-cell">
-                      {saldoDevedor > 0 ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
-                          <span 
-                            className="badge-status-pro devedor"
-                            style={statusStr.includes('finalizado') ? { background: '#fff1f2', color: '#e11d48', border: '1px solid #fecdd3', fontWeight: '800' } : {}}
-                          >
-                            {statusStr.includes('finalizado') ? '🚨 Saldo Devedor: ' : '▲ '}R$ {saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                          </span>
+                    )}
+                  </td>
+
+                  <td className="actions-cell" onClick={(e) => e.stopPropagation()}>
+                    <div className="actions-row-cell">
+                      {statusStr.includes('finalizado') || statusStr.includes('devolvido') ? (
+                        saldoDevedor > 0 ? (
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate('/novo-lancamento', {
-                                state: {
-                                  locacaoId: item.id,
-                                  locacaoNumero: item.numeroPedido || (item.id ? item.id.slice(0,6) : ''),
-                                  clienteId: item.clienteId || '',
-                                  clienteNome: item.clienteNome,
-                                  tipo: 'entrada',
-                                  categoria: 'Locações e Eventos',
-                                  valor: saldoDevedor,
-                                  descricao: `Recebimento de Saldo - Pedido #${item.numeroPedido || (item.id ? item.id.slice(0,6) : '')} (${item.clienteNome})`
-                                }
-                              });
-                            }}
-                            style={{
-                              background: '#f0fdf4',
-                              color: '#15803d',
-                              border: '1px solid #86efac',
-                              borderRadius: '6px',
-                              padding: '2px 8px',
-                              fontSize: '0.68rem',
-                              fontWeight: '800',
-                              cursor: 'pointer',
-                              whiteSpace: 'nowrap',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px'
-                            }}
-                            title="Quitar / Abater saldo no Financeiro"
+                            className="btn-quick-finalizado cobrar-devedor"
+                            title="Cobrar saldo pendente no WhatsApp"
+                            onClick={(e) => { e.stopPropagation(); abrirModalWhatsAppPedido(item, 'cobranca_pos_evento'); }}
                           >
-                            ⚡ Quitar / Abater
+                            <IconeWhatsApp size={14} color="#dc2626" /> Cobrar Devedor
                           </button>
-                        </div>
-                      ) : (
-                        <span className="badge-status-pro ok">
-                          ✓ PAGO
-                        </span>
-                      )}
-                    </td>
-
-                    {/* MOBILE PAINEL INTEGRADO EM 2 COLUNAS DE LUXO */}
-                    <td className="mobile-only-finance-cell">
-                      <div className="mobile-finance-integrated-panel">
-                        <div className="mobile-finance-panel-col">
-                          <span className="mobile-finance-panel-label">📅 Data do Evento</span>
-                          <span className="mobile-finance-panel-val">
-                            {item.dataRetirada ? new Date(item.dataRetirada + 'T12:00:00').toLocaleDateString('pt-BR') : '-'}
-                          </span>
-                        </div>
-                        <div className="mobile-finance-panel-col border-left">
-                          <div className="mobile-finance-total-row">
-                            <span className="mobile-finance-panel-label">💰 Total:</span>
-                            <strong className="valor-total">
-                              R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </strong>
-                          </div>
-                          <div className="mobile-finance-status-row">
-                            {saldoDevedor > 0 ? (
-                              <div className="mobile-saldo-pendente-group">
-                                <span className="badge-devedor-mini" style={statusStr.includes('finalizado') ? { background: '#fee2e2', color: '#b91c1c' } : {}}>
-                                  {statusStr.includes('finalizado') ? 'Devedor: ' : 'Pendente: '}R$ {saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="btn-quitar-mini"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    navigate('/novo-lancamento', {
-                                      state: {
-                                        locacaoId: item.id,
-                                        locacaoNumero: item.numeroPedido || (item.id ? item.id.slice(0,6) : ''),
-                                        clienteId: item.clienteId || '',
-                                        clienteNome: item.clienteNome,
-                                        tipo: 'entrada',
-                                        categoria: 'Locações e Eventos',
-                                        valor: saldoDevedor,
-                                        descricao: `Recebimento de Saldo - Pedido #${item.numeroPedido || (item.id ? item.id.slice(0,6) : '')} (${item.clienteNome})`
-                                      }
-                                    });
-                                  }}
-                                  title="Quitar saldo pendente"
-                                >
-                                  Quitar
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="badge-pago-mini">
-                                ✓ 100% Pago
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    
-                    <td className="status-cell">
-                      <span className={`status-pill-v2 ${item.isOrcamentoVencido ? 'cancelado' : statusStr.replace(/\s+/g, '')}`}>
-                        {item.isOrcamentoVencido ? 'PERDIDO / ABANDONADO' : item.status?.trim().toUpperCase() || 'S/S'}
-                      </span>
-                      {alertaOperacional && (
-                         <div style={{ marginTop: '6px', fontSize: '0.75rem', fontWeight: '800', color: corAlerta, textTransform: 'uppercase' }}>
-                           {alertaOperacional}
-                         </div>
-                      )}
-                    </td>
-                  
-                    <td className="actions-cell" onClick={(e) => e.stopPropagation()}>
-                      <div className="actions-row-cell">
-                        {statusStr.includes('finalizado') || statusStr.includes('devolvido') ? (
-                          saldoDevedor > 0 ? (
-                            <button 
-                              type="button" 
-                              className="btn-quick-finalizado cobrar-devedor"
-                              title="Cobrar saldo pendente no WhatsApp"
-                              onClick={(e) => { e.stopPropagation(); abrirModalWhatsAppPedido(item, 'cobranca_pos_evento'); }}
-                            >
-                              <IconeWhatsApp size={14} color="#dc2626" /> Cobrar Devedor
-                            </button>
-                          ) : (
-                            <>
-                              <button 
-                                type="button" 
-                                className="btn-quick-finalizado pos-evento"
-                                title="Enviar mensagem de agradecimento pós-evento no WhatsApp"
-                                onClick={(e) => { e.stopPropagation(); abrirModalWhatsAppPedido(item, 'pos_evento'); }}
-                              >
-                                <IconeWhatsApp size={14} color="#16a34a" /> Pós-Evento
-                              </button>
-                              <button 
-                                type="button" 
-                                className="btn-quick-finalizado recibo"
-                                title="Imprimir Comprovante e Recibo em PDF"
-                                onClick={(e) => { e.stopPropagation(); imprimirComprovante(item); }}
-                              >
-                                📄 Recibo
-                              </button>
-                            </>
-                          )
-                        ) : !isOrcamento && !isCancelado ? (
+                        ) : (
                           <>
-                            <button 
-                              type="button" 
-                              className="btn-quick-checkin finaliz"
-                              title="Finalizar Pedido e Devolver Peças ao Estoque"
-                              onClick={(e) => { e.stopPropagation(); handleFinalizarPedidoRapido(item); }}
+                            <button
+                              type="button"
+                              className="btn-quick-finalizado pos-evento"
+                              title="Enviar mensagem de agradecimento pós-evento no WhatsApp"
+                              onClick={(e) => { e.stopPropagation(); abrirModalWhatsAppPedido(item, 'pos_evento'); }}
                             >
-                              ✅ Finalizar
+                              <IconeWhatsApp size={14} color="#16a34a" /> Pós-Evento
                             </button>
-                            <button 
-                              type="button" 
-                              className="btn-quick-checkin bipar"
-                              title="Bipar e conferir peças deste pedido com leitor ou câmera"
-                              onClick={(e) => { e.stopPropagation(); setModalBipagemLocacao(item); }}
+                            <button
+                              type="button"
+                              className="btn-quick-finalizado recibo"
+                              title="Imprimir Comprovante e Recibo em PDF"
+                              onClick={(e) => { e.stopPropagation(); imprimirComprovante(item); }}
                             >
-                              ⚡ Bipar
-                            </button>
-                            <button 
-                              type="button" 
-                              className="btn-quick-checkin ida"
-                              title="Fazer Check-in de Saída (IDA)"
-                              onClick={(e) => { e.stopPropagation(); abrirCheckin(item, 'IDA'); }}
-                            >
-                              🛫 IDA
-                            </button>
-                            <button 
-                              type="button" 
-                              className="btn-quick-checkin volta"
-                              title="Fazer Check-in de Devolução (VOLTA)"
-                              onClick={(e) => { e.stopPropagation(); abrirCheckin(item, 'VOLTA'); }}
-                            >
-                              🛬 VOLTA
+                              📄 Recibo
                             </button>
                           </>
-                        ) : null}
-
-                        <div className="dropdown-container">
-                          <button 
-                            className="btn-pontinhos" 
-                            onClick={(e) => { 
-                              e.stopPropagation();
-                              setMenuAberto(menuAberto === item.id ? null : item.id); 
-                            }}
+                        )
+                      ) : !isOrcamento && !isCancelado ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn-quick-checkin finaliz"
+                            title="Finalizar Pedido e Devolver Peças ao Estoque"
+                            onClick={(e) => { e.stopPropagation(); handleFinalizarPedidoRapido(item); }}
                           >
-                            ⋮
+                            ✅ Finalizar
                           </button>
-                          
-                          {menuAberto === item.id && (
-                            <div className="menu-suspenso animate-pop" onClick={(e) => e.stopPropagation()}>
-                              <button 
-                                type="button" 
-                                onClick={(e) => { 
-                                  e.stopPropagation();
-                                  setModalBipagemLocacao(item);
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
-                              >
-                                <span className="item-icon blue">⚡</span> Bipar Peças (Scanner)
-                              </button>
+                          <button
+                            type="button"
+                            className="btn-quick-checkin bipar"
+                            title="Bipar e conferir peças deste pedido com leitor ou câmera"
+                            onClick={(e) => { e.stopPropagation(); setModalBipagemLocacao(item); }}
+                          >
+                            ⚡ Bipar
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-quick-checkin ida"
+                            title="Fazer Check-in de Saída (IDA)"
+                            onClick={(e) => { e.stopPropagation(); abrirCheckin(item, 'IDA'); }}
+                          >
+                            🛫 IDA
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-quick-checkin volta"
+                            title="Fazer Check-in de Devolução (VOLTA)"
+                            onClick={(e) => { e.stopPropagation(); abrirCheckin(item, 'VOLTA'); }}
+                          >
+                            🛬 VOLTA
+                          </button>
+                        </>
+                      ) : null}
 
-                              {!isOrcamento && !isCancelado && !statusStr.includes('finalizado') && (
-                                <button 
-                                  type="button" 
-                                  onClick={(e) => { 
-                                    e.stopPropagation();
-                                    handleFinalizarPedidoRapido(item);
-                                    setMenuAberto(null);
-                                  }} 
-                                  className="item-menu"
-                                  style={{ color: '#16a34a', fontWeight: '800' }}
-                                >
-                                  <span className="item-icon green">✅</span> Finalizar Pedido (Devolver ao Estoque)
-                                </button>
-                              )}
+                      <div className="dropdown-container">
+                        <button
+                          className="btn-pontinhos"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMenuAberto(menuAberto === item.id ? null : item.id);
+                          }}
+                        >
+                          ⋮
+                        </button>
 
-                              <button 
+                        {menuAberto === item.id && (
+                          <div className="menu-suspenso animate-pop" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalBipagemLocacao(item);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon blue">⚡</span> Bipar Peças (Scanner)
+                            </button>
+
+                            {!isOrcamento && !isCancelado && !statusStr.includes('finalizado') && (
+                              <button
                                 type="button"
-                                onClick={(e) => { 
+                                onClick={(e) => {
                                   e.stopPropagation();
-                                  enviarWhatsAppPedido(item);
+                                  handleFinalizarPedidoRapido(item);
                                   setMenuAberto(null);
-                                }} 
+                                }}
                                 className="item-menu"
+                                style={{ color: '#16a34a', fontWeight: '800' }}
                               >
-                                <span className="item-icon green">💬</span> Enviar por WhatsApp
+                                <span className="item-icon green">✅</span> Finalizar Pedido (Devolver ao Estoque)
                               </button>
+                            )}
 
-                              <button 
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                enviarWhatsAppPedido(item);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon green">💬</span> Enviar por WhatsApp
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const cliObj = clientesObjMap[item.clienteId] || {};
+                                gerarPropostaPDF(item, configEmpresa, cliObj, 'preview');
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon gold">📄</span> Proposta PDF (Luxo)
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                imprimirComprovante(item);
+                                setMenuAberto(null);
+                              }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon slate">🖨️</span> Imprimir Recibo / PDF
+                            </button>
+
+                            {!isCancelado && (
+                              <button
                                 type="button"
-                                onClick={(e) => { 
+                                onClick={(e) => {
                                   e.stopPropagation();
-                                  const cliObj = clientesObjMap[item.clienteId] || {};
-                                  gerarPropostaPDF(item, configEmpresa, cliObj, 'preview');
                                   setMenuAberto(null);
-                                }} 
+                                  navigate('/novo-contrato', { state: { pedidoImportado: item } });
+                                }}
                                 className="item-menu"
                               >
-                                <span className="item-icon gold">📄</span> Proposta PDF (Luxo)
+                                <span className="item-icon gold">📜</span> Gerar Contrato (1 Clique)
                               </button>
+                            )}
 
-                              <button 
+                            {item.ultimoComprovanteUrl && (
+                              <button
                                 type="button"
-                                onClick={(e) => { 
+                                onClick={(e) => {
                                   e.stopPropagation();
-                                  imprimirComprovante(item);
-                                  setMenuAberto(null);
-                                }} 
-                                className="item-menu"
-                              >
-                                <span className="item-icon slate">🖨️</span> Imprimir Recibo / PDF
-                              </button>
-
-                              {!isCancelado && (
-                                <button 
-                                  type="button"
-                                  onClick={(e) => { 
-                                    e.stopPropagation();
-                                    setMenuAberto(null);
-                                    navigate('/novo-contrato', { state: { pedidoImportado: item } });
-                                  }} 
-                                  className="item-menu"
-                                >
-                                  <span className="item-icon gold">📜</span> Gerar Contrato (1 Clique)
-                                </button>
-                              )}
-
-                              {item.ultimoComprovanteUrl && (
-                                <button 
-                                  type="button"
-                                  onClick={(e) => { 
-                                    e.stopPropagation();
-                                    const urlSegura = sanitizarUrlSegura(item.ultimoComprovanteUrl);
-                                    if (urlSegura) {
-                                      const win = window.open('', '_blank', 'noopener,noreferrer');
-                                      if (win) {
-                                        win.document.write(`<title>Comprovante - Pedido #${escapeHtml(item.numeroPedido || item.id.substring(0,6))}</title><body style="margin:0;display:flex;align-items:center;justify-content:center;background:#0f172a;"><img src="${escapeHtml(urlSegura)}" style="max-width:100%;max-height:100vh;object-fit:contain;" /></body>`);
-                                        win.document.close();
-                                      }
+                                  const urlSegura = sanitizarUrlSegura(item.ultimoComprovanteUrl);
+                                  if (urlSegura) {
+                                    const win = window.open('', '_blank', 'noopener,noreferrer');
+                                    if (win) {
+                                      win.document.write(`<title>Comprovante - Pedido #${escapeHtml(item.numeroPedido || item.id.substring(0, 6))}</title><body style="margin:0;display:flex;align-items:center;justify-content:center;background:#0f172a;"><img src="${escapeHtml(urlSegura)}" style="max-width:100%;max-height:100vh;object-fit:contain;" /></body>`);
+                                      win.document.close();
                                     }
-                                    setMenuAberto(null);
-                                  }} 
-                                  className="item-menu"
-                                >
-                                  <span className="item-icon blue">📎</span> Ver Comprovante
-                                </button>
-                              )}
-
-                              {saldoDevedor > 0 && !isCancelado && !isOrcamento && (
-                                <button 
-                                  type="button"
-                                  onClick={(e) => { 
-                                    e.stopPropagation();
-                                    setPedidoSelecionado(item); 
-                                    setPagamento({ valor: '', formaPagto: 'Pix', data: new Date().toISOString().split('T')[0] });
-                                    setModalPagamento(true); 
-                                    setMenuAberto(null); 
-                                  }} 
-                                  className="item-menu"
-                                >
-                                  <span className="item-icon emerald">💰</span> Receber Pagamento
-                                </button>
-                              )}
-
-                              <div className="menu-divider" />
-
-                              {temAlertas && (
-                                <button 
-                                  type="button"
-                                  onClick={(e) => { 
-                                    e.stopPropagation(); 
-                                    navigate(`/termo-ocorrencia/${item.id}`); 
-                                  }} 
-                                  className="item-menu"
-                                  style={{ color: '#b91c1c' }}
-                                >
-                                  <span className="item-icon red">⚠️</span> Termo (Avaria/Falta)
-                                </button>
-                              )}
-
-                              <button 
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); navigate(`/locacoes/editar/${item.id}`); }} 
+                                  }
+                                  setMenuAberto(null);
+                                }}
                                 className="item-menu"
                               >
-                                <span className="item-icon slate">✏️</span> Editar Pedido
+                                <span className="item-icon blue">📎</span> Ver Comprovante
                               </button>
+                            )}
 
-                              <button 
+                            {saldoDevedor > 0 && !isCancelado && !isOrcamento && (
+                              <button
                                 type="button"
-                                onClick={(e) => { e.stopPropagation(); handleExcluir(item.id); }} 
-                                className="item-menu item-excluir"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPedidoSelecionado(item);
+                                  setPagamento({ valor: '', formaPagto: 'Pix', data: new Date().toISOString().split('T')[0] });
+                                  setModalPagamento(true);
+                                  setMenuAberto(null);
+                                }}
+                                className="item-menu"
                               >
-                                <span className="item-icon red">🗑️</span> Excluir Pedido
+                                <span className="item-icon emerald">💰</span> Receber Pagamento
                               </button>
-                            </div>
-                          )}
-                        </div>
+                            )}
+
+                            <div className="menu-divider" />
+
+                            {temAlertas && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/termo-ocorrencia/${item.id}`);
+                                }}
+                                className="item-menu"
+                                style={{ color: '#b91c1c' }}
+                              >
+                                <span className="item-icon red">⚠️</span> Termo (Avaria/Falta)
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); navigate(`/locacoes/editar/${item.id}`); }}
+                              className="item-menu"
+                            >
+                              <span className="item-icon slate">✏️</span> Editar Pedido
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); handleExcluir(item.id); }}
+                              className="item-menu item-excluir"
+                            >
+                              <span className="item-icon red">🗑️</span> Excluir Pedido
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    </td>
-                  </tr>
-                );
+                    </div>
+                  </td>
+                </tr>
+              );
             })}
           </tbody>
         </table>
@@ -1906,153 +1906,153 @@ const Locacoes = () => {
 
       {/* MODAL DE PAGAMENTO ENTERPRISE LUXURY */}
       {modalPagamento && pedidoSelecionado && (
-         <div className="modal-overlay-v2">
-            <div className="modal-box-v2 pagamento-box-luxury">
-                {/* CABEÇALHO DOURADO */}
-                <div className="modal-header-luxury">
-                  <div className="header-title-flex">
-                    <div className="header-badge-gold">
-                      <i className="fas fa-wallet"></i>
-                    </div>
-                    <div>
-                      <h3>Registrar Recebimento</h3>
-                      <p>Baixa no caixa da empresa e anexo de comprovante</p>
-                    </div>
-                  </div>
-                  <button type="button" className="btn-fechar-modal" onClick={() => setModalPagamento(false)}>✕</button>
+        <div className="modal-overlay-v2">
+          <div className="modal-box-v2 pagamento-box-luxury">
+            {/* CABEÇALHO DOURADO */}
+            <div className="modal-header-luxury">
+              <div className="header-title-flex">
+                <div className="header-badge-gold">
+                  <i className="fas fa-wallet"></i>
                 </div>
-
-                {/* BANNER DO CLIENTE E SALDO PENDENTE */}
-                <div className="card-saldo-banner">
-                  <div className="saldo-main-info">
-                    <span className="cliente-label">CLIENTE</span>
-                    <strong className="cliente-nome-val">{pedidoSelecionado.clienteNome}</strong>
-                  </div>
-                  <div className="saldo-val-row">
-                    <div>
-                      <span className="sub-val-title">Total do Pedido</span>
-                      <strong className="sub-val-num">R$ {Number(pedidoSelecionado.valorTotal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
-                    </div>
-                    <div className="saldo-destaque-box">
-                      <span className="sub-val-title danger">Saldo Pendente</span>
-                      <strong className="sub-val-num danger">R$ {(Number(pedidoSelecionado.valorTotal || 0) - Number(pedidoSelecionado.valorPago || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
-                    </div>
-                  </div>
-                  <button 
-                    type="button" 
-                    className="btn-quitar-saldo"
-                    onClick={() => {
-                      const saldo = Number(pedidoSelecionado.valorTotal || 0) - Number(pedidoSelecionado.valorPago || 0);
-                      setPagamento(prev => ({ ...prev, valor: saldo > 0 ? saldo.toFixed(2) : '0.00' }));
-                    }}
-                  >
-                    ⚡ Preencher Saldo Total (R$ {(Number(pedidoSelecionado.valorTotal || 0) - Number(pedidoSelecionado.valorPago || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })})
-                  </button>
+                <div>
+                  <h3>Registrar Recebimento</h3>
+                  <p>Baixa no caixa da empresa e anexo de comprovante</p>
                 </div>
-
-                <form onSubmit={registrarPagamento} className="form-pagamento-luxury">
-                    <div className="form-row-2col">
-                      <div className="form-group-pag">
-                        <label>VALOR RECEBIDO (R$)</label>
-                        <input 
-                          type="number" 
-                          step="0.01" 
-                          value={pagamento.valor} 
-                          onChange={e => setPagamento({...pagamento, valor: e.target.value})} 
-                          placeholder="0,00"
-                          required 
-                          autoFocus 
-                        />
-                      </div>
-                      <div className="form-group-pag">
-                        <label>DATA DO PAGAMENTO</label>
-                        <input 
-                          type="date" 
-                          value={pagamento.data} 
-                          onChange={e => setPagamento({...pagamento, data: e.target.value})} 
-                          required 
-                        />
-                      </div>
-                    </div>
-
-                    <div className="form-group-pag">
-                      <label>FORMA DE PAGAMENTO</label>
-                      <div className="grid-metodos-pagamento">
-                        {[
-                          { id: 'Pix', label: 'Pix', icon: '⚡' },
-                          { id: 'Dinheiro', label: 'Dinheiro', icon: '💵' },
-                          { id: 'Cartão de Crédito', label: 'Crédito', icon: '💳' },
-                          { id: 'Cartão de Débito', label: 'Débito', icon: '💳' },
-                          { id: 'Transferência', label: 'Transferência', icon: '🏦' }
-                        ].map(m => (
-                          <button
-                            type="button"
-                            key={m.id}
-                            className={`btn-metodo-item ${pagamento.formaPagto === m.id ? 'active' : ''}`}
-                            onClick={() => setPagamento({...pagamento, formaPagto: m.id})}
-                          >
-                            <span>{m.icon}</span>
-                            <span>{m.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* UPLOAD DE COMPROVANTE DE PAGAMENTO */}
-                    <div className="form-group-pag">
-                      <label>📎 COMPROVANTE DE PAGAMENTO (OPCIONAL)</label>
-                      {pagamento.comprovantePreview ? (
-                        <div className="comprovante-preview-box">
-                          {pagamento.comprovantePreview.startsWith('data:image') ? (
-                            <img src={pagamento.comprovantePreview} alt="Comprovante" className="img-comprovante-thumb" />
-                          ) : (
-                            <div className="pdf-comprovante-thumb">📄 PDF</div>
-                          )}
-                          <div className="comprovante-meta">
-                            <strong className="comprovante-nome">{pagamento.comprovanteNome}</strong>
-                            <span className="comprovante-success">✓ Anexado com sucesso</span>
-                          </div>
-                          <button 
-                            type="button" 
-                            className="btn-remover-comprovante"
-                            onClick={() => setPagamento(prev => ({ ...prev, comprovanteNome: '', comprovantePreview: '' }))}
-                            title="Remover Anexo"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      ) : (
-                        <label className="dropzone-comprovante">
-                          <input 
-                            type="file" 
-                            accept="image/*,application/pdf" 
-                            onChange={handleFileComprovante} 
-                            style={{ display: 'none' }} 
-                          />
-                          <i className="fas fa-cloud-upload-alt dropzone-icon"></i>
-                          <span>Clique para anexar foto ou PDF do comprovante</span>
-                          <small>Formatos aceitos: JPG, PNG, PDF (Máx 5MB)</small>
-                        </label>
-                      )}
-                    </div>
-
-                    <div className="modal-actions-luxury">
-                        <button type="button" className="btn-cancel-luxury" onClick={() => setModalPagamento(false)}>Cancelar</button>
-                        <button type="submit" className="btn-confirm-gold" disabled={salvandoPagamento}>
-                          {salvandoPagamento ? (
-                            <>
-                              <i className="fas fa-spinner fa-spin"></i> Salvando...
-                            </>
-                          ) : (
-                            <>
-                              <i className="fas fa-check-circle"></i> Confirmar Recebimento
-                            </>
-                          )}
-                        </button>
-                    </div>
-                </form>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalPagamento(false)}>✕</button>
             </div>
-         </div>
+
+            {/* BANNER DO CLIENTE E SALDO PENDENTE */}
+            <div className="card-saldo-banner">
+              <div className="saldo-main-info">
+                <span className="cliente-label">CLIENTE</span>
+                <strong className="cliente-nome-val">{pedidoSelecionado.clienteNome}</strong>
+              </div>
+              <div className="saldo-val-row">
+                <div>
+                  <span className="sub-val-title">Total do Pedido</span>
+                  <strong className="sub-val-num">R$ {Number(pedidoSelecionado.valorTotal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
+                </div>
+                <div className="saldo-destaque-box">
+                  <span className="sub-val-title danger">Saldo Pendente</span>
+                  <strong className="sub-val-num danger">R$ {(Number(pedidoSelecionado.valorTotal || 0) - Number(pedidoSelecionado.valorPago || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn-quitar-saldo"
+                onClick={() => {
+                  const saldo = Number(pedidoSelecionado.valorTotal || 0) - Number(pedidoSelecionado.valorPago || 0);
+                  setPagamento(prev => ({ ...prev, valor: saldo > 0 ? saldo.toFixed(2) : '0.00' }));
+                }}
+              >
+                ⚡ Preencher Saldo Total (R$ {(Number(pedidoSelecionado.valorTotal || 0) - Number(pedidoSelecionado.valorPago || 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })})
+              </button>
+            </div>
+
+            <form onSubmit={registrarPagamento} className="form-pagamento-luxury">
+              <div className="form-row-2col">
+                <div className="form-group-pag">
+                  <label>VALOR RECEBIDO (R$)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={pagamento.valor}
+                    onChange={e => setPagamento({ ...pagamento, valor: e.target.value })}
+                    placeholder="0,00"
+                    required
+                    autoFocus
+                  />
+                </div>
+                <div className="form-group-pag">
+                  <label>DATA DO PAGAMENTO</label>
+                  <input
+                    type="date"
+                    value={pagamento.data}
+                    onChange={e => setPagamento({ ...pagamento, data: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group-pag">
+                <label>FORMA DE PAGAMENTO</label>
+                <div className="grid-metodos-pagamento">
+                  {[
+                    { id: 'Pix', label: 'Pix', icon: '⚡' },
+                    { id: 'Dinheiro', label: 'Dinheiro', icon: '💵' },
+                    { id: 'Cartão de Crédito', label: 'Crédito', icon: '💳' },
+                    { id: 'Cartão de Débito', label: 'Débito', icon: '💳' },
+                    { id: 'Transferência', label: 'Transferência', icon: '🏦' }
+                  ].map(m => (
+                    <button
+                      type="button"
+                      key={m.id}
+                      className={`btn-metodo-item ${pagamento.formaPagto === m.id ? 'active' : ''}`}
+                      onClick={() => setPagamento({ ...pagamento, formaPagto: m.id })}
+                    >
+                      <span>{m.icon}</span>
+                      <span>{m.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* UPLOAD DE COMPROVANTE DE PAGAMENTO */}
+              <div className="form-group-pag">
+                <label>📎 COMPROVANTE DE PAGAMENTO (OPCIONAL)</label>
+                {pagamento.comprovantePreview ? (
+                  <div className="comprovante-preview-box">
+                    {pagamento.comprovantePreview.startsWith('data:image') ? (
+                      <img src={pagamento.comprovantePreview} alt="Comprovante" className="img-comprovante-thumb" />
+                    ) : (
+                      <div className="pdf-comprovante-thumb">📄 PDF</div>
+                    )}
+                    <div className="comprovante-meta">
+                      <strong className="comprovante-nome">{pagamento.comprovanteNome}</strong>
+                      <span className="comprovante-success">✓ Anexado com sucesso</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-remover-comprovante"
+                      onClick={() => setPagamento(prev => ({ ...prev, comprovanteNome: '', comprovantePreview: '' }))}
+                      title="Remover Anexo"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <label className="dropzone-comprovante">
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      onChange={handleFileComprovante}
+                      style={{ display: 'none' }}
+                    />
+                    <i className="fas fa-cloud-upload-alt dropzone-icon"></i>
+                    <span>Clique para anexar foto ou PDF do comprovante</span>
+                    <small>Formatos aceitos: JPG, PNG, PDF (Máx 5MB)</small>
+                  </label>
+                )}
+              </div>
+
+              <div className="modal-actions-luxury">
+                <button type="button" className="btn-cancel-luxury" onClick={() => setModalPagamento(false)}>Cancelar</button>
+                <button type="submit" className="btn-confirm-gold" disabled={salvandoPagamento}>
+                  {salvandoPagamento ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin"></i> Salvando...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-check-circle"></i> Confirmar Recebimento
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* 👁️ PREVIEW FLUTUANTE AO PAIRAR */}
@@ -2070,21 +2070,21 @@ const Locacoes = () => {
             }}
           >
             <div className="phc-header">
-              <strong>#{hoveredPedido.numeroPedido || hoveredPedido.id?.substring(0,6).toUpperCase() || 'S/N'}</strong>
+              <strong>#{hoveredPedido.numeroPedido || hoveredPedido.id?.substring(0, 6).toUpperCase() || 'S/N'}</strong>
               <span className="phc-status">{String(hoveredPedido.status || '').toUpperCase()}</span>
             </div>
             <div className="phc-body">
               {!itensPreview.length
                 ? <p className="phc-empty">Nenhum item cadastrado</p>
                 : itensPreview.slice(0, 6).map((it, i) => (
-                    <div key={i} className="phc-row">
-                      <div className="phc-thumb">
-                        {it.foto ? <img src={it.foto} alt="" /> : <span>📦</span>}
-                      </div>
-                      <span className="phc-name">{it.nome}</span>
-                      <span className="phc-qty">×{it.qtd || it.quantidade || 1}</span>
+                  <div key={i} className="phc-row">
+                    <div className="phc-thumb">
+                      {it.foto ? <img src={it.foto} alt="" /> : <span>📦</span>}
                     </div>
-                  ))
+                    <span className="phc-name">{it.nome}</span>
+                    <span className="phc-qty">×{it.qtd || it.quantidade || 1}</span>
+                  </div>
+                ))
               }
               {itensPreview.length > 6 && (
                 <p className="phc-more">+{itensPreview.length - 6} itens…</p>
@@ -2139,7 +2139,7 @@ const Locacoes = () => {
       />
 
       {/* 🛫🛬 MODAL CHECK-IN DE IDA E VOLTA */}
-      <ModalCheckinLocacao 
+      <ModalCheckinLocacao
         isOpen={modalCheckinAberta}
         onClose={() => setModalCheckinAberta(false)}
         locacao={locacaoCheckin}
@@ -2161,12 +2161,12 @@ const Locacoes = () => {
       {modalLucroPedido && createPortal(
         (() => {
           const lk = calcularLucroFesta(modalLucroPedido);
-          const numPed = modalLucroPedido.numeroPedido || (modalLucroPedido.id ? modalLucroPedido.id.slice(0,6).toUpperCase() : '');
+          const numPed = modalLucroPedido.numeroPedido || (modalLucroPedido.id ? modalLucroPedido.id.slice(0, 6).toUpperCase() : '');
 
           return (
             <div className="modal-overlay-evento" onClick={() => setModalLucroPedido(null)} style={{ background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(6px)', zIndex: 999999 }}>
               <div className="modal-evento-card" onClick={e => e.stopPropagation()} style={{ maxWidth: '560px', borderRadius: '20px', overflow: 'hidden' }}>
-                
+
                 {/* CABEÇALHO */}
                 <div style={{ background: '#0f172a', color: '#ffffff', padding: '18px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
@@ -2181,10 +2181,10 @@ const Locacoes = () => {
                 </div>
 
                 <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  
+
                   {/* CARDS DE FATURAMENTO / CUSTO / LUCRO */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                    
+
                     <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '12px' }}>
                       <span style={{ fontSize: '0.65rem', fontWeight: '800', color: '#1e40af', textTransform: 'uppercase' }}>💰 Faturamento</span>
                       <div style={{ fontSize: '1.2rem', fontWeight: '850', color: '#1d4ed8', marginTop: '2px' }}>
@@ -2246,8 +2246,8 @@ const Locacoes = () => {
 
                     {lk.comprasVinculadas.length === 0 ? (
                       <div style={{ padding: '12px', background: '#f8fafc', borderRadius: '10px', color: '#64748b', fontSize: '0.76rem', textAlign: 'center', border: '1px solid #e2e8f0' }}>
-                        {lk.custoLogistica > 0 
-                          ? '✨ Nenhuma compra de peça extra registrada para esta festa.' 
+                        {lk.custoLogistica > 0
+                          ? '✨ Nenhuma compra de peça extra registrada para esta festa.'
                           : '✨ Nenhum gasto ou compra adicional registrado para esta festa (100% de margem com acervo existente).'
                         }
                       </div>
@@ -2302,7 +2302,7 @@ const Locacoes = () => {
         (
           <div className="modal-overlay-evento" onClick={() => setModalWhatsAppLocacao(null)} style={{ background: 'rgba(15, 23, 42, 0.7)', backdropFilter: 'blur(6px)', zIndex: 999999 }}>
             <div className="modal-evento-card" onClick={e => e.stopPropagation()} style={{ maxWidth: '580px', borderRadius: '20px', overflow: 'hidden' }}>
-              
+
               {/* CABEÇALHO WHATSAPP */}
               <div style={{ background: 'linear-gradient(135deg, #059669 0%, #047857 100%)', color: '#ffffff', padding: '18px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -2320,7 +2320,7 @@ const Locacoes = () => {
               </div>
 
               <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                
+
                 {/* SELETOR DE MODELOS DE MENSAGEM */}
                 <div>
                   <label style={{ fontSize: '0.75rem', fontWeight: '800', color: '#475569', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
@@ -2342,7 +2342,7 @@ const Locacoes = () => {
                         textAlign: 'center'
                       }}
                     >
-                      💰 Cobrança / Pix<br/>
+                      💰 Cobrança / Pix<br />
                       <small style={{ fontWeight: 'normal', color: '#059669' }}>R$ {modalWhatsAppLocacao.saldo}</small>
                     </button>
 
@@ -2361,7 +2361,7 @@ const Locacoes = () => {
                         textAlign: 'center'
                       }}
                     >
-                      🎉 Pré-Evento<br/>
+                      🎉 Pré-Evento<br />
                       <small style={{ fontWeight: 'normal' }}>Festa Chegando</small>
                     </button>
 
@@ -2380,7 +2380,7 @@ const Locacoes = () => {
                         textAlign: 'center'
                       }}
                     >
-                      📦 Devolução<br/>
+                      📦 Devolução<br />
                       <small style={{ fontWeight: 'normal' }}>Lembrete Galpão</small>
                     </button>
                   </div>
@@ -2455,7 +2455,7 @@ const Locacoes = () => {
 
       {/* ⚡ MODAL DE BIPAGEM CONTÍNUA DE CADA LOCAÇÃO */}
       {modalBipagemLocacao && (
-        <ModalBipagemGalpao 
+        <ModalBipagemGalpao
           isOpen={!!modalBipagemLocacao}
           onClose={() => setModalBipagemLocacao(null)}
           locacoes={lista}
