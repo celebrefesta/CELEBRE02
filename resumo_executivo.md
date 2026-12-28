@@ -3,7 +3,7 @@
 > **Plataforma SaaS Multi-Tenant Especializada em Gestão de Locação de Acervo, Decoração e Pegue & Monte**  
 > *Documento Executivo e Técnico Definitivo cobrindo Arquitetura, Módulos, Segurança, Workflows Operacionais, Blindagem de UI/UX e Histórico de Evolução.*  
 > **Tecnologias**: React 19 / 18 + Vite 7 · Firebase Firestore & Auth · Mercado Pago SDK · Vanilla CSS Luxury Design System (`#c5a059`, Glassmorphism, Dark/Light Mode)  
-> **Data de Referência**: 30 de Setembro / 2026  
+> **Data de Referência**: 28 de Dezembro / 2026  
 
 ---
 
@@ -414,6 +414,36 @@ O projeto possui regras de layout estritas e ativas para garantir estabilidade v
 ---
 
 ## 📅 9. HISTÓRICO DE SESSÕES DE DESENVOLVIMENTO
+
+### 🗓️ Sessões: 19/12/2026 a 28/12/2026 — Publicação Organizacional Play Store, AssetLinks & Governança
+- ✅ **🔗 Validação de Links Diretos Android TWA (`public/.well-known/assetlinks.json`)**:
+  - Adicionada a 3ª assinatura `SHA-256` (`DC:E0:C5:D6:...`) para `br.com.celebrefesta.app`, executada nova compilação (`npm run build`) e publicação no Firebase Hosting.
+  - Status confirmado em verde no Google Play Console: **`Todos os links estão a funcionar` (`celebrefesta.com.br` — Com link direto)**.
+- ✅ **🏢 Conta de Organização Google Play (`CVPD Tecnologia & Sistemas`) & Novo App Sem Trava de Testadores**:
+  - Conta oficial de Organização (`cvpdtecnologiaesistemas@gmail.com`) verificada com D-U-N-S **`917758107`**, Website `https://celebrefesta.com.br/` verificado e estatuto de Comerciante ativo.
+  - Transferência do app legado concluída em 21/12/2026; criado novo aplicativo nativo dentro da conta de Organização (`Celebre - Gestão de Festas`), eliminando a obrigatoriedade de 12 testadores por 14 dias e desbloqueando a faixa de **Produção**.
+  - Configuração inicial no Play Console avançada: Política de Privacidade (`https://celebrefesta.com.br/privacidade`), Classificação de Conteúdo e credenciais de revisão em inglês (`Demo Admin Account`) com conta de demonstração liberada com cortesia ativa.
+- ✅ **📚 Atualização da Documentação Executiva (`resumo.md` & `resumo_executivo.md`)**:
+  - Consolidação integral das entregas de Novembro e Dezembro/2026, build validado, deploy em produção e sincronização Git.
+
+### 🗓️ Sessão: 16/12/2026 — 10h45 às 12h30 (BRT)
+- ✅ **🏢 Atualização Oficial do CNPJ (`29.385.979/0001-45`) & Sede (`Vargem Grande do Sul - SP`)**:
+  - Substituição integral do CNPJ fictício antigo (`54.839.293/0001-42`) e de `São Paulo - SP` pelo CNPJ oficial **`29.385.979/0001-45`** e **`Vargem Grande do Sul - SP`** em `LandingPage.jsx`, `TermosDeUso.jsx` (incluindo Foro da Comarca), `PoliticaPrivacidade.jsx` e `functions/index.js`.
+- ✅ **🌐 Canonicalização Total para `https://celebrefesta.com.br` (`notificacoesDispatchService.js`)**:
+  - Removidas todas as ocorrências de `celebre-9f5c9.web.app` dos links de assinatura de contrato em `notificacoesDispatchService.js`, garantindo exibição exclusiva do domínio oficial `https://celebrefesta.com.br` (em conjunto com o redirecionamento automático de `index.html`).
+- ✅ **🚀 Criação da Conta Organizacional no Google Play Console com D-U-N-S `917758107`**:
+  - Abertura da conta corporativa limpa em `cvpdtecnologiaesistemas@gmail.com`, vínculo automático do Perfil de Pagamentos via base oficial da Dun & Bradstreet (`917758107` — `CAMILA VICHINHSK PARRA DOMINGOS`).
+- ✅ **Build, Deploy & Git**: `npm run build` aprovado com **0 erros**, publicado no Firebase Hosting e commitado em `origin/main` (`63da3c3`).
+
+### 🗓️ Sessões: 02/11/2026 e 05/11/2026 — Padronização Visual Luxury de Bloqueios, Inatividade & Filtro de E-mails
+- ✅ **✉️ Roteamento Inteligente de E-mails de Suporte (`+suporte`)**:
+  - Atualizados todos os links `mailto:` e `reply_to` do sistema (`LandingPage.jsx`, `TermosDeUso.jsx`, `PoliticaPrivacidade.jsx`, `ExcluirConta.jsx`, serviços de e-mail transacional e `functions/index.js`) para **`celebrefesta25+suporte@gmail.com`**, permitindo filtragem seletiva no Gmail sem respostas automáticas indevidas a Google Play, Stripe ou Mercado Pago.
+- ✅ **🎨 Padronização Visual Celebre Luxury das Telas de Status e Bloqueio (`Dashboard.jsx`, `Dashboard.css`, `ContaSuspensa.jsx`, `ContaSuspensa.css`, `Configuracoes.jsx`, `Usuarios.jsx`)**:
+  - Unificados os 4 avisos de bloqueio/suspensão (*Período de Teste Expirado*, *Conta Suspensa por Inatividade*, *Acesso da Equipe Suspenso* e `/conta-suspensa`) sob o mesmo card Dark Luxury (`#0f172a`, borda dourada `#c5a059`, cabeçalho com logotipo, badge pílula âmbar, caixa de preservação com escudo dourado e botão principal dourado).
+  - Corrigida quebra de linha indevida na tag `<strong>30 dias</strong>` (`display: inline !important`).
+- ✅ **🛡️ Prevenção de Falso-Positivo de Inatividade (`Login.jsx`, `App.jsx`, `RotaProtegida.jsx`, `Dashboard.jsx`)**:
+  - Implementado registro automático de `ultimoAcesso` no login e leitura de `metadata.lastSignInTime` do Firebase Auth na checagem de 180 dias, impedindo suspensões indevidas em contas ativas.
+- ✅ **Build, Deploy & Git**: `npm run build` aprovado com **0 erros**, publicado no Firebase Hosting e sincronizado em `origin/main` (`b9a1c5b`).
 
 ### 🗓️ Sessão: 30/09/2026 — 14h00 às 18h30 (BRT)
 - ✅ **🔔 Central de Notificações em Tempo Real & Topbar Sininho (`Notificacoes.jsx`, `Notificacoes.css`, `SininhoNotificacoes.jsx`, `SininhoNotificacoes.css`, `Topbar.jsx`)**:
@@ -877,5 +907,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 30/09/2026 — 18h30 (BRT)  
+> **⏱️ Última atualização:** 28/12/2026 — 11h55 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
