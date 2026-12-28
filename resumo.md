@@ -45,10 +45,10 @@ Esta etapa consolidou a **Conformidade Legal, Publicação Corporativa na Google
 ## 🛠️ 2. Detalhamento Técnico das Entregas
 
 ### A. Digital Asset Links & Google Play Organização (`assetlinks.json`)
-* Adicionada a 3ª impressão digital `SHA-256` (`DC:E0:C5:D6:...`) para `br.com.celebrefesta.app` e a assinatura `SHA-256` (`45:BC:7B:EF:C9:8E:8D:BB:AF:C2:F7:01:8F:50:99:5F:EF:D4:23:F9:D4:3D:5A:56:1A:C7:9F:7B:13:77:73:BD`) do novo pacote oficial **`br.com.celebre.app`** em [public/.well-known/assetlinks.json](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/public/.well-known/assetlinks.json).
+* Adicionada a 3ª impressão digital `SHA-256` (`DC:E0:C5:D6:...`) para `br.com.celebrefesta.app` e todas as assinaturas `SHA-256` do novo pacote oficial **`br.com.celebre.app`** — chave de upload (`45:BC:7B:EF:...`) e chaves **Play App Signing** clássica (`F3:A1:A6:E4:...`) e pós-quântica (`E1:A8:9D:76:...`) — em [public/.well-known/assetlinks.json](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/public/.well-known/assetlinks.json).
 * Recompilado em `dist/.well-known/assetlinks.json` e publicado via Firebase Hosting.
 * Conta de Organização **`CVPD Tecnologia & Sistemas`** (`cvpdtecnologiaesistemas@gmail.com`) verificada com Website `https://celebrefesta.com.br/`, e-mail verificado e estatuto de comerciante ativo.
-* Novo aplicativo nativo **`Celebre - Gestão de Festas` (`br.com.celebre.app`)** concluído **12/12** na configuração inicial (Política de Privacidade, Classificação Livre `L`, Público-alvo `18+`, Segurança dos Dados com `/excluir-conta`, Detalhes de início de sessão em inglês `Demo Admin Account`, Definições e Ficha da Loja completa), com faixa **Produção 100% desbloqueada** e pacote `.aab` gerado em `playstore-bundle-org/`.
+* Novo aplicativo nativo **`Celebre - Gestão de Festas` (`br.com.celebre.app`)** concluído **12/12** na configuração inicial, versão `1 (1.0.0.0)` carregada em **Produção** (SDK de destino 36, 849 KB, 177 países/regiões) e pronta para revisão da Google sem trava de testadores.
 
 ### B. Regularização do CNPJ Oficial & Domínio Canônico
 * Substituído `54.839.293/0001-42` / `São Paulo - SP` por **`29.385.979/0001-45`** / **`Vargem Grande do Sul - SP`** em:
