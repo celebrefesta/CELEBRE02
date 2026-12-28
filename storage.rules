@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// =====================================================================
+// REGRAS DE SEGURANÇA DO FIREBASE STORAGE - CELEBRE
+// Garante isolamento multi-tenant, validação de MIME e limite de 10 MB
+// =====================================================================
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function logado() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return logado() && request.auth.token.email == 'celebrefesta25@gmail.com';
+    }
+
+    function pertenceAoTenant(tenantId) {
+      return logado() && (
+        request.auth.uid == tenantId ||
+        (
+          firestore.exists(/databases/(default)/documents/equipe/$(request.auth.uid)) &&
+          firestore.get(/databases/(default)/documents/equipe/$(request.auth.uid)).data.empresaId == tenantId
+        ) ||
+        (
+          firestore.exists(/databases/(default)/documents/usuarios/$(request.auth.uid)) &&
+          firestore.get(/databases/(default)/documents/usuarios/$(request.auth.uid)).data.tenantId == tenantId
+        )
+      );
+    }
+
+    function arquivoValidoImagemOuPdf() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('image/.*') ||
+          request.resource.contentType == 'application/pdf'
+        );
+    }
+
+    function arquivoValidoImagem() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Documentos sensíveis privados por empresa (Comprovantes, ASO, anexos WhatsApp)
+    match /comprovantes/{tenantId}/{allPaths=**} {
+      allow read: if isSuperAdmin() || pertenceAoTenant(tenantId);
+      allow write: if (isSuperAdmin() || pertenceAoTenant(tenantId)) && arquivoValidoImagemOuPdf();
+      allow delete: if isSuperAdmin() || pertenceAoTenant(tenantId);
+    }
+
+    match /aso_pdfs/{tenantId}/{allPaths=**} {
+      allow read: if isSuperAdmin() || pertenceAoTenant(tenantId);
+      allow write: if (isSuperAdmin() || pertenceAoTenant(tenantId)) && arquivoValidoImagemOuPdf();
+      allow delete: if isSuperAdmin() || pertenceAoTenant(tenantId);
+    }
+
+    match /whatsapp_anexos/{tenantId}/{allPaths=**} {
+      allow read: if isSuperAdmin() || pertenceAoTenant(tenantId);
+      allow write: if (isSuperAdmin() || pertenceAoTenant(tenantId)) && arquivoValidoImagemOuPdf();
+      allow delete: if isSuperAdmin() || pertenceAoTenant(tenantId);
+    }
+
+    // Fotos públicas de vitrine/acervo/logos (leitura pública, escrita somente pelo tenant)
+    match /estoque/{tenantId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if (isSuperAdmin() || pertenceAoTenant(tenantId)) && arquivoValidoImagem();
+      allow delete: if isSuperAdmin() || pertenceAoTenant(tenantId);
+    }
+
+    match /empresas/{tenantId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if (isSuperAdmin() || pertenceAoTenant(tenantId)) && arquivoValidoImagem();
+      allow delete: if isSuperAdmin() || pertenceAoTenant(tenantId);
+    }
+
+    match /assinaturas/{tenantId}/{allPaths=**} {
+      allow read: if isSuperAdmin() || pertenceAoTenant(tenantId);
+      allow write: if arquivoValidoImagem();
+      allow delete: if isSuperAdmin() || pertenceAoTenant(tenantId);
+    }
+
+    // Bloqueio padrão para qualquer outro caminho não mapeado
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

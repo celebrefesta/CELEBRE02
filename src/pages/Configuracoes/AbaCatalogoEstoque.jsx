@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { db } from '../../firebaseConfig';
 import { collection, doc, updateDoc, arrayUnion, arrayRemove, query, getDocs, where, writeBatch } from 'firebase/firestore';
+import { escapeHtml } from '../../utils/securityUtils';
 
 const AbaCatalogoEstoque = ({
   config,
@@ -153,9 +154,9 @@ const AbaCatalogoEstoque = ({
         ? `<tr><td colspan="3" style="text-align:center; padding:10px; color:#94a3b8; font-style:italic;">Nenhuma peça vinculada nesta prateleira.</td></tr>`
         : itens.map((item, idx) => `
             <tr style="background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'}; border-bottom:1px solid #e2e8f0;">
-              <td style="padding:8px 12px; font-weight:600; color:#0f172a;">${item.nome}</td>
-              <td style="padding:8px 12px; color:#64748b;">${item.categoria}</td>
-              <td style="padding:8px 12px; font-weight:800; color:#2563eb; text-align:right;">Qtd: ${item.quantidadeTotal}</td>
+              <td style="padding:8px 12px; font-weight:600; color:#0f172a;">${escapeHtml(item.nome)}</td>
+              <td style="padding:8px 12px; color:#64748b;">${escapeHtml(item.categoria)}</td>
+              <td style="padding:8px 12px; font-weight:800; color:#2563eb; text-align:right;">Qtd: ${escapeHtml(item.quantidadeTotal)}</td>
             </tr>
           `).join('');
 
@@ -164,7 +165,7 @@ const AbaCatalogoEstoque = ({
           <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #000000; padding-bottom:10px; margin-bottom:12px;">
             <div>
               <span style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">LOCAL DE ARMAZENAGEM</span>
-              <h3 style="margin:2px 0 0 0; font-size:18px; font-weight:900; color:#000000;">📍 ${locNome}</h3>
+              <h3 style="margin:2px 0 0 0; font-size:18px; font-weight:900; color:#000000;">📍 ${escapeHtml(locNome)}</h3>
               <span style="font-size:11px; color:#2563eb; font-weight:700;">Total de Peças: ${itens.length} tipo(s)</span>
             </div>
             <div style="width:55px; height:55px; border:1px solid #cbd5e1; padding:2px; border-radius:6px;">
@@ -192,7 +193,7 @@ const AbaCatalogoEstoque = ({
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Mapa Geral de Armazenagem do Galpão - ${nomeEmpresa}</title>
+          <title>Mapa Geral de Armazenagem do Galpão - ${escapeHtml(nomeEmpresa)}</title>
           <meta charset="utf-8" />
           <style>
             @page { margin: 12mm; size: A4; }
@@ -210,7 +211,7 @@ const AbaCatalogoEstoque = ({
 
           <div class="header-relatorio">
             <div>
-              <span style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">${nomeEmpresa}</span>
+              <span style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">${escapeHtml(nomeEmpresa)}</span>
               <h2 style="margin:2px 0 0 0; font-size:22px; font-weight:900; color:#0f172a;">🗺️ MAPA DE ENDEREÇAMENTO E PRATELEIRAS DO GALPÃO</h2>
             </div>
             <div style="text-align:right; font-size:11px; color:#64748b;">
@@ -393,8 +394,8 @@ const AbaCatalogoEstoque = ({
         : `<ul style="margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px;">
             ${itensExibidos.map(item => `
               <li style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; padding:4px 8px; background:#f8fafc; border-radius:6px; border:1px solid #e2e8f0; color:#1e293b;">
-                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600;">${item.nome}</span>
-                <span style="font-weight:800; color:#2563eb; background:#dbeafe; padding:2px 6px; border-radius:4px; font-size:10.5px; margin-left:auto;">Qtd: ${item.quantidadeTotal}</span>
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600;">${escapeHtml(item.nome)}</span>
+                <span style="font-weight:800; color:#2563eb; background:#dbeafe; padding:2px 6px; border-radius:4px; font-size:10.5px; margin-left:auto;">Qtd: ${escapeHtml(item.quantidadeTotal)}</span>
               </li>
             `).join('')}
             ${restantes > 0 ? `<li style="font-size:10px; color:#64748b; text-align:center; font-weight:700; padding-top:2px;">+ ${restantes} outros itens...</li>` : ''}
@@ -404,8 +405,8 @@ const AbaCatalogoEstoque = ({
         <div style="border: 2px solid #000000; border-radius: 12px; padding: 16px; background: #ffffff; page-break-inside: avoid; break-inside: avoid; display: flex; flex-direction: column; gap: 10px; min-height: 200px; box-sizing: border-box;">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #000000; padding-bottom: 8px;">
             <div>
-              <div style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">${nomeEmpresa}</div>
-              <h4 style="font-size: 17px; font-weight: 900; color: #000000; margin: 3px 0 0 0; text-transform: uppercase;">📍 ${locNome}</h4>
+              <div style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(nomeEmpresa)}</div>
+              <h4 style="font-size: 17px; font-weight: 900; color: #000000; margin: 3px 0 0 0; text-transform: uppercase;">📍 ${escapeHtml(locNome)}</h4>
             </div>
             <div style="width: 60px; height: 60px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px; background: #ffffff;">
               <img src="${qrUrl}" style="width: 100%; height: 100%; object-fit: contain;" alt="QR Code" />
@@ -431,7 +432,7 @@ const AbaCatalogoEstoque = ({
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Imprimir Etiquetas - ${nomeEmpresa}</title>
+          <title>Imprimir Etiquetas - ${escapeHtml(nomeEmpresa)}</title>
           <meta charset="utf-8" />
           <style>
             @page { margin: 10mm; size: auto; }

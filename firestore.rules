@@ -1,11 +1,12 @@
 rules_version = '2';
 
 // =====================================================================
-// REGRAS DE SEGURANÇA - CELEBRE
-// Objetivo: garantir no SERVIDOR (não só na tela) que:
-//  1) só usuários logados acessam dados
-//  2) cada empresa (tenant) só enxerga os próprios dados
-//  3) o e-mail de super admin continua tendo acesso total
+// REGRAS DE SEGURANÇA BLINDADAS - CELEBRE
+// Garante no SERVIDOR:
+//  1) Isolamento rigoroso multi-tenant sem sequestro de tenantId/empresaId
+//  2) Bloqueio de auto-promoção de plano/assinatura pelo cliente
+//  3) Imutabilidade pós-assinatura de contratos digitais
+//  4) Proteção de dados LGPD e bloqueio padrão para coleções desconhecidas
 // =====================================================================
 
 service cloud.firestore {
@@ -20,7 +21,7 @@ service cloud.firestore {
     }
 
     function souDonoOuFuncionario(tenantId) {
-      return logado() && (
+      return logado() && tenantId is string && tenantId.size() > 0 && (
         request.auth.uid == tenantId ||
         (
           exists(/databases/$(database)/documents/equipe/$(request.auth.uid)) &&
@@ -33,10 +34,72 @@ service cloud.firestore {
       );
     }
 
+    function camposAssinaturaProtegidosInalterados() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'tenantId',
+        'role',
+        'plano',
+        'planoId',
+        'nomePlano',
+        'assinaturaAtiva',
+        'statusAssinatura',
+        'statusConta',
+        'status',
+        'statusPagamentoVulso',
+        'dataPagamento',
+        'dataProximaCobranca',
+        'dataFimTeste',
+        'valorAssinatura',
+        'idPagamento',
+        'subscriptionId',
+        'cupomLiberado',
+        'cortesiaAtiva',
+        'diasCortesia'
+      ]);
+    }
+
+    function rebaixamentoSeguroSuspensoParaBloqueado() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statusConta', 'status', 'ultimoAcesso'])
+        && request.resource.data.statusConta == 'bloqueado'
+        && request.resource.data.status == 'bloqueado';
+    }
+
+    function vinculoFuncionarioLegitimo() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tenantId', 'role'])
+        && request.resource.data.role == 'funcionario'
+        && exists(/databases/$(database)/documents/equipe/$(request.auth.uid))
+        && get(/databases/$(database)/documents/equipe/$(request.auth.uid)).data.empresaId == request.resource.data.tenantId;
+    }
+
     // usuarios/{tenantId}
     match /usuarios/{tenantId} {
-      allow read: if isSuperAdmin() || (logado() && request.auth.uid == tenantId) || souDonoOuFuncionario(tenantId);
-      allow write: if isSuperAdmin() || (logado() && request.auth.uid == tenantId);
+      allow read: if isSuperAdmin()
+                  || (logado() && request.auth.uid == tenantId)
+                  || souDonoOuFuncionario(tenantId);
+
+      allow create: if isSuperAdmin() || (
+        logado()
+        && request.auth.uid == tenantId
+        && (!('tenantId' in request.resource.data) || request.resource.data.tenantId == request.auth.uid)
+        && (!('role' in request.resource.data) || request.resource.data.role == 'owner')
+        && (!('assinaturaAtiva' in request.resource.data) || request.resource.data.assinaturaAtiva == false)
+        && (!('plano' in request.resource.data) || request.resource.data.plano != 'pago')
+        && (!('statusAssinatura' in request.resource.data) || request.resource.data.statusAssinatura != 'ativa')
+        && !('valorAssinatura' in request.resource.data)
+        && !('idPagamento' in request.resource.data)
+        && !('subscriptionId' in request.resource.data)
+        && !('cortesiaAtiva' in request.resource.data)
+      );
+
+      allow update: if isSuperAdmin() || (
+        logado() && request.auth.uid == tenantId && (
+          camposAssinaturaProtegidosInalterados()
+          || rebaixamentoSeguroSuspensoParaBloqueado()
+          || vinculoFuncionarioLegitimo()
+        )
+      );
+
+      allow delete: if isSuperAdmin() || (logado() && request.auth.uid == tenantId);
     }
 
     // equipe/{uid}
@@ -46,12 +109,14 @@ service cloud.firestore {
                   || (logado() && resource.data.empresaId == request.auth.uid)
                   || souDonoOuFuncionario(resource.data.empresaId);
 
-      allow create: if isSuperAdmin() 
-                    || (logado() && request.auth.uid == request.resource.data.empresaId)
-                    || (logado() && request.auth.uid == uid);
-      allow update, delete: if isSuperAdmin() 
-                            || (logado() && request.auth.uid == resource.data.empresaId)
-                            || (logado() && request.auth.uid == uid);
+      allow create: if isSuperAdmin()
+                    || (logado() && request.auth.uid == request.resource.data.empresaId);
+
+      allow update: if isSuperAdmin()
+                    || (logado() && request.auth.uid == resource.data.empresaId && request.resource.data.empresaId == resource.data.empresaId);
+
+      allow delete: if isSuperAdmin()
+                    || (logado() && request.auth.uid == resource.data.empresaId);
     }
 
     // estoque/{docId}
@@ -64,7 +129,14 @@ service cloud.firestore {
     // locacoes/{docId}
     match /locacoes/{docId} {
       allow read: if souDonoOuFuncionario(resource.data.userId) || isSuperAdmin();
-      allow create: if souDonoOuFuncionario(request.resource.data.userId) || isSuperAdmin() || request.resource.data.origem == 'catalogo_publico';
+      allow create: if souDonoOuFuncionario(request.resource.data.userId)
+                    || isSuperAdmin()
+                    || (
+                      request.resource.data.origem == 'catalogo_publico'
+                      && request.resource.data.userId is string
+                      && request.resource.data.userId.size() > 0
+                      && request.resource.data.keys().size() <= 45
+                    );
       allow update, delete: if souDonoOuFuncionario(resource.data.userId) || isSuperAdmin();
     }
 
@@ -76,41 +148,51 @@ service cloud.firestore {
 
     // configuracoes_notificacoes/{tenantId}
     match /configuracoes_notificacoes/{tenantId} {
-      allow read, write: if isSuperAdmin() || souDonoOuFuncionario(tenantId);
+      allow read: if isSuperAdmin() || souDonoOuFuncionario(tenantId);
+      allow write: if isSuperAdmin() || (logado() && request.auth.uid == tenantId);
     }
 
     // historico_notificacoes/{docId}
     match /historico_notificacoes/{docId} {
       allow read: if isSuperAdmin() || (logado() && resource.data.tenantId == request.auth.uid) || souDonoOuFuncionario(resource.data.tenantId);
-      allow create: if isSuperAdmin() || logado();
+      allow create: if isSuperAdmin() || souDonoOuFuncionario(request.resource.data.tenantId);
       allow update, delete: if isSuperAdmin() || (logado() && resource.data.tenantId == request.auth.uid);
     }
 
     // avisos_sistema/{docId}
     match /avisos_sistema/{docId} {
-      allow read: if isSuperAdmin() 
-                  || (logado() && resource.data.tenantId == request.auth.uid) 
+      allow read: if isSuperAdmin()
+                  || (logado() && resource.data.tenantId == request.auth.uid)
                   || souDonoOuFuncionario(resource.data.tenantId);
-      allow create: if isSuperAdmin() || logado();
-      allow update: if isSuperAdmin() 
-                    || (logado() && resource.data.tenantId == request.auth.uid) 
-                    || souDonoOuFuncionario(resource.data.tenantId);
+      allow create: if isSuperAdmin();
+      allow update: if isSuperAdmin()
+                    || (
+                      (logado() && resource.data.tenantId == request.auth.uid || souDonoOuFuncionario(resource.data.tenantId))
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lido'])
+                    );
       allow delete: if isSuperAdmin();
     }
 
     // logs_atividades/{docId}
     match /logs_atividades/{docId} {
-      allow create: if logado();
-      allow read: if isSuperAdmin() 
-                  || (logado() && resource.data.empresaId == request.auth.uid) 
-                  || (logado() && resource.data.userId == request.auth.uid) 
-                  || souDonoOuFuncionario(resource.data.empresaId) 
+      allow create: if isSuperAdmin()
+                    || souDonoOuFuncionario(request.resource.data.empresaId)
+                    || souDonoOuFuncionario(request.resource.data.userId);
+      allow read: if isSuperAdmin()
+                  || (logado() && resource.data.empresaId == request.auth.uid)
+                  || (logado() && resource.data.userId == request.auth.uid)
+                  || souDonoOuFuncionario(resource.data.empresaId)
                   || souDonoOuFuncionario(resource.data.userId);
+      allow update, delete: if isSuperAdmin();
     }
 
     // solicitacoes_lgpd/{docId}
     match /solicitacoes_lgpd/{docId} {
-      allow read, write: if logado();
+      allow read: if isSuperAdmin()
+                  || (logado() && (resource.data.userId == request.auth.uid || resource.data.email == request.auth.token.email));
+      allow create: if isSuperAdmin()
+                    || (logado() && (request.resource.data.userId == request.auth.uid || request.resource.data.email == request.auth.token.email));
+      allow update, delete: if isSuperAdmin();
     }
 
     // planos/{docId}
@@ -122,7 +204,14 @@ service cloud.firestore {
     // clientes/{docId}
     match /clientes/{docId} {
       allow read: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId);
-      allow create: if isSuperAdmin() || (logado() && request.resource.data.userId == request.auth.uid) || request.resource.data.origem == 'Auto-Cadastro (Site)';
+      allow create: if isSuperAdmin()
+                    || souDonoOuFuncionario(request.resource.data.userId)
+                    || (
+                      request.resource.data.origem == 'Auto-Cadastro (Site)'
+                      && request.resource.data.userId is string
+                      && request.resource.data.userId.size() > 0
+                      && request.resource.data.keys().size() <= 45
+                    );
       allow update, delete: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId);
     }
 
@@ -149,7 +238,9 @@ service cloud.firestore {
 
     // financeiro_recorrentes/{docId}
     match /financeiro_recorrentes/{docId} {
-      allow read, write: if logado();
+      allow read: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId);
+      allow create: if isSuperAdmin() || souDonoOuFuncionario(request.resource.data.userId);
+      allow update, delete: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId);
     }
 
     // financeiro_config/{docId}
@@ -173,24 +264,19 @@ service cloud.firestore {
       allow update, delete: if isSuperAdmin() || souDonoOuFuncionario(resource.data.empresaId);
     }
 
-    // projetos_moodboard/{docId}
-    match /projetos_moodboard/{docId} {
-      allow read: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId);
-      allow create: if isSuperAdmin() || souDonoOuFuncionario(request.resource.data.userId);
-      allow update, delete: if isSuperAdmin() || souDonoOuFuncionario(request.resource.data.userId);
-    }
-
     // usuarios_equipe/{docId}
     match /usuarios_equipe/{docId} {
       allow read: if isSuperAdmin() || souDonoOuFuncionario(resource.data.empresaId);
       allow create: if isSuperAdmin() || souDonoOuFuncionario(request.resource.data.empresaId);
-      allow update, delete: if isSuperAdmin() || souDonoOuFuncionario(request.resource.data.empresaId);
+      allow update, delete: if isSuperAdmin() || souDonoOuFuncionario(resource.data.empresaId);
     }
 
     // registros_documentos/{docId}
     match /registros_documentos/{docId} {
       allow get: if true;
-      allow create: if true;
+      allow create: if logado()
+                    && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.keys().size() <= 5;
       allow list, update, delete: if false;
     }
 
@@ -200,12 +286,32 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // pagamentos_processados/{paymentId} — controle exclusivo do backend (idempotência)
+    match /pagamentos_processados/{paymentId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
     // contratos/{docId}
     match /contratos/{docId} {
       allow get: if true;
       allow list: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId);
       allow create: if isSuperAdmin() || souDonoOuFuncionario(request.resource.data.userId);
-      allow update: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId) || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'dataAssinatura', 'assinaturaUrl', 'assinaturaClienteUrl', 'termoAssinado', 'ipAssinatura', 'assinadoDigitalmente']));
+      allow update: if isSuperAdmin()
+                    || souDonoOuFuncionario(resource.data.userId)
+                    || (
+                      resource.data.assinadoDigitalmente != true
+                      && resource.data.status != 'assinado'
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                        'status',
+                        'dataAssinatura',
+                        'assinaturaUrl',
+                        'assinaturaClienteUrl',
+                        'termoAssinado',
+                        'ipAssinatura',
+                        'assinadoDigitalmente'
+                      ])
+                    );
       allow delete: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId);
     }
 
@@ -223,31 +329,38 @@ service cloud.firestore {
 
     // moodboard_elementos/{docId}
     match /moodboard_elementos/{docId} {
-      allow read: if logado();
-      allow create: if logado();
-      allow update, delete: if isSuperAdmin() || (logado() && resource.data.empresaId == request.auth.uid) || (logado() && souDonoOuFuncionario(resource.data.empresaId));
+      allow read: if isSuperAdmin()
+                  || resource.data.global == true
+                  || (logado() && resource.data.empresaId == request.auth.uid)
+                  || (logado() && souDonoOuFuncionario(resource.data.empresaId));
+      allow create: if isSuperAdmin()
+                    || (logado() && request.resource.data.empresaId == request.auth.uid)
+                    || (logado() && souDonoOuFuncionario(request.resource.data.empresaId));
+      allow update, delete: if isSuperAdmin()
+                            || (logado() && resource.data.empresaId == request.auth.uid)
+                            || (logado() && souDonoOuFuncionario(resource.data.empresaId));
     }
 
     // projetos_moodboard/{docId}
     match /projetos_moodboard/{docId} {
-      allow read: if isSuperAdmin() 
+      allow read: if isSuperAdmin()
                   || (logado() && resource.data.userId == request.auth.uid)
                   || (logado() && resource.data.tenantId == request.auth.uid)
                   || (logado() && souDonoOuFuncionario(resource.data.userId))
                   || (logado() && souDonoOuFuncionario(resource.data.tenantId));
-      allow create: if isSuperAdmin() 
+      allow create: if isSuperAdmin()
                     || (logado() && request.resource.data.userId == request.auth.uid)
                     || (logado() && request.resource.data.tenantId == request.auth.uid)
                     || (logado() && souDonoOuFuncionario(request.resource.data.userId))
                     || (logado() && souDonoOuFuncionario(request.resource.data.tenantId));
-      allow update, delete: if isSuperAdmin() 
+      allow update, delete: if isSuperAdmin()
                             || (logado() && resource.data.userId == request.auth.uid)
                             || (logado() && resource.data.tenantId == request.auth.uid)
                             || (logado() && souDonoOuFuncionario(resource.data.userId))
                             || (logado() && souDonoOuFuncionario(resource.data.tenantId));
     }
 
-    // configuracoes_globais/{docId} (Categorias, Ornamentos e Configurações Globais do Moodboard)
+    // configuracoes_globais/{docId}
     match /configuracoes_globais/{docId} {
       allow read: if logado();
       allow write: if isSuperAdmin();

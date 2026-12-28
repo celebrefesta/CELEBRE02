@@ -5,6 +5,7 @@ import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import ModalReciboOficial from '../../components/ModalReciboOficial';
 import ModalRelatorioMensalAdmin from './ModalRelatorioMensalAdmin';
 import { calcularPeriodoTeste, verificarAssinaturaAtiva } from '../../utils/periodoTesteUtils';
+import { sanitizarCelulaCSV } from '../../utils/securityUtils';
 import './AbaFaturamentoAdmin.css';
 
 // 🎯 Tabela canônica de planos para cálculo de MRR e valores padrão
@@ -430,17 +431,17 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
 
     const cabecalho = ["Código", "Data", "Hora", "Empresa", "E-mail", "Telefone", "Evento", "Método", "Valor", "Status", "Detalhes"];
     const linhas = faturasFiltradas.map(f => [
-      `"${f.codigo}"`,
-      `"${f.dataFormatada}"`,
-      `"${f.horaFormatada}"`,
-      `"${(f.empresaNome || '').replace(/"/g, '""')}"`,
-      `"${(f.email || '').replace(/"/g, '""')}"`,
-      `"${(f.telefone || '').replace(/"/g, '""')}"`,
-      `"${(f.acao || '').replace(/"/g, '""')}"`,
-      `"${f.metodo}"`,
-      `"${formatarMoeda(f.valor)}"`,
-      `"${f.status.toUpperCase()}"`,
-      `"${(f.detalhes || '').replace(/"/g, '""')}"`
+      sanitizarCelulaCSV(f.codigo),
+      sanitizarCelulaCSV(f.dataFormatada),
+      sanitizarCelulaCSV(f.horaFormatada),
+      sanitizarCelulaCSV(f.empresaNome || ''),
+      sanitizarCelulaCSV(f.email || ''),
+      sanitizarCelulaCSV(f.telefone || ''),
+      sanitizarCelulaCSV(f.acao || ''),
+      sanitizarCelulaCSV(f.metodo),
+      sanitizarCelulaCSV(formatarMoeda(f.valor)),
+      sanitizarCelulaCSV(f.status.toUpperCase()),
+      sanitizarCelulaCSV(f.detalhes || '')
     ]);
 
     const conteudoCSV = "\uFEFF" + [cabecalho.join(';'), ...linhas.map(l => l.join(';'))].join('\r\n');

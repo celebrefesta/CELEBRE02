@@ -22,3 +22,19 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Segredos, credenciais e chaves de assinatura Android
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pem
+*signing-key-info.txt
+scratch/
+
+# Memória local de achados abertos do Lagune
+/.lagune/memory/detect.md
+/.lagune/memory/plan.md
+/.lagune/memory/harden.md
+/.lagune/tracking.json

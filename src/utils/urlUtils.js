@@ -7,6 +7,14 @@
 
 export const DOMINIO_OFICIAL_CELEBRE = 'https://celebrefesta.com.br';
 
+const removerBarrasFinais = (str) => {
+  let resultado = String(str || '');
+  while (resultado.endsWith('/')) {
+    resultado = resultado.slice(0, -1);
+  }
+  return resultado;
+};
+
 /**
  * Retorna a URL base pública oficial para links externos
  * @param {string} dominioCustomizado - Opcional: domínio próprio configurado pela empresa
@@ -18,7 +26,7 @@ export const obterUrlBasePublica = (dominioCustomizado = null) => {
     if (!d.startsWith('http://') && !d.startsWith('https://')) {
       d = `https://${d}`;
     }
-    return d.replace(/\/+$/, '');
+    return removerBarrasFinais(d);
   }
 
   if (typeof window !== 'undefined') {
@@ -33,7 +41,7 @@ export const obterUrlBasePublica = (dominioCustomizado = null) => {
     );
 
     if (!isLocal && origin && !origin.includes('localhost')) {
-      return origin.replace(/\/+$/, '');
+      return removerBarrasFinais(origin);
     }
   }
 

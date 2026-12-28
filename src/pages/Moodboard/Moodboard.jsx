@@ -5,6 +5,7 @@ import { db } from '../../firebaseConfig';
 import { getAuth } from 'firebase/auth';
 import html2canvas from 'html2canvas';
 import { gerarPropostaMoodboardPDF } from '../../utils/gerarPropostaMoodboardPDF';
+import { sanitizarSvg } from '../../utils/securityUtils';
 import './Moodboard.css';
 
 // 🪄 Remoção de Fundo via WASM (sem API externa, 100% offline)
@@ -2952,7 +2953,7 @@ const ElementoOrnamentoSVG = React.memo(({ item, customOrnaments = {} }) => {
       return <path d={ornamentoData.d} fill={fillStyle} stroke={mdfStroke} strokeWidth={mdfStrokeW} />;
     }
     if (ornamentoData.svgContent) {
-      return <g dangerouslySetInnerHTML={{ __html: ornamentoData.svgContent.replace(/currentColor/g, fillStyle) }} />;
+      return <g dangerouslySetInnerHTML={{ __html: sanitizarSvg(ornamentoData.svgContent.replace(/currentColor/g, fillStyle)) }} />;
     }
     return null;
   };
@@ -5252,7 +5253,15 @@ const Moodboard = () => {
       }
 
       const versaoCalculada = modo === 'nova_versao' ? Number(versaoProjeto || 1) + 1 : Number(versaoProjeto || 1);
-      const nomeFinal = modo === 'nova_versao' ? `${nomeProjeto.replace(/\s*\(v\d+\)$/i, '').trim()} (v${versaoCalculada})` : nomeProjeto.trim();
+      let baseNomeVersao = String(nomeProjeto || '').trim();
+      const idxV = baseNomeVersao.toLowerCase().lastIndexOf('(v');
+      if (idxV !== -1 && baseNomeVersao.endsWith(')')) {
+        const miolo = baseNomeVersao.slice(idxV + 2, -1);
+        if (miolo.length > 0 && /^\d+$/.test(miolo)) {
+          baseNomeVersao = baseNomeVersao.slice(0, idxV).trim();
+        }
+      }
+      const nomeFinal = modo === 'nova_versao' ? `${baseNomeVersao} (v${versaoCalculada})` : nomeProjeto.trim();
 
       const payload = {
         nome: nomeFinal,
@@ -5379,9 +5388,13 @@ const Moodboard = () => {
 
   const duplicarProjetoSalvo = async (projeto) => {
     try {
+      let nomeBaseCopia = String(projeto.nome || '').trim();
+      if (nomeBaseCopia.toLowerCase().endsWith('(cópia)')) {
+        nomeBaseCopia = nomeBaseCopia.slice(0, -7).trim();
+      }
       const payload = {
         ...projeto,
-        nome: `${projeto.nome.replace(/\s*\(Cópia\)$/i, '').trim()} (Cópia)`,
+        nome: `${nomeBaseCopia} (Cópia)`,
         status: 'rascunho',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
@@ -7991,7 +8004,7 @@ const Moodboard = () => {
                                 : orn.d
                                   ? <path d={orn.d} fill={`url(#prev-gold-${key})`} />
                                   : orn.svgContent
-                                    ? <g dangerouslySetInnerHTML={{ __html: orn.svgContent.replace(/currentColor/g, `url(#prev-gold-${key})`) }} />
+                                    ? <g dangerouslySetInnerHTML={{ __html: sanitizarSvg(orn.svgContent.replace(/currentColor/g, `url(#prev-gold-${key})`)) }} />
                                     : null}
                             </g>
                           </svg>

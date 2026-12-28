@@ -4,6 +4,7 @@ import { getAuth } from 'firebase/auth';
 import { db } from '../../firebaseConfig';
 import { doc, getDoc, updateDoc, collection, query, where, getDocs, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
 import { initMercadoPago, CardPayment, Payment } from '@mercadopago/sdk-react';
+import { obterAuthHeaders } from '../../utils/securityUtils';
 import './GerenciarPagamento.css';
 
 // 🔥 INICIALIZAÇÃO OFICIAL DO MERCADO PAGO 🔥
@@ -332,9 +333,10 @@ const GerenciarPagamento = () => {
           isAlteracaoCartao: true
         };
 
+        const headers = await obterAuthHeaders();
         const res = await fetch(URL_ROBO, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(payload)
         });
 
@@ -423,9 +425,10 @@ const GerenciarPagamento = () => {
         tipoOperacao: 'renovacao_antecipada'
       };
 
+      const headers = await obterAuthHeaders();
       const res = await fetch(URL_ROBO, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -482,9 +485,10 @@ const GerenciarPagamento = () => {
         tipoOperacao: 'renovacao_antecipada'
       };
 
+      const headers = await obterAuthHeaders();
       const res = await fetch(URL_ROBO, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload)
       });
       const data = await res.json();

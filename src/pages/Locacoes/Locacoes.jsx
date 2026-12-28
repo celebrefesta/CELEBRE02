@@ -6,6 +6,7 @@ import { db } from '../../firebaseConfig';
 import { collection, getDocs, deleteDoc, doc, updateDoc, addDoc, getDoc, serverTimestamp, query, where } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth'; 
 import { gerarPropostaPDF } from '../../utils/gerarPropostaPDF';
+import { escapeHtml, sanitizarUrlSegura } from '../../utils/securityUtils';
 import ModalCalendarioDisponibilidade from './ModalCalendarioDisponibilidade';
 import ModalCheckinLocacao from './ModalCheckinLocacao';
 import ModalRomaneioSeparacao from './ModalRomaneioSeparacao';
@@ -276,10 +277,10 @@ const Locacoes = () => {
 
   // 🖨️ IMPRESSÃO DE RECIBO / COMPROVANTE DO PEDIDO EM PDF COM QR CODE PIX
   const imprimirComprovante = (pedido) => {
-    const num = pedido.numeroPedido || (pedido.id ? pedido.id.substring(0, 6).toUpperCase() : 'S/N');
-    const cliente = pedido.clienteNome || 'Cliente';
-    const dataEv = pedido.dataRetirada ? new Date(pedido.dataRetirada + 'T12:00:00').toLocaleDateString('pt-BR') : 'Sem data';
-    const dataDev = pedido.dataDevolucao ? new Date(pedido.dataDevolucao + 'T12:00:00').toLocaleDateString('pt-BR') : 'Sem data';
+    const num = escapeHtml(pedido.numeroPedido || (pedido.id ? pedido.id.substring(0, 6).toUpperCase() : 'S/N'));
+    const cliente = escapeHtml(pedido.clienteNome || 'Cliente');
+    const dataEv = escapeHtml(pedido.dataRetirada ? new Date(pedido.dataRetirada + 'T12:00:00').toLocaleDateString('pt-BR') : 'Sem data');
+    const dataDev = escapeHtml(pedido.dataDevolucao ? new Date(pedido.dataDevolucao + 'T12:00:00').toLocaleDateString('pt-BR') : 'Sem data');
     const itens = pedido.carrinho || pedido.itens || [];
     const totalNum = Number(pedido.valorTotal || pedido.total || 0);
     const pagoNum = Number(pedido.valorPago || 0);
@@ -287,8 +288,9 @@ const Locacoes = () => {
     const total = totalNum.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
     const pago = pagoNum.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
     const saldo = saldoNum.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-    const nomeEmpresa = configEmpresa?.nomeFantasia || configEmpresa?.nome || 'CELEBRE FESTAS';
-    const chavePix = configEmpresa?.chavePix || configEmpresa?.pix || 'contato@celebre.com.br';
+    const nomeEmpresa = escapeHtml(configEmpresa?.nomeFantasia || configEmpresa?.nome || 'CELEBRE FESTAS');
+    const chavePix = escapeHtml(configEmpresa?.chavePix || configEmpresa?.pix || 'contato@celebre.com.br');
+    const tipoServicoSeg = escapeHtml(pedido.tipoServicoFormatado || 'Locação');
 
     const win = window.open('', '_blank', 'width=850,height=950');
     win.document.write(`
@@ -330,7 +332,7 @@ const Locacoes = () => {
 
           <div class="info-grid">
             <div><strong>Cliente:</strong> ${cliente}</div>
-            <div><strong>Modalidade:</strong> ${pedido.tipoServicoFormatado || 'Locação'}</div>
+            <div><strong>Modalidade:</strong> ${tipoServicoSeg}</div>
             <div><strong>📅 Retirada / Evento:</strong> ${dataEv}</div>
             <div><strong>📦 Devolução:</strong> ${dataDev}</div>
           </div>
@@ -347,8 +349,8 @@ const Locacoes = () => {
             <tbody>
               ${itens.length > 0 ? itens.map(i => `
                 <tr>
-                  <td><strong>${i.nome || i.titulo || 'Item'}</strong></td>
-                  <td style="text-align: center;">${i.qtd || 1}</td>
+                  <td><strong>${escapeHtml(i.nome || i.titulo || 'Item')}</strong></td>
+                  <td style="text-align: center;">${escapeHtml(i.qtd || 1)}</td>
                   <td style="text-align: right;">R$ ${Number(i.preco || 0).toFixed(2)}</td>
                   <td style="text-align: right; font-weight: bold;">R$ ${(Number(i.preco || 0) * Number(i.qtd || 1)).toFixed(2)}</td>
                 </tr>
@@ -1827,9 +1829,13 @@ const Locacoes = () => {
                                   type="button"
                                   onClick={(e) => { 
                                     e.stopPropagation();
-                                    const win = window.open();
-                                    if (win) {
-                                      win.document.write(`<title>Comprovante - Pedido #${item.numeroPedido || item.id.substring(0,6)}</title><body style="margin:0;display:flex;align-items:center;justify-content:center;background:#0f172a;"><img src="${item.ultimoComprovanteUrl}" style="max-width:100%;max-height:100vh;object-fit:contain;" /></body>`);
+                                    const urlSegura = sanitizarUrlSegura(item.ultimoComprovanteUrl);
+                                    if (urlSegura) {
+                                      const win = window.open('', '_blank', 'noopener,noreferrer');
+                                      if (win) {
+                                        win.document.write(`<title>Comprovante - Pedido #${escapeHtml(item.numeroPedido || item.id.substring(0,6))}</title><body style="margin:0;display:flex;align-items:center;justify-content:center;background:#0f172a;"><img src="${escapeHtml(urlSegura)}" style="max-width:100%;max-height:100vh;object-fit:contain;" /></body>`);
+                                        win.document.close();
+                                      }
                                     }
                                     setMenuAberto(null);
                                   }} 

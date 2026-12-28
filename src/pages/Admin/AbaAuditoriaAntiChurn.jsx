@@ -228,11 +228,17 @@ const AbaAuditoriaAntiChurn = ({
       metodo = { nome: 'Boleto Bancário', icon: 'fa-barcode', classe: 'metodo-boleto' };
     }
 
-    // Identifica plano
+    // Identifica plano (parsing linear sem regex polinomial)
     let plano = null;
-    const matchPlano = texto.match(/plano:?\s*["']?([^("'\n,]+)["']?/i);
-    if (matchPlano && matchPlano[1]) {
-      plano = matchPlano[1].trim();
+    const idxPlano = texto.toLowerCase().indexOf('plano');
+    if (idxPlano !== -1) {
+      let trecho = texto.slice(idxPlano + 5).trimStart();
+      if (trecho.startsWith(':')) trecho = trecho.slice(1).trimStart();
+      if (trecho.startsWith('"') || trecho.startsWith("'")) trecho = trecho.slice(1);
+      let fim = 0;
+      while (fim < trecho.length && !'("\'\n,'.includes(trecho[fim])) fim++;
+      const candidato = trecho.slice(0, fim).trim();
+      if (candidato) plano = candidato;
     }
 
     // Transação MP

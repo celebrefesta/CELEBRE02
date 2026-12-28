@@ -5,6 +5,7 @@ import { db } from "../../firebaseConfig";
 import { collection, query, onSnapshot, deleteDoc, updateDoc, doc, where, addDoc, serverTimestamp, getDocs } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
+import { sanitizarCelulaCSV, escapeHtml, sanitizarUrlSegura } from "../../utils/securityUtils";
 import "./Financeiro.css";
 
 const CustomTooltipCat = ({ active, payload }) => {
@@ -702,14 +703,16 @@ const Financeiro = ({ initialAba = 'lancamentos' }) => {
     }
     let csv = "Data;Tipo;Categoria;Descricao;Forma Pagamento;Valor (R$);Status\n";
     transacoesFiltradas.forEach(t => {
-      const data = t.data || '';
-      const tipo = t.tipo === 'entrada' ? 'Entrada (Receita)' : 'Saída (Gasto)';
-      const cat = (t.categoria || '').replace(/;/g, ' ');
-      const desc = (t.descricao || '').replace(/;/g, ' ');
-      const forma = t.formaPagto || '';
-      const valor = Number(t.valor || 0).toFixed(2).replace('.', ',');
-      const status = t.status || 'pago';
-      csv += `${data};${tipo};${cat};${desc};${forma};${valor};${status}\n`;
+      const linha = [
+        t.data || '',
+        t.tipo === 'entrada' ? 'Entrada (Receita)' : 'Saída (Gasto)',
+        t.categoria || '',
+        t.descricao || '',
+        t.formaPagto || '',
+        Number(t.valor || 0).toFixed(2).replace('.', ','),
+        t.status || 'pago'
+      ].map(sanitizarCelulaCSV).join(';');
+      csv += `${linha}\n`;
     });
 
     const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
@@ -3224,9 +3227,12 @@ const Financeiro = ({ initialAba = 'lancamentos' }) => {
               <button 
                 type="button" 
                 onClick={() => {
-                  const win = window.open();
+                  const urlSegura = sanitizarUrlSegura(comprovanteModal.comprovanteUrl);
+                  if (!urlSegura) return;
+                  const win = window.open('', '_blank', 'noopener,noreferrer');
                   if (win) {
-                    win.document.write(`<title>${comprovanteModal.titulo}</title><body style="margin:0;display:flex;align-items:center;justify-content:center;background:#0f172a;"><img src="${comprovanteModal.comprovanteUrl}" style="max-width:100%;max-height:100vh;object-fit:contain;" /></body>`);
+                    win.document.write(`<title>${escapeHtml(comprovanteModal.titulo)}</title><body style="margin:0;display:flex;align-items:center;justify-content:center;background:#0f172a;"><img src="${escapeHtml(urlSegura)}" style="max-width:100%;max-height:100vh;object-fit:contain;" /></body>`);
+                    win.document.close();
                   }
                 }}
                 style={{ flex: '1 1 130px', padding: '10px', borderRadius: '10px', border: 'none', background: 'linear-gradient(135deg, #c5a059 0%, #a4803c 100%)', color: '#ffffff', fontWeight: '800', fontSize: '0.78rem', cursor: 'pointer', boxShadow: '0 4px 12px rgba(197, 160, 89, 0.3)' }}

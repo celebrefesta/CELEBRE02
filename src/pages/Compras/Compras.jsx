@@ -3,6 +3,7 @@ import { db } from "../../firebaseConfig";
 import { collection, query, onSnapshot, doc, getDoc, updateDoc, deleteDoc, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import { getAuth } from "firebase/auth";
+import { escapeHtml } from "../../utils/securityUtils";
 import "./Compras.css";
 
 const Compras = () => {
@@ -726,10 +727,10 @@ const Compras = () => {
             ${listaImprimir.map(i => `
               <tr>
                 <td style="text-align:center;"><div class="check-box"></div></td>
-                <td><b>${i.nome || ''}</b> ${i.obs ? `<br><small style="color:#64748b;">Obs: ${i.obs}</small>` : ''}</td>
-                <td style="text-align:center;"><b>${i.quantidade || 1}x</b></td>
-                <td>${i.vinculo || 'Estoque Geral'}</td>
-                <td>${i.fornecedor || '—'} ${i.fornecedorTelefone ? `<br><small>${i.fornecedorTelefone}</small>` : ''}</td>
+                <td><b>${escapeHtml(i.nome || '')}</b> ${i.obs ? `<br><small style="color:#64748b;">Obs: ${escapeHtml(i.obs)}</small>` : ''}</td>
+                <td style="text-align:center;"><b>${escapeHtml(i.quantidade || 1)}x</b></td>
+                <td>${escapeHtml(i.vinculo || 'Estoque Geral')}</td>
+                <td>${escapeHtml(i.fornecedor || '—')} ${i.fornecedorTelefone ? `<br><small>${escapeHtml(i.fornecedorTelefone)}</small>` : ''}</td>
                 <td>R$ ${(Number(i.valorEstimado)||0).toFixed(2).replace('.',',')}</td>
                 <td><b>R$ ${((Number(i.quantidade)||1)*(Number(i.valorEstimado)||0)).toFixed(2).replace('.',',')}</b></td>
                 <td>R$ ${(Number(i.valorPago || i.valorEstimado)||0).toFixed(2).replace('.',',')}</td>

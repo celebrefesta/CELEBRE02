@@ -64,7 +64,12 @@ const AbaBackup = ({ tenantId, usuarioLogado, registrarLog, configEmpresa = {} }
     };
 
     const rawHeaders = parseLine(lines[0]);
-    const headers = rawHeaders.map(h => h.replace(/^"+|"+$/g, '').trim());
+    const headers = rawHeaders.map((h) => {
+      let s = String(h || '').trim();
+      while (s.startsWith('"')) s = s.slice(1);
+      while (s.endsWith('"')) s = s.slice(0, -1);
+      return s.trim();
+    });
 
     const rows = [];
     for (let i = 1; i < lines.length; i++) {

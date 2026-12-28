@@ -4,6 +4,7 @@ import { db, auth, storage } from "../../firebaseConfig";
 import { collection, addDoc, getDocs, query, where, doc, updateDoc, arrayUnion, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { gerarReciboLancamentoPDF } from "../../utils/gerarReciboLancamentoPDF";
+import { validarArquivoUpload, gerarNomeArquivoSeguro } from "../../utils/securityUtils";
 import "./Novolancamento.css";
 
 const NovoLancamento = () => {
@@ -352,8 +353,14 @@ const NovoLancamento = () => {
 
       // 1. Upload do comprovante para o Firebase Storage (se houver)
       if (arquivoComprovante) {
-        const fileExt = arquivoComprovante.name.split('.').pop();
-        const fileNameStorage = `comprovantes/${tenantId}/${Date.now()}_comprovante.${fileExt}`;
+        const checkUpload = validarArquivoUpload(arquivoComprovante);
+        if (!checkUpload.valido) {
+          alert(checkUpload.erro);
+          setSalvando(false);
+          return;
+        }
+        const nomeSeguro = gerarNomeArquivoSeguro(arquivoComprovante.name, checkUpload.extensao || 'pdf');
+        const fileNameStorage = `comprovantes/${tenantId}/${nomeSeguro}`;
         const storageRef = ref(storage, fileNameStorage);
         await uploadBytes(storageRef, arquivoComprovante);
         comprovanteUrl = await getDownloadURL(storageRef);

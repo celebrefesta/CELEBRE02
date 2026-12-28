@@ -15,6 +15,7 @@ import {
 } from '../../utils/periodoTesteUtils';
 import { enviarAvisoInatividadeEmail } from '../../utils/emailInatividadeService';
 import { enviarConfirmacaoReativacaoEmail } from '../../utils/emailReativacaoService';
+import { obterAuthHeaders, sanitizarSvg } from '../../utils/securityUtils';
 import AbaFaturamentoAdmin from './AbaFaturamentoAdmin';
 import './ControleGeral.css';
 
@@ -600,9 +601,10 @@ const ControleGeral = () => {
     try {
       let cloudMsg = '';
       try {
+        const headers = await obterAuthHeaders();
         const resp = await fetch('https://us-central1-celebre-9f5c9.cloudfunctions.net/sincronizarContasAuth', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' }
+          headers
         });
         if (resp.ok) {
           const dados = await resp.json();
@@ -1046,11 +1048,10 @@ const ControleGeral = () => {
   const executarExclusao = async (uid) => {
     try {
       try {
+        const headers = await obterAuthHeaders();
         const response = await fetch('https://us-central1-celebre-9f5c9.cloudfunctions.net/excluirUsuarioAuth', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
+          headers,
           body: JSON.stringify({ uid })
         });
         if (!response.ok) {
@@ -1549,22 +1550,27 @@ const ControleGeral = () => {
     let pathD = novoOrnamentoForm.d.trim();
     let svgRaw = novoOrnamentoForm.svgContent.trim();
 
-    // Se colou código SVG completo
+    // Se colou código SVG completo (parsing seguro via DOMParser sem regex polinomial)
     if (svgRaw && svgRaw.includes('<svg')) {
-      const vbMatch = svgRaw.match(/viewBox=["']([^"']+)["']/i);
-      if (vbMatch && vbMatch[1]) {
-        parsedViewBox = vbMatch[1];
-      }
-      const dMatch = svgRaw.match(/<path[^>]*\sd=["']([^"']+)["']/i);
-      if (dMatch && dMatch[1]) {
-        pathD = dMatch[1];
-        svgRaw = '';
-      } else {
-        const innerMatch = svgRaw.match(/<svg[^>]*>([\s\S]*?)<\/svg>/i);
-        if (innerMatch && innerMatch[1]) {
-          svgRaw = innerMatch[1];
+      try {
+        const parsedSvg = new DOMParser().parseFromString(svgRaw, 'image/svg+xml');
+        const svgEl = parsedSvg.querySelector('svg');
+        if (svgEl) {
+          const vbAttr = svgEl.getAttribute('viewBox');
+          if (vbAttr) parsedViewBox = vbAttr.trim();
+          const paths = svgEl.querySelectorAll('path');
+          if (paths.length === 1 && paths[0].getAttribute('d')) {
+            pathD = paths[0].getAttribute('d').trim();
+            svgRaw = '';
+          } else {
+            svgRaw = sanitizarSvg(svgEl.innerHTML);
+          }
         }
+      } catch (_) {
+        svgRaw = sanitizarSvg(svgRaw);
       }
+    } else if (svgRaw) {
+      svgRaw = sanitizarSvg(svgRaw);
     }
 
     const novoOrnamento = {
@@ -1617,10 +1623,11 @@ const ControleGeral = () => {
     e.preventDefault();
     if (!novaCatForm.nome.trim()) return alert("Por favor, digite o nome da categoria!");
 
-    const slug = novaCatForm.nome.trim()
+    let slug = novaCatForm.nome.trim()
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9]/g, '_')
-      .replace(/^_+|_+$/g, '');
+      .replace(/[^a-zA-Z0-9]/g, '_');
+    while (slug.startsWith('_')) slug = slug.slice(1);
+    while (slug.endsWith('_')) slug = slug.slice(0, -1);
     const id = slug || `cat_${Date.now()}`;
 
     if (categoriasMoodboard.some(c => c.id.toLowerCase() === id.toLowerCase() || c.nome.toLowerCase() === novaCatForm.nome.trim().toLowerCase())) {
@@ -2178,7 +2185,7 @@ const ControleGeral = () => {
                                 : orn.d
                                   ? <path d={orn.d} fill={`url(#adm-gold-${key})`} />
                                   : orn.svgContent
-                                    ? <g dangerouslySetInnerHTML={{ __html: orn.svgContent.replace(/currentColor/g, `url(#adm-gold-${key})`) }} />
+                                    ? <g dangerouslySetInnerHTML={{ __html: sanitizarSvg(orn.svgContent.replace(/currentColor/g, `url(#adm-gold-${key})`)) }} />
                                     : null}
                             </g>
                           </svg>
@@ -4826,11 +4833,11 @@ const ControleGeral = () => {
                           <path d={novoOrnamentoForm.d} fill="url(#modal-preview-gold)" />
                         ) : (
                           <g dangerouslySetInnerHTML={{
-                            __html: (novoOrnamentoForm.svgContent || '')
-                              .replace(/<svg[^>]*>/i, '')
-                              .replace(/<\/svg>/i, '')
-                              .replace(/currentColor/g, 'url(#modal-preview-gold)')
-                              .replace(/fill="[^"]*"/g, 'fill="url(#modal-preview-gold)"')
+                            __html: sanitizarSvg(
+                              (novoOrnamentoForm.svgContent || '')
+                                .replace(/currentColor/g, 'url(#modal-preview-gold)')
+                                .replace(/fill="[^"]*"/g, 'fill="url(#modal-preview-gold)"')
+                            )
                           }} />
                         )}
                       </svg>

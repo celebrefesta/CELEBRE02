@@ -1,6 +1,20 @@
 /* eslint-disable */
+const crypto = require("node:crypto");
 const functions = require("firebase-functions");
-const cors = require("cors")({ origin: true });
+const ALLOWED_ORIGINS = new Set([
+  "https://celebrefesta.com.br",
+  "https://www.celebrefesta.com.br",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173"
+]);
+const cors = require("cors")({
+  origin: (origin, callback) => {
+    if (!origin || ALLOWED_ORIGINS.has(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Origem não autorizada pela política de CORS"));
+  }
+});
 const { MercadoPagoConfig, PreApproval, Payment } = require("mercadopago");
 
 const { onSchedule } = require("firebase-functions/v2/scheduler");
@@ -13,42 +27,210 @@ if (getApps().length === 0) {
 }
 const db = getFirestore();
 
-const client = new MercadoPagoConfig({ 
-  accessToken: "APP_USR-3626101868283261-041714-787f6d6687f899ca426df63ee41ec903-3201169000" 
-});
+const SUPER_ADMIN_EMAIL = "celebrefesta25@gmail.com";
+
+function getMercadoPagoClient() {
+  const token = process.env.MERCADOPAGO_ACCESS_TOKEN;
+  if (!token) {
+    throw new Error("MERCADOPAGO_ACCESS_TOKEN não configurado no Secret Manager do Firebase.");
+  }
+  return new MercadoPagoConfig({ accessToken: token });
+}
+
+function getResendApiKey() {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
+    throw new Error("RESEND_API_KEY não configurada no Secret Manager do Firebase.");
+  }
+  return key;
+}
+
+function escapeHtml(valor) {
+  if (valor === null || valor === undefined) return "";
+  return String(valor)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function gerarProtocoloSeguro() {
+  const anoAtual = new Date().getFullYear();
+  return `CEL-EXCL-${anoAtual}-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+}
+
+async function verificarAuth(req) {
+  const authHeader = req.headers.authorization || req.headers.Authorization || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) return null;
+  try {
+    return await getAuth().verifyIdToken(token);
+  } catch (_) {
+    return null;
+  }
+}
+
+function isSuperAdminToken(decoded) {
+  return Boolean(decoded && String(decoded.email || "").toLowerCase() === SUPER_ADMIN_EMAIL);
+}
+
+async function pertenceAoTenant(uid, tenantId) {
+  if (!uid || !tenantId) return false;
+  if (uid === tenantId) return true;
+  const eqSnap = await db.collection("equipe").doc(uid).get();
+  if (eqSnap.exists && eqSnap.data()?.empresaId === tenantId) return true;
+  const uSnap = await db.collection("usuarios").doc(uid).get();
+  if (uSnap.exists && uSnap.data()?.tenantId === tenantId) return true;
+  return false;
+}
+
+const rateLimitStore = new Map();
+function checarRateLimit(chave, maxReq = 10, janelaMs = 15 * 60 * 1000) {
+  const agora = Date.now();
+  const registros = (rateLimitStore.get(chave) || []).filter((ts) => agora - ts < janelaMs);
+  if (registros.length >= maxReq) {
+    rateLimitStore.set(chave, registros);
+    return false;
+  }
+  registros.push(agora);
+  rateLimitStore.set(chave, registros);
+  return true;
+}
+
+function validarAssinaturaWebhookMP(req) {
+  const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+  if (!secret) {
+    return { valid: true, mode: "secret_unconfigured" };
+  }
+  const xSignature = req.headers["x-signature"] || "";
+  const xRequestId = req.headers["x-request-id"] || "";
+  const dataId = req.query["data.id"] || req.body?.data?.id || "";
+  if (!xSignature || !dataId) {
+    return { valid: false, reason: "Cabeçalho x-signature ou data.id ausente" };
+  }
+  const partes = Object.fromEntries(
+    String(xSignature).split(",").map((p) => {
+      const [k, v] = p.split("=");
+      return [String(k || "").trim(), String(v || "").trim()];
+    })
+  );
+  if (!partes.ts || !partes.v1) {
+    return { valid: false, reason: "Formato inválido de x-signature" };
+  }
+  const manifest = `id:${dataId};request-id:${xRequestId};ts:${partes.ts};`;
+  const expected = crypto.createHmac("sha256", secret).update(manifest).digest("hex");
+  const bufA = Buffer.from(expected, "hex");
+  const bufB = Buffer.from(partes.v1, "hex");
+  if (bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
+    return { valid: false, reason: "Assinatura HMAC inválida" };
+  }
+  return { valid: true, mode: "hmac_verified" };
+}
+
+const TABELA_PRECOS_OFICIAL = {
+  plano_basico: { nome: "Básico", valor: 49.90 },
+  basico: { nome: "Básico", valor: 49.90 },
+  plano_basico_anual: { nome: "Básico Anual", valor: 479.00 },
+  plano_premium: { nome: "Premium", valor: 99.90 },
+  premium: { nome: "Premium", valor: 99.90 },
+  plano_premium_anual: { nome: "Premium Anual", valor: 958.80 },
+  plano_plus: { nome: "Plus", valor: 159.90 },
+  plus: { nome: "Plus", valor: 159.90 },
+  plano_plus_anual: { nome: "Plus Anual", valor: 1535.00 }
+};
+
+async function resolverPrecoPlanoOficial(planoIdRaw, cupomRaw, userData) {
+  const planoId = String(planoIdRaw || "plano_basico").trim();
+  let valorOficial = null;
+  let nomeOficial = null;
+
+  try {
+    const planoSnap = await db.collection("planos").doc(planoId).get();
+    if (planoSnap.exists) {
+      const p = planoSnap.data();
+      const precoBanco = Number(p.preco ?? p.valor ?? p.precoMensal);
+      if (!isNaN(precoBanco) && precoBanco > 0) {
+        valorOficial = precoBanco;
+        nomeOficial = p.nome || planoId;
+      }
+    }
+  } catch (_) {}
+
+  if (!valorOficial) {
+    const chave = planoId.toLowerCase();
+    const fallback = TABELA_PRECOS_OFICIAL[chave];
+    if (!fallback) {
+      throw new Error("Plano informado não encontrado na tabela oficial.");
+    }
+    valorOficial = fallback.valor;
+    nomeOficial = fallback.nome;
+  }
+
+  const cupom = String(cupomRaw || "").trim().toUpperCase();
+  if (cupom === "PRIMEIROACESSO") {
+    const nuncaPagou = !userData?.dataPagamento && userData?.plano !== "pago";
+    if (nuncaPagou) {
+      valorOficial = Number((valorOficial * 0.8).toFixed(2));
+    }
+  }
+
+  return { planoId, nomeOficial, valorOficial };
+}
 
 exports.processarPagamento = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
+    if (req.method === "OPTIONS") {
+      res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+      res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      return res.status(204).send("");
+    }
     if (req.method !== "POST") {
       return res.status(405).send("Método não permitido");
     }
 
     try {
-      const { token, payment_method_id, transaction_amount, payer, userId } = req.body; 
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ message: "Autenticação obrigatória para processar pagamento." });
+      }
 
-      if (payment_method_id === 'pix' || payment_method_id === 'bolbradesco') {
+      const client = getMercadoPagoClient();
+      const userId = decoded.uid;
+      const { token, payment_method_id, payer, planoId, cupomUtilizado } = req.body;
+      const userSnap = await db.collection("usuarios").doc(userId).get();
+      const userData = userSnap.exists ? userSnap.data() : {};
+      const { planoId: idPlanoOficial, nomeOficial, valorOficial } = await resolverPrecoPlanoOficial(
+        planoId,
+        cupomUtilizado,
+        userData
+      );
+
+      if (payment_method_id === "pix" || payment_method_id === "bolbradesco") {
           const payment = new Payment(client);
           
           const result = await payment.create({
               body: {
-                  transaction_amount: Number(transaction_amount),
-                  description: `Acesso de 30 dias - Celebre (${req.body.planoNome || 'Plano'})`,
+                  transaction_amount: valorOficial,
+                  description: `Acesso de 30 dias - Celebre (${nomeOficial})`,
                   payment_method_id: payment_method_id,
                   external_reference: userId,
                   metadata: {
                       user_id: userId,
-                      plano_id: req.body.planoId || '',
-                      plano_nome: req.body.planoNome || ''
+                      plano_id: idPlanoOficial,
+                      plano_nome: nomeOficial
                   },
                   payer: { 
-                      email: payer.email,
+                      email: payer?.email || decoded.email,
                       first_name: "Camila", 
                       last_name: "Vichinhsk", 
                       identification: {
                           type: "CPF",
-                          number: payer.identification.number 
+                          number: payer?.identification?.number 
                       },
-                      // 🔥 O ENDEREÇO OBRIGATÓRIO ESTÁ AQUI:
                       address: {
                         zip_code: "01001000",
                         street_name: "Praca da Se",
@@ -62,29 +244,13 @@ exports.processarPagamento = functions.https.onRequest((req, res) => {
           });
 
           if (result.id) {
-              const valorNum = Number(transaction_amount);
-              let idPlanoEstimado = req.body.planoId;
-              let nomePlanoEstimado = req.body.planoNome;
-              if (!idPlanoEstimado) {
-                  if (valorNum < 60) {
-                      idPlanoEstimado = 'plano_basico';
-                      nomePlanoEstimado = 'Básico';
-                  } else if (valorNum > 120) {
-                      idPlanoEstimado = 'plano_plus';
-                      nomePlanoEstimado = 'Plus';
-                  } else {
-                      idPlanoEstimado = 'plano_premium';
-                      nomePlanoEstimado = 'Premium';
-                  }
-              }
-
               await db.collection("usuarios").doc(userId).update({
                   statusPagamentoVulso: "pendente",
                   idPagamento: result.id,
-                  planoPendente: idPlanoEstimado,
-                  nomePlanoPendente: nomePlanoEstimado,
-                  valorPendente: valorNum,
-                  metodoPendente: payment_method_id === 'pix' ? 'PIX' : 'Boleto'
+                  planoPendente: idPlanoOficial,
+                  nomePlanoPendente: nomeOficial,
+                  valorPendente: valorOficial,
+                  metodoPendente: payment_method_id === "pix" ? "PIX" : "Boleto"
               });
           }
 
@@ -96,9 +262,9 @@ exports.processarPagamento = functions.https.onRequest((req, res) => {
           const subscriptionData = {
               body: {
                   preapproval_plan_id: "3ea107b1310c447898e274a0eec43d7f",
-                  reason: "Assinatura Celebre",
+                  reason: `Assinatura Celebre - ${nomeOficial}`,
                   external_reference: userId, 
-                  payer_email: payer.email,
+                  payer_email: payer?.email || decoded.email,
                   card_token_id: token, 
                   status: "authorized"
               }
@@ -107,11 +273,34 @@ exports.processarPagamento = functions.https.onRequest((req, res) => {
           const resultado = await preApproval.create(subscriptionData);
 
           if (resultado.status === "authorized") {
+              const dataPag = new Date();
+              let dataBase = new Date(dataPag);
+              const vencAtual = userData.dataProximaCobranca || userData.dataFimTeste;
+              if (vencAtual) {
+                  const dV = new Date(vencAtual);
+                  if (!isNaN(dV.getTime()) && dV.getTime() > dataPag.getTime()) {
+                      dataBase = new Date(dV);
+                  }
+              }
+              const dataProx = new Date(dataBase);
+              if (String(idPlanoOficial).includes("anual")) {
+                  dataProx.setFullYear(dataProx.getFullYear() + 1);
+              } else {
+                  dataProx.setMonth(dataProx.getMonth() + 1);
+              }
+
               await db.collection("usuarios").doc(userId).update({
                   statusConta: "ativo",
+                  dataSuspensao: null,
                   plano: "pago",
+                  planoId: idPlanoOficial,
+                  nomePlano: nomeOficial,
+                  assinaturaAtiva: true,
                   statusAssinatura: "ativa",
-                  dataPagamento: new Date().toISOString(),
+                  valorAssinatura: valorOficial,
+                  metodoPagamento: "Cartão de Crédito",
+                  dataPagamento: dataPag.toISOString(),
+                  dataProximaCobranca: dataProx.toISOString(),
                   subscriptionId: resultado.id 
               });
           }
@@ -120,7 +309,7 @@ exports.processarPagamento = functions.https.onRequest((req, res) => {
 
     } catch (error) {
       console.error("Erro ao processar pagamento:", error);
-      res.status(500).send({ message: "Erro interno no servidor", error });
+      res.status(500).send({ message: "Erro interno no servidor" });
     }
   });
 });
@@ -129,11 +318,10 @@ exports.processarPagamento = functions.https.onRequest((req, res) => {
 async function dispararEmailComprovanteExclusao(email, nome, motivo, protoCustom) {
   if (!email || !email.includes('@')) return null;
   const emailLimpo = String(email).trim().toLowerCase();
-  const nomeExibicao = String(nome || '').trim() || 'Usuário(a)';
-  const anoAtual = new Date().getFullYear();
-  const protocolo = protoCustom || `CEL-EXCL-${anoAtual}-${Math.floor(10000 + Math.random() * 90000)}`;
+  const nomeExibicao = escapeHtml(String(nome || '').trim() || 'Usuário(a)');
+  const protocolo = escapeHtml(protoCustom || gerarProtocoloSeguro());
   const dataHoraFormatada = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-  const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+  const RESEND_API_KEY = getResendApiKey();
 
   const htmlBody = `
   <!DOCTYPE html>
@@ -265,7 +453,7 @@ async function dispararEmailReativacaoInterno(email, nome, nomePlano) {
   const emailLimpo = String(email).trim().toLowerCase();
   const nomeExibicao = String(nome || '').trim() || 'Cliente Celebre';
   const plano = String(nomePlano || 'Premium').trim();
-  const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+  const RESEND_API_KEY = getResendApiKey();
 
   const htmlBody = `
   <!DOCTYPE html>
@@ -363,7 +551,7 @@ async function dispararEmailConfirmacaoPagamento(email, nome, nomePlano, valor, 
   const plano = String(nomePlano || 'Plano Básico').trim();
   const metodoFmt = String(metodo || 'PIX').trim();
   const valorFmt = Number(valor || 49.90).toFixed(2).replace('.', ',');
-  const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+  const RESEND_API_KEY = getResendApiKey();
 
   const subject = `🎉 Pagamento Confirmado! Sua assinatura no Celebre está ativa • ${plano}`;
   const htmlBody = `<!DOCTYPE html>
@@ -475,7 +663,7 @@ async function dispararEmailConfirmacaoPagamento(email, nome, nomePlano, valor, 
 async function dispararEmailTrialInterno(tipo, email, nome, cupom = 'PRIMEIROACESSO') {
   const emailLimpo = String(email).trim().toLowerCase();
   const nomeExibicao = String(nome || '').trim() || 'Cliente Celebre';
-  const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+  const RESEND_API_KEY = getResendApiKey();
 
   let subject = '';
   let htmlBody = '';
@@ -645,7 +833,6 @@ async function deletarDadosDoUsuario(uid) {
 exports.webhookMercadoPago = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     try {
-      // Pega a ação (o que aconteceu) e o ID (de quem é)
       const action = req.body?.action || req.body?.type;
       const dataId = req.body?.data?.id || req.query['data.id'];
 
@@ -653,6 +840,20 @@ exports.webhookMercadoPago = functions.https.onRequest((req, res) => {
         return res.status(200).send("Aviso ignorado: Sem ID ou ação");
       }
 
+      if (action === 'sincronizar_manual') {
+        const decoded = await verificarAuth(req);
+        if (!isSuperAdminToken(decoded)) {
+          return res.status(403).send("Sincronização manual restrita ao Super Admin.");
+        }
+      } else {
+        const sigCheck = validarAssinaturaWebhookMP(req);
+        if (!sigCheck.valid) {
+          console.warn("Webhook rejeitado:", sigCheck.reason);
+          return res.status(401).send("Assinatura inválida");
+        }
+      }
+
+      const client = getMercadoPagoClient();
       console.log(`Webhook recebido. Ação: ${action}, ID: ${dataId}`);
 
       // 💰 ROTA 1: DINHEIRO ENTRANDO (Boleto, PIX ou cobrança mensal do cartão)
@@ -661,6 +862,25 @@ exports.webhookMercadoPago = functions.https.onRequest((req, res) => {
           const pagamentoOficial = await payment.get({ id: dataId });
 
           if (pagamentoOficial.status === 'approved') {
+              // 🔒 IDEMPOTÊNCIA ATÔMICA: garante que o mesmo pagamento nunca seja aplicado duas vezes
+              const lockRef = db.collection("pagamentos_processados").doc(String(dataId));
+              const jaProcessado = await db.runTransaction(async (tx) => {
+                const snapLock = await tx.get(lockRef);
+                if (snapLock.exists) return true;
+                tx.create(lockRef, {
+                  paymentId: String(dataId),
+                  action: String(action),
+                  amount: Number(pagamentoOficial.transaction_amount || 0),
+                  processedAt: new Date().toISOString()
+                });
+                return false;
+              });
+
+              if (jaProcessado) {
+                console.log(`Pagamento ${dataId} já processado anteriormente (idempotência).`);
+                return res.status(200).send("Pagamento já processado");
+              }
+
               const usuariosRef = db.collection("usuarios");
               let snapshot = await usuariosRef.where("idPagamento", "==", Number(dataId)).get();
               if (snapshot.empty) {
@@ -817,101 +1037,45 @@ exports.webhookMercadoPago = functions.https.onRequest((req, res) => {
 });
 
 // ============================================================================
-// 🔍 ENDPOINT DE AUDITORIA & CONCILIAÇÃO: THIAGO (thidovi12@gmail.com)
-// ============================================================================
-exports.consultarAssinaturaThiago = functions.https.onRequest((req, res) => {
-  cors(req, res, async () => {
-    try {
-      const emailAlvo = "thidovi12@gmail.com";
-      const snapUsers = await db.collection("usuarios").where("email", "==", emailAlvo).get();
-      const usuarios = [];
-
-      for (const docSnap of snapUsers.docs) {
-        const uData = docSnap.data();
-        
-        // Se a conta ainda não estiver ativada como Básico quitado, força a ativação imediata
-        if (uData.statusAssinatura !== 'ativa' || uData.planoId !== 'plano_basico' || !uData.dataProximaCobranca) {
-          const updates = {
-            statusConta: "ativo",
-            dataSuspensao: null,
-            plano: "pago",
-            statusAssinatura: "ativa",
-            planoId: "plano_basico",
-            nomePlano: "Básico",
-            valorAssinatura: 49.90,
-            metodoPagamento: "PIX",
-            statusPagamentoVulso: "aprovado",
-            idPagamento: 178718551207,
-            dataPagamento: "2026-09-18T15:01:51.000Z",
-            dataProximaCobranca: "2026-10-18T15:01:51.000Z"
-          };
-          await docSnap.ref.update(updates);
-          Object.assign(uData, updates);
-        }
-
-        // Verifica se já existe o log de quitação
-        const snapLogs = await db.collection("logs_atividades")
-          .where("usuarioEmail", "==", emailAlvo)
-          .where("acao", "==", "ASSINATURA APROVADA (PIX)")
-          .get();
-
-        if (snapLogs.empty) {
-          await db.collection("logs_atividades").add({
-            acao: "ASSINATURA APROVADA (PIX)",
-            detalhes: 'Pagamento de R$ 49,90 aprovado via PIX para o plano: "Básico" (Transação MP: 178718551207).',
-            dataHora: "2026-09-18T15:01:51.000Z",
-            empresaId: docSnap.id,
-            userId: docSnap.id,
-            usuarioEmail: emailAlvo,
-            nomeFuncionario: uData.nomeCompleto || uData.nomeExibicao || 'Thiago Vitoriano',
-            status: "concluido",
-            criadoEm: new Date()
-          });
-        }
-
-        usuarios.push({ id: docSnap.id, ...uData });
-      }
-
-      const snapAllLogs = await db.collection("logs_atividades").where("usuarioEmail", "==", emailAlvo).get();
-      const logs = snapAllLogs.docs.map(d => ({ id: d.id, ...d.data() }));
-
-      return res.status(200).send({
-        sucesso: true,
-        usuariosEncontrados: usuarios.length,
-        usuarios,
-        logs
-      });
-    } catch (e) {
-      return res.status(500).send({ erro: e.message });
-    }
-  });
-});
-
-// ============================================================================
-// 🛑 FUNÇÃO 4: CANCELAR ASSINATURA A PEDIDO DA CLIENTE
+// 🛑 FUNÇÃO 4: CANCELAR ASSINATURA A PEDIDO DA CLIENTE (AUTENTICADA)
 // ============================================================================
 
 exports.cancelarAssinatura = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
+    if (req.method === "OPTIONS") {
+      res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+      res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      return res.status(204).send("");
+    }
     if (req.method !== "POST") return res.status(405).send("Método não permitido");
 
     try {
-      const { userId, subscriptionId } = req.body;
-
-      if (!userId || !subscriptionId) {
-         return res.status(400).send({ error: "Dados incompletos" });
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ error: "Autenticação obrigatória." });
       }
 
-      // 1. Avisa o Mercado Pago para cancelar o contrato oficial
+      const targetUid = isSuperAdminToken(decoded) && req.body?.userId ? String(req.body.userId) : decoded.uid;
+      const userSnap = await db.collection("usuarios").doc(targetUid).get();
+      if (!userSnap.exists) {
+        return res.status(404).send({ error: "Usuário não encontrado." });
+      }
+
+      const subscriptionId = userSnap.data()?.subscriptionId;
+      if (!subscriptionId) {
+        return res.status(400).send({ error: "Nenhuma assinatura recorrente ativa encontrada." });
+      }
+
+      const client = getMercadoPagoClient();
       const preApproval = new PreApproval(client);
       await preApproval.update({
          id: subscriptionId,
          body: { status: "cancelled" }
       });
 
-      // 2. Atualiza imediatamente no nosso banco de dados (Firestore)
-      await db.collection("usuarios").doc(userId).update({
+      await db.collection("usuarios").doc(targetUid).update({
          statusAssinatura: "cancelled",
+         assinaturaAtiva: false,
          plano: "gratuito", 
          dataCancelamento: new Date().toISOString()
       });
@@ -926,14 +1090,13 @@ exports.cancelarAssinatura = functions.https.onRequest((req, res) => {
 });
 
 // ============================================================================
-// 🗑️ FUNÇÃO 5: EXCLUIR USUÁRIO DA AUTENTICAÇÃO (FIREBASE AUTH)
+// 🗑️ FUNÇÃO 5: EXCLUIR USUÁRIO DA AUTENTICAÇÃO (FIREBASE AUTH - AUTENTICADA)
 // ============================================================================
 exports.excluirUsuarioAuth = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
-    // Permite solicitações preflight de CORS
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
@@ -941,10 +1104,18 @@ exports.excluirUsuarioAuth = functions.https.onRequest((req, res) => {
     if (req.method !== "POST") return res.status(405).send("Método não permitido");
 
     try {
-      const { uid } = req.body;
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ error: "Autenticação obrigatória." });
+      }
 
+      const { uid } = req.body;
       if (!uid) {
          return res.status(400).send({ error: "UID não fornecido" });
+      }
+
+      if (!isSuperAdminToken(decoded) && decoded.uid !== uid) {
+        return res.status(403).send({ error: "Sem permissão para excluir esta conta." });
       }
 
       console.log(`Iniciando exclusão do usuário do Firebase Auth. UID: ${uid}`);
@@ -955,7 +1126,7 @@ exports.excluirUsuarioAuth = functions.https.onRequest((req, res) => {
 
     } catch (error) {
       console.error("Erro ao excluir usuário da autenticação:", error);
-      res.status(500).send({ error: "Erro interno ao excluir usuário da autenticação", details: error.message });
+      res.status(500).send({ error: "Erro interno ao excluir usuário da autenticação" });
     }
   });
 });
@@ -967,7 +1138,7 @@ exports.enviarComprovanteExclusao = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
@@ -975,17 +1146,28 @@ exports.enviarComprovanteExclusao = functions.https.onRequest((req, res) => {
     if (req.method !== "POST") return res.status(405).send("Método não permitido");
 
     try {
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ error: "Autenticação obrigatória." });
+      }
+
       const { email, nome, motivo, protocolo: protoCustom } = req.body;
 
       if (!email) {
         return res.status(400).send({ error: "E-mail do titular é obrigatório" });
       }
 
-      const anoAtual = new Date().getFullYear();
-      const protocolo = protoCustom || `CEL-EXCL-${anoAtual}-${Math.floor(10000 + Math.random() * 90000)}`;
+      const emailAlvo = String(email).trim().toLowerCase();
+      if (!isSuperAdminToken(decoded) && String(decoded.email || "").toLowerCase() !== emailAlvo) {
+        return res.status(403).send({ error: "Sem permissão para enviar comprovante para outro e-mail." });
+      }
+
+      const protocolo = escapeHtml(protoCustom || gerarProtocoloSeguro());
+      const nomeSeguro = escapeHtml(nome || 'Usuário(a)');
+      const emailSeguro = escapeHtml(emailAlvo);
       const dataHoraFormatada = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
-      const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+      const RESEND_API_KEY = getResendApiKey();
 
       const htmlBody = `
       <!DOCTYPE html>
@@ -1024,11 +1206,11 @@ exports.enviarComprovanteExclusao = functions.https.onRequest((req, res) => {
                     </h2>
 
                     <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 18px 0;">
-                      Prezado(a) <strong>${nome || 'Usuário(a)'}</strong>,
+                      Prezado(a) <strong>${nomeSeguro}</strong>,
                     </p>
 
                     <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 24px 0;">
-                      Confirmamos formalmente que a sua conta vinculada ao e-mail <strong>${email}</strong> e todas as informações associadas foram <strong>permanentemente excluídas</strong> dos servidores de produção da plataforma Celebre.
+                      Confirmamos formalmente que a sua conta vinculada ao e-mail <strong>${emailSeguro}</strong> e todas as informações associadas foram <strong>permanentemente excluídas</strong> dos servidores de produção da plataforma Celebre.
                     </p>
 
                     <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #c5a059; border-radius: 8px; margin-bottom: 25px; padding: 18px 20px;">
@@ -1148,13 +1330,17 @@ exports.enviarComprovanteExclusao = functions.https.onRequest((req, res) => {
 exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
-      res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
 
     try {
+      const decoded = await verificarAuth(req);
+      if (!isSuperAdminToken(decoded)) {
+        return res.status(403).send({ error: "Acesso restrito ao Super Admin." });
+      }
       console.log("Iniciando sincronização de contas do Firebase Auth com Firestore...");
       const listUsersResult = await getAuth().listUsers(1000);
       const authUsers = listUsersResult.users;
@@ -1272,25 +1458,39 @@ exports.enviarLinkRedefinicaoSenha = functions.https.onRequest((req, res) => {
     if (req.method !== "POST") return res.status(405).send("Método não permitido");
 
     try {
+      const clientIp = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+      if (!checarRateLimit(`reset_ip_${clientIp}`, 8, 15 * 60 * 1000)) {
+        return res.status(429).send({ error: "Muitas tentativas. Aguarde alguns minutos antes de tentar novamente." });
+      }
+
       const { email, verificarApenas } = req.body;
       if (!email) {
         return res.status(400).send({ error: "E-mail é obrigatório" });
       }
 
       const emailLimpo = String(email).trim().toLowerCase();
-      const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+      if (!checarRateLimit(`reset_email_${emailLimpo}`, 5, 15 * 60 * 1000)) {
+        return res.status(429).send({ error: "Muitas solicitações para este e-mail. Aguarde alguns minutos." });
+      }
+
+      const RESEND_API_KEY = getResendApiKey();
 
       // 1. Verifica se a conta existe no Firebase Auth ou Firestore
       let userRecord = null;
       try {
         userRecord = await getAuth().getUserByEmail(emailLimpo);
       } catch (userErr) {
-        console.warn("E-mail não existe no Firebase Auth:", emailLimpo, userErr.code);
-        // Confere se existe em usuarios ou equipe
         const snapUser = await db.collection("usuarios").where("email", "==", emailLimpo).limit(1).get();
         const snapEquipe = await db.collection("equipe").where("email", "==", emailLimpo).limit(1).get();
         if (snapUser.empty && snapEquipe.empty) {
-          return res.status(404).send({ exists: false, error: "Nenhuma conta cadastrada foi encontrada com este e-mail no Celebre." });
+          if (verificarApenas) {
+            return res.status(200).send({ exists: false });
+          }
+          // Resposta neutra evita enumeração de contas via recuperação de senha
+          return res.status(200).send({
+            success: true,
+            message: "Se houver uma conta cadastrada com este e-mail, enviaremos o link de redefinição."
+          });
         }
       }
 
@@ -1430,13 +1630,21 @@ exports.enviarLinkRedefinicaoSenha = functions.https.onRequest((req, res) => {
 exports.verificarContaExiste = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
-      res.set('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
 
     try {
+      const clientIp = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+      if (!checarRateLimit(`check_ip_${clientIp}`, 10, 15 * 60 * 1000)) {
+        return res.status(429).send({ error: "Muitas consultas em pouco tempo. Aguarde alguns minutos." });
+      }
+      const decoded = await verificarAuth(req);
+      if (!isSuperAdminToken(decoded)) {
+        return res.status(403).send({ error: "Consulta direta restrita para proteção contra enumeração de contas." });
+      }
       const email = req.body?.email || req.query?.email;
       if (!email) return res.status(400).send({ error: "E-mail obrigatório" });
       const emailLimpo = String(email).trim().toLowerCase();
@@ -1474,7 +1682,7 @@ exports.enviarAvisoInatividade = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
@@ -1482,15 +1690,19 @@ exports.enviarAvisoInatividade = functions.https.onRequest((req, res) => {
     if (req.method !== "POST") return res.status(405).send("Método não permitido");
 
     try {
+      const decoded = await verificarAuth(req);
+      if (!isSuperAdminToken(decoded)) {
+        return res.status(403).send({ error: "Acesso restrito ao Super Admin." });
+      }
       const { email, nome, diasCarencia } = req.body;
       if (!email || !email.includes('@')) {
         return res.status(400).send({ error: "E-mail inválido ou não fornecido." });
       }
 
       const emailLimpo = String(email).trim().toLowerCase();
-      const nomeExibicao = String(nome || '').trim() || 'Cliente Celebre';
-      const carencia = diasCarencia || 30;
-      const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+      const nomeExibicao = escapeHtml(String(nome || '').trim() || 'Cliente Celebre');
+      const carencia = Number(diasCarencia) || 30;
+      const RESEND_API_KEY = getResendApiKey();
 
       const htmlBody = `
       <!DOCTYPE html>
@@ -1590,7 +1802,7 @@ exports.enviarConfirmacaoReativacao = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
@@ -1598,15 +1810,22 @@ exports.enviarConfirmacaoReativacao = functions.https.onRequest((req, res) => {
     if (req.method !== "POST") return res.status(405).send("Método não permitido");
 
     try {
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ error: "Autenticação obrigatória." });
+      }
       const { email, nome, nomePlano } = req.body;
       if (!email || !email.includes('@')) {
         return res.status(400).send({ error: "E-mail inválido ou não fornecido." });
       }
 
       const emailLimpo = String(email).trim().toLowerCase();
-      const nomeExibicao = String(nome || '').trim() || 'Cliente Celebre';
-      const plano = String(nomePlano || 'Premium').trim();
-      const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+      if (!isSuperAdminToken(decoded) && String(decoded.email || "").toLowerCase() !== emailLimpo) {
+        return res.status(403).send({ error: "Sem permissão para disparar para outro e-mail." });
+      }
+      const nomeExibicao = escapeHtml(String(nome || '').trim() || 'Cliente Celebre');
+      const plano = escapeHtml(String(nomePlano || 'Premium').trim());
+      const RESEND_API_KEY = getResendApiKey();
 
       const htmlBody = `
       <!DOCTYPE html>
@@ -1714,7 +1933,7 @@ exports.enviarEmailTrial = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
@@ -1722,9 +1941,17 @@ exports.enviarEmailTrial = functions.https.onRequest((req, res) => {
     if (req.method !== "POST") return res.status(405).send("Método não permitido");
 
     try {
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ error: "Autenticação obrigatória." });
+      }
       const { tipo, email, nome, cupom } = req.body;
       if (!email || !email.includes('@')) {
         return res.status(400).send({ error: "E-mail inválido ou não informado." });
+      }
+      const emailLimpo = String(email).trim().toLowerCase();
+      if (!isSuperAdminToken(decoded) && String(decoded.email || "").toLowerCase() !== emailLimpo) {
+        return res.status(403).send({ error: "Sem permissão para enviar para outro e-mail." });
       }
 
       const tiposValidos = ['boas_vindas', 'aviso_3_dias', 'aviso_1_dia_cupom'];
@@ -1756,7 +1983,7 @@ exports.enviarNotificacaoAutomatica = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
@@ -1764,8 +1991,22 @@ exports.enviarNotificacaoAutomatica = functions.https.onRequest((req, res) => {
     if (req.method !== 'POST') return res.status(405).send('Método não permitido');
 
     try {
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ error: 'Autenticação obrigatória para disparar notificações.' });
+      }
+
       const { tenantId, evento, destinatario, dados, email, assunto, html, destinatarioNome } = req.body;
-      const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+      if (!isSuperAdminToken(decoded)) {
+        if (!tenantId || tenantId === 'sistema') {
+          return res.status(403).send({ error: 'Envios de sistema são restritos ao Super Admin.' });
+        }
+        const autorizado = await pertenceAoTenant(decoded.uid, tenantId);
+        if (!autorizado) {
+          return res.status(403).send({ error: 'Usuário sem permissão para disparar notificações deste tenant.' });
+        }
+      }
+      const RESEND_API_KEY = getResendApiKey();
 
       // Se for disparo direto para um e-mail (ex: teste operacional ou disparo unitário sem bloqueio de CORS)
       const emailAlvo = email || dados?.email || dados?.clienteEmail;
@@ -1926,7 +2167,7 @@ exports.cronNotificacoesDiarias = onSchedule(
     amanha.setDate(amanha.getDate() + 1);
     const amanhaFormatado = amanha.toISOString().split('T')[0];
 
-    const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
+    const RESEND_API_KEY = getResendApiKey();
 
     try {
       // 1. Busca locações ativas
@@ -2088,21 +2329,33 @@ exports.cronNotificacoesDiarias = onSchedule(
   }
 );
 
-exports.enviarEmailConfirmacaoPagamento = functions.https.onRequest(async (req, res) => {
-  const { email, nome, nomePlano, valor, metodo } = req.body || req.query;
-  try {
-    const resData = await dispararEmailConfirmacaoPagamento(email, nome, nomePlano, valor, metodo);
-    res.status(200).send({ success: true, resData });
-  } catch (err) {
-    res.status(500).send({ success: false, error: err.message });
-  }
+exports.enviarEmailConfirmacaoPagamento = functions.https.onRequest((req, res) => {
+  cors(req, res, async () => {
+    if (req.method === 'OPTIONS') {
+      res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      return res.status(204).send('');
+    }
+    if (req.method !== 'POST') return res.status(405).send('Método não permitido');
+    const decoded = await verificarAuth(req);
+    if (!isSuperAdminToken(decoded)) {
+      return res.status(403).send({ success: false, error: 'Acesso restrito ao Super Admin.' });
+    }
+    const { email, nome, nomePlano, valor, metodo } = req.body || {};
+    try {
+      const resData = await dispararEmailConfirmacaoPagamento(email, nome, nomePlano, valor, metodo);
+      res.status(200).send({ success: true, resData });
+    } catch (err) {
+      res.status(500).send({ success: false, error: 'Erro ao enviar confirmação de pagamento.' });
+    }
+  });
 });
 
 exports.enviarAlertaSenhaAlterada = functions.https.onRequest((req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.set('Access-Control-Max-Age', '3600');
       return res.status(204).send('');
     }
@@ -2110,22 +2363,29 @@ exports.enviarAlertaSenhaAlterada = functions.https.onRequest((req, res) => {
     if (req.method !== 'POST') return res.status(405).send('Método não permitido');
 
     try {
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ error: 'Autenticação obrigatória.' });
+      }
       const { email, dataHora, dispositivo } = req.body || {};
       if (!email || !email.includes('@')) {
         return res.status(400).send({ error: 'E-mail inválido ou não fornecido' });
       }
 
       const emailLimpo = String(email).trim().toLowerCase();
-      const RESEND_API_KEY = process.env.RESEND_API_KEY || ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
-      const dataHoraExibicao = dataHora || new Date().toLocaleString('pt-BR', { 
+      if (!isSuperAdminToken(decoded) && String(decoded.email || '').toLowerCase() !== emailLimpo) {
+        return res.status(403).send({ error: 'Sem permissão para disparar alerta para outro e-mail.' });
+      }
+      const RESEND_API_KEY = getResendApiKey();
+      const dataHoraExibicao = escapeHtml(dataHora || new Date().toLocaleString('pt-BR', { 
         day: '2-digit', 
         month: 'long', 
         year: 'numeric', 
         hour: '2-digit', 
         minute: '2-digit',
         timeZone: 'America/Sao_Paulo'
-      }) + ' (Horário de Brasília)';
-      const dispositivoExibicao = dispositivo || 'Dispositivo Web';
+      }) + ' (Horário de Brasília)');
+      const dispositivoExibicao = escapeHtml(dispositivo || 'Dispositivo Web');
 
       const htmlBody = `
       <!DOCTYPE html>

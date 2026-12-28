@@ -6,9 +6,7 @@
 import { db } from '../firebaseConfig';
 import { collection, addDoc, doc, getDoc, setDoc, query, where, getDocs, orderBy, limit, serverTimestamp } from 'firebase/firestore';
 import { gerarEmailPremium } from './emailTemplatePremium';
-
-const RESEND_API_KEY = ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
-const SENDER_EMAIL = 'Celebre Notificações <seguranca@celebrefesta.com.br>';
+import { obterAuthHeaders } from './securityUtils';
 
 // ============================================================================
 // 1. GATILHOS E CANAIS PADRÃO DO SISTEMA
@@ -475,59 +473,37 @@ export const dispararEmailResend = async ({ email, assunto, html, tenantId, dest
   }
 
   try {
-    const isLocalhost = typeof window !== 'undefined' && 
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    // Disparo centralizado e autenticado via Cloud Function (chave Resend protegida no servidor)
+    const headers = await obterAuthHeaders();
+    const payloadEnvio = {
+      tenantId: tenantId || 'sistema',
+      evento: 'disparo_direto',
+      email: emailLimpo,
+      assunto: assunto || 'Notificação Celebre Festas',
+      html: html || '<p>Você recebeu uma notificação do sistema Celebre.</p>',
+      destinatarioNome: destinatarioNome || emailLimpo,
+      dados: {
+        nomeEmpresa: nomeEmpresa || 'Celebre Notificações'
+      }
+    };
 
     let response;
-
-    if (isLocalhost) {
-      // No ambiente local, utiliza o proxy do Vite configurado no vite.config.js
-      response = await fetch('/api-resend/emails', {
+    try {
+      response = await fetch('/api/enviar-notificacao', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${RESEND_API_KEY}`
-        },
-        body: JSON.stringify({
-          from: SENDER_EMAIL,
-          to: [emailLimpo],
-          reply_to: replyTo || undefined,
-          subject: assunto || 'Notificação Celebre Festas',
-          html: html || '<p>Você recebeu uma notificação do sistema Celebre.</p>'
-        })
+        headers,
+        body: JSON.stringify(payloadEnvio)
       });
-    } else {
-      // Em produção (celebrefesta.com.br / celebre-9f5c9.web.app), passa pela Cloud Function segura (sem bloqueio de CORS de navegador)
-      const payloadEnvio = {
-        tenantId: tenantId || 'sistema',
-        evento: 'disparo_direto',
-        email: emailLimpo,
-        assunto: assunto || 'Notificação Celebre Festas',
-        html: html || '<p>Você recebeu uma notificação do sistema Celebre.</p>',
-        destinatarioNome: destinatarioNome || emailLimpo,
-        dados: {
-          nomeEmpresa: nomeEmpresa || 'Celebre Notificações'
-        }
-      };
+    } catch (errLocal) {
+      response = null;
+    }
 
-      try {
-        response = await fetch('/api/enviar-notificacao', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payloadEnvio)
-        });
-      } catch (errLocal) {
-        response = null;
-      }
-
-      // Se a rota rewrite ainda estiver propagando no CDN ou falhou, usa a URL direta da Cloud Function
-      if (!response || !response.ok) {
-        response = await fetch('https://enviarnotificacaoautomatica-yfhz7t44jq-uc.a.run.app', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payloadEnvio)
-        });
-      }
+    if (!response || !response.ok) {
+      response = await fetch('https://enviarnotificacaoautomatica-yfhz7t44jq-uc.a.run.app', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payloadEnvio)
+      });
     }
 
     if (!response.ok) {

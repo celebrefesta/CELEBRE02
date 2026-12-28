@@ -13,13 +13,6 @@ export default defineConfig({
   server: {
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
-    },
-    proxy: {
-      '/api-resend': {
-        target: 'https://api.resend.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api-resend/, '')
-      }
     }
   }
 })

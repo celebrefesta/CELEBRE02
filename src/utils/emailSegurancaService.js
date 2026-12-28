@@ -1,9 +1,8 @@
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { obterAuthHeaders } from './securityUtils';
 
-const RESEND_API_KEY = ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
-const SENDER_EMAIL = 'Celebre Segurança <seguranca@celebrefesta.com.br>';
-const REPLY_TO_EMAIL = 'celebrefesta25+suporte@gmail.com';
+const CLOUD_FUNCTION_ALERTA_URL = 'https://us-central1-celebre-9f5c9.cloudfunctions.net/enviarAlertaSenhaAlterada';
 
 /**
  * Identifica o dispositivo e navegador amigável a partir do userAgent
@@ -187,57 +186,25 @@ export const enviarAlertaSenhaAlterada = async ({ email, nome = '', dataHora }) 
   });
   const assunto = '🔒 Alerta de Segurança: Sua senha no Celebre foi alterada com sucesso';
 
-  const isLocalhost = typeof window !== 'undefined' && 
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-
-  // 1. Tenta envio prioritário via Resend
+  // 1. Envio prioritário via Cloud Function autenticada (chave Resend apenas no servidor)
   try {
-    if (isLocalhost) {
-      // Localhost: usa proxy Vite /api-resend
-      const resendResponse = await fetch('/api-resend/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${RESEND_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: SENDER_EMAIL,
-          to: [emailLimpo],
-          reply_to: REPLY_TO_EMAIL,
-          subject: assunto,
-          html: htmlTemplate
-        })
-      });
-      if (resendResponse.ok) {
-        const resData = await resendResponse.json();
-        console.log("[SegurancaService] E-mail enviado via Resend Proxy:", resData.id);
-        return { success: true, emailId: resData.id, metodo: 'resend_proxy' };
-      }
-    } else {
-      // Em Produção: dispara pela Cloud Function segura (evita bloqueio de CORS do navegador)
-      const respCloud = await fetch('https://us-central1-celebre-9f5c9.cloudfunctions.net/enviarNotificacaoAutomatica', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenantId: 'sistema',
-          evento: 'disparo_direto',
-          email: emailLimpo,
-          assunto: assunto,
-          html: htmlTemplate,
-          destinatarioNome: nome || emailLimpo,
-          dados: {
-            nomeEmpresa: 'Celebre Segurança'
-          }
-        })
-      });
-      if (respCloud.ok) {
-        const dataCloud = await respCloud.json();
-        console.log("[SegurancaService] E-mail enviado via Cloud Function:", dataCloud.id);
-        return { success: true, emailId: dataCloud.id, metodo: 'cloud_function' };
-      }
+    const headers = await obterAuthHeaders();
+    const respCloud = await fetch(CLOUD_FUNCTION_ALERTA_URL, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        email: emailLimpo,
+        dataHora,
+        dispositivo
+      })
+    });
+    if (respCloud.ok) {
+      const dataCloud = await respCloud.json();
+      console.log("[SegurancaService] E-mail enviado via Cloud Function:", dataCloud.emailId || dataCloud.id);
+      return { success: true, emailId: dataCloud.emailId || dataCloud.id, metodo: 'cloud_function' };
     }
   } catch (errResend) {
-    console.warn("[SegurancaService] Envio via Resend/Cloud falhou, acionando fallback nativo:", errResend);
+    console.warn("[SegurancaService] Envio via Cloud Function falhou, acionando fallback nativo:", errResend);
   }
 
   // 2. Fallback de Alta Confiabilidade: Fila nativa do Firebase (ext-firestore-send-email)

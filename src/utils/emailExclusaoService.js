@@ -4,11 +4,20 @@
  * seguranca@celebreapp.com
  */
 
+import { obterAuthHeaders } from './securityUtils';
+
 const CLOUD_FUNCTION_URL = 'https://us-central1-celebre-9f5c9.cloudfunctions.net/enviarComprovanteExclusao';
 
 export const gerarProtocoloExclusao = () => {
   const ano = new Date().getFullYear();
-  const aleatorio = Math.floor(10000 + Math.random() * 90000);
+  const arr = new Uint32Array(1);
+  let aleatorio = 10000;
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(arr);
+    aleatorio = 100000 + (arr[0] % 900000);
+  } else {
+    aleatorio = 100000 + (Date.now() % 900000);
+  }
   return `CEL-EXCL-${ano}-${aleatorio}`;
 };
 
@@ -20,11 +29,10 @@ export const enviarComprovanteExclusaoEmail = async ({ email, nome = '', motivo 
   const proto = protocolo || gerarProtocoloExclusao();
 
   try {
+    const headers = await obterAuthHeaders();
     const response = await fetch(CLOUD_FUNCTION_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers,
       body: JSON.stringify({
         email: email.trim().toLowerCase(),
         nome: nome.trim(),

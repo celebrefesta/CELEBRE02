@@ -6,6 +6,7 @@ import { collection, getDocs, deleteDoc, doc, updateDoc, query, where, writeBatc
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { getAuth } from 'firebase/auth';
 import { gerarLinkPublico } from '../../utils/urlUtils';
+import { sanitizarCelulaCSV, validarArquivoUpload, gerarNomeArquivoSeguro } from '../../utils/securityUtils';
 
 const getTagStyle = (tag) => {
   if (!tag) return { bg: '#f1f5f9', color: '#475569', border: '#e2e8f0' };
@@ -670,9 +671,19 @@ const Clientes = () => {
 
     // Tentar upload para o Firebase Storage para gerar link público de compartilhamento
     if (storage) {
+      const checkUpload = validarArquivoUpload(file, {
+        tiposPermitidos: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'],
+        extensoesPermitidas: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'],
+        tamanhoMaxMB: 10
+      });
+      if (!checkUpload.valido) {
+        alert(checkUpload.erro);
+        return;
+      }
       setCarregandoUploadImg(true);
       try {
-        const storageRef = ref(storage, `whatsapp_anexos/${tenantId}/${Date.now()}_${file.name}`);
+        const nomeSeguro = gerarNomeArquivoSeguro(file.name, checkUpload.extensao || 'jpg');
+        const storageRef = ref(storage, `whatsapp_anexos/${tenantId}/${nomeSeguro}`);
         await uploadBytes(storageRef, file);
         const urlPublica = await getDownloadURL(storageRef);
         setImagemPreviewUrl(urlPublica);
@@ -848,7 +859,7 @@ const Clientes = () => {
           c.tags || '',
           res.historico.length,
           res.totalGasto.toFixed(2).replace('.', ',')
-        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';');
+        ].map(v => sanitizarCelulaCSV(v)).join(';');
       });
       const csvContent = '\uFEFF' + [cabecalho.map(h => `"${h}"`).join(';'), ...linhas].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

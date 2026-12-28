@@ -8,6 +8,7 @@ import { aplicarCorDestaqueGlobal } from '../../utils/themeUtils';
 import { formatCPF } from '../../utils/mascaras';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import ModalReciboOficial from '../../components/ModalReciboOficial';
+import { obterAuthHeaders } from '../../utils/securityUtils';
 
 // 🔥 INICIALIZAÇÃO DE PRODUÇÃO MERCADO PAGO
 initMercadoPago('APP_USR-4c525755-f2c1-4e28-8c9e-020787a172a1', { locale: 'pt-BR' });
@@ -690,9 +691,10 @@ const AbaAssinaturaUso = ({
         planoId: idPlano
       };
 
+      const headers = await obterAuthHeaders();
       const resp = await fetch(URL_DO_ROBO, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload)
       });
 
@@ -1014,9 +1016,10 @@ const AbaAssinaturaUso = ({
           valorCobrado: valor
         };
 
+        const headers = await obterAuthHeaders();
         const resposta = await fetch(URL_DO_SEU_ROBO, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(payload)
         });
 
@@ -1098,9 +1101,10 @@ const AbaAssinaturaUso = ({
         planoId: idPlano
       };
 
+      const headers = await obterAuthHeaders();
       const resp = await fetch(URL_DO_ROBO, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload)
       });
 

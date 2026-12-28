@@ -16,7 +16,7 @@ export const validarCPF = (cpf) => {
   if (limpo.length !== 11) return false;
 
   // Bloqueia números conhecidos de dígitos repetidos (ex: 111.111.111-11, 000.000.000-00)
-  if (/^(\d)\1{10}$/.test(limpo)) return false;
+  if (limpo.split('').every((digito) => digito === limpo[0])) return false;
 
   // 1º Dígito Verificador (Módulo 11)
   let soma = 0;
@@ -52,7 +52,7 @@ export const validarCNPJ = (cnpj) => {
   if (limpo.length !== 14) return false;
 
   // Bloqueia números com todos os dígitos repetidos (ex: 00000000000000, 11111111111111)
-  if (/^(\d)\1{13}$/.test(limpo)) return false;
+  if (limpo.split('').every((digito) => digito === limpo[0])) return false;
 
   // 1º Dígito Verificador (Pesos: 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)
   const pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];

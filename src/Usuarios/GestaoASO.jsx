@@ -5,6 +5,7 @@ import { db } from '../firebaseConfig';
 import { collection, getDocs, doc, query, where, updateDoc, serverTimestamp, addDoc, deleteDoc } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { validarArquivoUpload, gerarNomeArquivoSeguro } from '../utils/securityUtils';
 
 const GestaoASO = () => {
   const navigate = useNavigate();
@@ -367,9 +368,15 @@ const GestaoASO = () => {
         let nomeArquivo = asoForm.asoArquivoNome || '';
 
         if (arquivoParaUpload) {
+            const checkUpload = validarArquivoUpload(arquivoParaUpload);
+            if (!checkUpload.valido) {
+                alert(checkUpload.erro);
+                setSalvando(false);
+                return;
+            }
             const storage = getStorage();
-            const nomeSeguro = arquivoParaUpload.name.replace(/[^a-zA-Z0-9.]/g, '_');
-            const arquivoPath = `aso_pdfs/${tenantId}/${membroEditando.id}_${Date.now()}_${nomeSeguro}`;
+            const nomeSeguro = gerarNomeArquivoSeguro(arquivoParaUpload.name, checkUpload.extensao || 'pdf');
+            const arquivoPath = `aso_pdfs/${tenantId}/${membroEditando.id}_${nomeSeguro}`;
             const storageRef = ref(storage, arquivoPath);
 
             const uploadPromise = uploadBytes(storageRef, arquivoParaUpload);

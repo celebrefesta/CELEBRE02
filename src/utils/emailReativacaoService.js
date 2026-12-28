@@ -1,12 +1,12 @@
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { obterAuthHeaders } from './securityUtils';
 
 /**
  * 🌟 Serviço Oficial de Notificação de Reativação de Conta (Celebre)
  * Dispara e-mail de boas-vindas e confirmação de acesso liberado com dados preservados.
  */
 
-const RESEND_API_KEY = ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
 const CLOUD_FUNCTION_URL = 'https://us-central1-celebre-9f5c9.cloudfunctions.net/enviarConfirmacaoReativacao';
 
 export const gerarTemplateHtmlReativacao = ({ nome = '', nomePlano = 'Premium', email = '' }) => {
@@ -132,37 +132,21 @@ export const enviarConfirmacaoReativacaoEmail = async ({ email, nome = '', nomeP
   const nomeExibicao = nome.trim() || 'Cliente Celebre';
   const htmlTemplate = gerarTemplateHtmlReativacao({ nome: nomeExibicao, nomePlano, email: emailLimpo });
 
-  // 1. Tenta envio via Resend (utiliza proxy '/api-resend' no localhost para evitar CORS)
+  // 1. Disparo seguro via Cloud Function autenticada (chave Resend protegida no servidor)
   try {
-    const isLocalhost = typeof window !== 'undefined' && 
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    const endpointResend = isLocalhost ? '/api-resend/emails' : 'https://api.resend.com/emails';
-
-    const resendResponse = await fetch(endpointResend, {
+    const headers = await obterAuthHeaders();
+    const cfResponse = await fetch(CLOUD_FUNCTION_URL, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from: 'Celebre <seguranca@celebrefesta.com.br>',
-        to: [emailLimpo],
-        reply_to: 'celebrefesta25+suporte@gmail.com',
-        subject: '🎉 Sua conta no Celebre foi reativada com sucesso! Seja bem-vindo(a) de volta!',
-        html: htmlTemplate
-      })
+      headers,
+      body: JSON.stringify({ email: emailLimpo, nome: nomeExibicao, nomePlano })
     });
 
-    if (resendResponse.ok) {
-      const resData = await resendResponse.json();
-      return {
-        success: true,
-        emailId: resData.id,
-        metodo: isLocalhost ? 'resend_proxy' : 'resend_direto'
-      };
+    if (cfResponse.ok) {
+      const cfData = await cfResponse.json();
+      return { success: true, emailId: cfData.emailId, metodo: 'cloud_function' };
     }
-  } catch (resendErr) {
-    console.warn("Disparo de reativação via Resend falhou, ativando fallback do Firebase:", resendErr);
+  } catch (cfErr) {
+    console.warn("Disparo de reativação via Cloud Function falhou, ativando fallback do Firebase:", cfErr);
   }
 
   // 2. Fallback de Alta Confiabilidade: Fila nativa do Firebase (ext-firestore-send-email)
@@ -183,23 +167,7 @@ export const enviarConfirmacaoReativacaoEmail = async ({ email, nome = '', nomeP
       metodo: 'firestore_mail_queue'
     };
   } catch (mailQueueErr) {
-    console.warn("Disparo via fila de e-mails falhou, tentando fallback da Cloud Function:", mailQueueErr);
-  }
-
-  // 3. Fallback adicional via Cloud Function
-  try {
-    const cfResponse = await fetch(CLOUD_FUNCTION_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: emailLimpo, nome: nomeExibicao, nomePlano })
-    });
-
-    if (cfResponse.ok) {
-      const cfData = await cfResponse.json();
-      return { success: true, emailId: cfData.emailId, metodo: 'cloud_function' };
-    }
-  } catch (cfErr) {
-    console.error("Falha no fallback Cloud Function de reativação:", cfErr);
+    console.error("Falha no fallback via fila de e-mails:", mailQueueErr);
   }
 
   return { success: false, error: "Não foi possível disparar o e-mail de reativação imediatamente." };

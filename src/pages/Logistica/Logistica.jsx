@@ -15,6 +15,7 @@ import TimelineLogistica from './TimelineLogistica';
 import ModalLightboxFotos from './ModalLightboxFotos';
 import ModalBipagemGalpao from './ModalBipagemGalpao';
 import { processarDisparoAutomatico } from '../../utils/notificacoesDispatchService';
+import { escapeHtml, sanitizarUrlSegura } from '../../utils/securityUtils';
 
 // 🟢 ÍCONE OFICIAL DO WHATSAPP VETORIAL
 export const IconeWhatsApp = ({ size = 16, color = "#25D366" }) => (
@@ -2026,15 +2027,17 @@ const ModalRelatorioAvarias = ({ loc, parametros, textoBase, onClose, tenantId, 
   const formatarMoeda = (valor) => parseFloat(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   
   const gerarTermoPDF = () => {
-    const nomeEmpresa = parametros?.nomeFantasia || parametros?.razaoSocial || parametros?.nome || 'Celebre Festas';
-    const logoEmpresa = parametros?.logotipo || parametros?.logo || parametros?.logoUrl || null;
-    const telefoneEmpresa = parametros?.telefone || parametros?.whatsapp || '';
+    const nomeEmpresa = escapeHtml(parametros?.nomeFantasia || parametros?.razaoSocial || parametros?.nome || 'Celebre Festas');
+    const logoEmpresaRaw = parametros?.logotipo || parametros?.logo || parametros?.logoUrl || null;
+    const logoEmpresa = logoEmpresaRaw ? sanitizarUrlSegura(logoEmpresaRaw) : '';
+    const telefoneEmpresa = escapeHtml(parametros?.telefone || parametros?.whatsapp || '');
+    const clienteNomeSeguro = escapeHtml(loc.clienteNome || '');
 
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
       <html>
         <head>
-          <title>Termo de Ocorrência - ${loc.clienteNome}</title>
+          <title>Termo de Ocorrência - ${clienteNomeSeguro}</title>
           <style>
             body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 40px; color: #333; max-width: 800px; margin: 0 auto; }
             .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1e293b; padding-bottom: 20px; margin-bottom: 30px; }
@@ -2060,7 +2063,7 @@ const ModalRelatorioAvarias = ({ loc, parametros, textoBase, onClose, tenantId, 
         <body>
           <div class="header">
             <div class="empresa-info">
-              ${logoEmpresa ? `<img src="${logoEmpresa}" alt="Logo Empresa" />` : ''}
+              ${logoEmpresa ? `<img src="${escapeHtml(logoEmpresa)}" alt="Logo Empresa" />` : ''}
               <h2>${nomeEmpresa}</h2>
               <p>Locação de Peças e Mobiliário ${telefoneEmpresa ? `| ${telefoneEmpresa}` : ''}</p>
             </div>
@@ -2076,8 +2079,8 @@ const ModalRelatorioAvarias = ({ loc, parametros, textoBase, onClose, tenantId, 
             <tbody>
               ${itensProblema.map(i => `
                 <tr>
-                  <td>${i.quantidade || i.qtd || 1}x</td>
-                  <td>${i.nome}</td>
+                  <td>${escapeHtml(i.quantidade || i.qtd || 1)}x</td>
+                  <td>${escapeHtml(i.nome)}</td>
                   <td>${i.avaria ? '⚠️ AVARIA' : '❌ EXTRAVIO'}</td>
                   <td class="valor-td">${formatarMoeda(i.valorCobrado)}</td>
                   <td class="valor-td" style="font-weight: bold;">${formatarMoeda(parseFloat(i.valorCobrado || 0) * (Number(i.quantidade) || Number(i.qtd) || 1))}</td>
@@ -2086,8 +2089,8 @@ const ModalRelatorioAvarias = ({ loc, parametros, textoBase, onClose, tenantId, 
             </tbody>
           </table>
           <div class="total-box"> VALOR TOTAL A PAGAR: <span>${formatarMoeda(totalCobrar)}</span> </div>
-          <div class="aviso-legal">${textoBase || 'Declaramos que os itens listados acima apresentaram avarias.\nNossa equipe entrará em contato.'}</div>
-          <div class="assinaturas"><div>Equipe de Logística</div><div>Ciente: ${loc.clienteNome}</div></div>
+          <div class="aviso-legal">${escapeHtml(textoBase || 'Declaramos que os itens listados acima apresentaram avarias.\nNossa equipe entrará em contato.')}</div>
+          <div class="assinaturas"><div>Equipe de Logística</div><div>Ciente: ${clienteNomeSeguro}</div></div>
         </body>
       </html>
     `);

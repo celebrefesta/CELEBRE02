@@ -14,10 +14,9 @@
 import { db } from '../firebaseConfig';
 import { collection, addDoc, getDocs, query, where, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
+import { obterAuthHeaders } from './securityUtils';
 
-const RESEND_API_KEY = ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
-const SENDER_EMAIL = 'Celebre <seguranca@celebrefesta.com.br>';
-const REPLY_TO_EMAIL = 'celebrefesta25+suporte@gmail.com';
+const CLOUD_FUNCTION_NOTIF_URL = 'https://us-central1-celebre-9f5c9.cloudfunctions.net/enviarNotificacaoAutomatica';
 
 // 1. DETECTAR MUDANCAS ENTRE DUAS VERSOES DA MATRIZ
 
@@ -60,13 +59,22 @@ const enviarEmail = async ({ email, nomeUsuario, planoNome, recursosRemovidos, r
   const html = gerarHtmlComunicado({ nomeUsuario, planoNome, recursosRemovidos, recursosAdicionados });
   const subject = `Atualizacao no seu Plano ${planoNome} - Celebre`;
   try {
-    const resp = await fetch('https://api.resend.com/emails', {
+    const headers = await obterAuthHeaders();
+    const resp = await fetch(CLOUD_FUNCTION_NOTIF_URL, {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: SENDER_EMAIL, to: [email], reply_to: REPLY_TO_EMAIL, subject, html }),
+      headers,
+      body: JSON.stringify({
+        tenantId: 'sistema',
+        evento: 'disparo_direto',
+        email,
+        assunto: subject,
+        html,
+        destinatarioNome: nomeUsuario || email,
+        dados: { nomeEmpresa: 'Celebre' }
+      }),
     });
-    if (resp.ok) { const d = await resp.json(); console.log('[Comunicado] E-mail enviado via Resend para', email, d.id); return { success: true }; }
-  } catch (e) { console.warn('[Comunicado] Resend falhou, usando fallback:', e.message); }
+    if (resp.ok) { const d = await resp.json(); console.log('[Comunicado] E-mail enviado via Cloud Function para', email, d.id); return { success: true }; }
+  } catch (e) { console.warn('[Comunicado] Cloud Function falhou, usando fallback:', e.message); }
   try {
     await addDoc(collection(db, 'mail'), { to: email, message: { subject, html } });
     return { success: true };

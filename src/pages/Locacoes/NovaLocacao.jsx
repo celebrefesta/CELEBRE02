@@ -894,12 +894,18 @@ const NovaLocacao = () => {
         // Helper para extrair o nome do logradouro se houver nome comercial antes (ex: "Panificadora X, R. Y")
         const extrairLogradouro = (texto) => {
           if (!texto) return '';
-          const regex = /(?:^|,\s*)(r\.|rua|av\.|avenida|alameda|travessa|rodovia|estrada)\s+([^,]+)/i;
-          const match = texto.match(regex);
-          if (match) {
-            return (match[1] + ' ' + match[2]).trim();
+          const prefixos = ['r.', 'rua', 'av.', 'avenida', 'alameda', 'travessa', 'rodovia', 'estrada'];
+          const partes = String(texto).split(',');
+          for (const parte of partes) {
+            const limpa = parte.trim();
+            const lower = limpa.toLowerCase();
+            for (const pref of prefixos) {
+              if (lower.startsWith(pref + ' ') && limpa.length > pref.length + 1) {
+                return limpa;
+              }
+            }
           }
-          return texto.trim();
+          return String(texto).trim();
         };
 
         const buscarCoord = async (qList, numBuscado = null) => {

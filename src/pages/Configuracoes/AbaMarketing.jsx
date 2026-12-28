@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { escapeHtml, sanitizarUrlSegura } from '../../utils/securityUtils';
 
 const AbaMarketing = ({
   config = {},
@@ -173,19 +174,19 @@ const AbaMarketing = ({
           </div>
           <div class="border-box">
             <div>
-              ${config.logotipo ? `<img src="${config.logotipo}" class="logo" alt="Logo" />` : ''}
-              <h1>${empresaNomeExibicao}</h1>
+              ${config.logotipo && sanitizarUrlSegura(config.logotipo) ? `<img src="${escapeHtml(sanitizarUrlSegura(config.logotipo))}" class="logo" alt="Logo" />` : ''}
+              <h1>${escapeHtml(empresaNomeExibicao)}</h1>
               <div class="badge">✨ Conheça Nosso Acervo Completo</div>
             </div>
 
             <div class="qr-wrapper">
-              <img src="${urlQrCodeAtual}" alt="QR Code Catálogo" />
+              <img src="${escapeHtml(sanitizarUrlSegura(urlQrCodeAtual))}" alt="QR Code Catálogo" />
             </div>
 
             <div>
               <p class="instructions">📱 Aponte a câmera do celular</p>
               <p class="subtext">Acesse nosso catálogo digital e monte sua seleção de peças e orçamentos em tempo real!</p>
-              <p class="footer-channel">Origem Rastreada: ${canalSelecionado.label} • Catálogo Online</p>
+              <p class="footer-channel">Origem Rastreada: ${escapeHtml(canalSelecionado.label)} • Catálogo Online</p>
             </div>
           </div>
         </body>

@@ -18,6 +18,7 @@ import AbaAparencia from './AbaAparencia';
 import AbaBackup from './AbaBackup';
 import AbaNotificacoes from './AbaNotificacoes';
 import { calcularPeriodoTeste, verificarAssinaturaAtiva, formatarDataExibicao, obterMelhorContaPorEmail } from '../../utils/periodoTesteUtils';
+import { obterAuthHeaders } from '../../utils/securityUtils';
 import { aplicarCorDestaqueGlobal } from '../../utils/themeUtils';
 import { obterLimitePlano, buscarDadosPlano } from '../../utils/planoUtils';
 
@@ -396,8 +397,9 @@ const Configuracoes = () => {
     setCancelando(true);
     try {
       const URL_FUNCAO_CANCELAR = 'https://us-central1-celebre-9f5c9.cloudfunctions.net/cancelarAssinatura';
+      const headers = await obterAuthHeaders();
       const resposta = await fetch(URL_FUNCAO_CANCELAR, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers,
         body: JSON.stringify({ userId: usuarioLogado.uid, subscriptionId: assinatura.subscriptionId })
       });
       if (resposta.ok) {

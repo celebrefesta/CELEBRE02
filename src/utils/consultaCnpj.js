@@ -34,16 +34,22 @@ export const formatarTextoEmpresa = (texto) => {
   }).join(' ');
 };
 
+const removerDigitosBordas = (texto) => {
+  const chars = '0123456789./- \t\r\n';
+  let inicio = 0;
+  let fim = texto.length;
+  while (inicio < fim && chars.includes(texto[inicio])) inicio++;
+  while (fim > inicio && chars.includes(texto[fim - 1])) fim--;
+  return texto.slice(inicio, fim).trim();
+};
+
 /**
  * Remove números de documento ou CNPJ/CPF embutidos no nome (típico de MEI)
  * Ex: "44.123.456 MARIA SILVA 12345678900" -> "Maria Silva"
  */
 export const limparNomeEmpresarioMEI = (razaoSocial) => {
   if (!razaoSocial || typeof razaoSocial !== 'string') return '';
-  let limpo = razaoSocial
-    .replace(/^[\d\.\/\-\s]+/, '') // Remove dígitos no início
-    .replace(/[\d\.\/\-\s]+$/, '') // Remove dígitos no final
-    .trim();
+  const limpo = removerDigitosBordas(razaoSocial);
   return formatarTextoEmpresa(limpo);
 };
 
@@ -273,7 +279,7 @@ export const consultarCNPJ = async (cnpjEntrada) => {
   const rawNFantasia = dadosBrutos.nome_fantasia || rawRSocial;
 
   const razaoSocialFmt = formatarTextoEmpresa(rawRSocial);
-  const nomeFantasiaLimpo = rawNFantasia.replace(/^[\d\.\/\-\s]+/, '').replace(/[\d\.\/\-\s]+$/, '').trim();
+  const nomeFantasiaLimpo = removerDigitosBordas(rawNFantasia);
   const nomeFantasiaFmt = formatarTextoEmpresa(nomeFantasiaLimpo || rawRSocial);
   const nomeResponsavelSugerido = limparNomeEmpresarioMEI(rawRSocial);
 

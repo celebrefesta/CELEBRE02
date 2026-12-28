@@ -3,7 +3,7 @@
 > **Plataforma SaaS Multi-Tenant Especializada em Gestão de Locação de Acervo, Decoração e Pegue & Monte**  
 > *Documento Executivo e Técnico Definitivo cobrindo Arquitetura, Módulos, Segurança, Workflows Operacionais, Blindagem de UI/UX e Histórico de Evolução.*  
 > **Tecnologias**: React 19 / 18 + Vite 7 · Firebase Firestore & Auth · Mercado Pago SDK · Vanilla CSS Luxury Design System (`#c5a059`, Glassmorphism, Dark/Light Mode)  
-> **Data de Referência**: 28 de Dezembro / 2026  
+> **Data de Referência**: 28 de Dezembro / 2026 (Blindagem de Segurança Lagune + Preparação Pós-Play Store)  
 
 ---
 
@@ -854,6 +854,18 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
   - Designação de motorista/veículo, contagem de embalagens retornáveis (Caixas Plásticas, Sacolas, Capas) e instruções de rota.
 - ✅ **Build de Produção Verificado**: `npm run build` aprovado com **0 erros** (`built in 11.57s - 12.78s`).
 
+### 🗓️ Sessão: 28/12/2026 — 14h10 às 15h00 (BRT) — Auditoria de Segurança & Blindagem Geral com Lagune AI
+- ✅ **🪼 Instalação Oficial do Lagune AI v0.23.1 no Antigravity**:
+  - Plugin oficial instalado com 9 skills (`/lagune`, `/lagune-charter`, `/lagune-detect`, `/lagune-plan`, `/lagune-harden`, `/lagune-verify`) e MCP `lagune_lagune`.
+  - Charter de segurança v1.0.0 criado em `.lagune/memory/charter.md` (9 princípios) e varredura completa das 23 especializações concluída.
+- ✅ **🔒 Blindagem Crítica de Backend (`functions/index.js`) e Regras (`firestore.rules` / `storage.rules`)**:
+  - Autenticação obrigatória (`verifyIdToken`) em todas as funções administrativas, de pagamento e de e-mail; remoção do endpoint temporário `consultarAssinaturaThiago`; cálculo oficial de preço no servidor; validação HMAC-SHA256 + idempotência atômica (`pagamentos_processados`) no webhook Mercado Pago; CORS por allowlist explícita; protocolos LGPD com `crypto.randomBytes`.
+  - Bloqueio de *Tenant Hijacking* (`usuarios`/`equipe`), bloqueio de auto-promoção de plano/assinatura, isolamento multi-tenant de `financeiro_recorrentes`, `solicitacoes_lgpd` e `moodboard_elementos`, trava de imutabilidade em `contratos` assinados e criação de `storage.rules` + headers HTTP de segurança no `firebase.json`.
+- ✅ **🛡️ Blindagem Frontend, Segredos & Git (`securityUtils.js`)**:
+  - Remoção de 100% das chaves Resend e Mercado Pago do frontend (`src/utils/*`, remoção de `src/plano.js`, remoção do proxy `/api-resend`).
+  - Eliminação total das 14 expressões regulares ReDoS (`lagune regex` zerado), neutralização de CSV Formula Injection, sanitização de SVGs (`dangerouslySetInnerHTML`) e escape completo em todas as janelas de impressão (`document.write`), validação de uploads (`MIME`/tamanho/nome seguro), SRI SHA-512 no Font Awesome e remoção de `.keystore`/`scratch/` do rastreamento Git (`git rm --cached`, arquivos locais preservados).
+- ✅ **Validação & Estratégia Play Store**: `node --check functions/index.js` e `npm run build` aprovados com **0 erros**; alterações salvas no GitHub com **deploy retido até a aprovação do app `br.com.celebre.app` na Google Play Store**.
+
 ### 🗓️ Sessão: 11/08/2026 — 13h56 às 14h20 (BRT)
 - ✅ **📱 Refatoração Definitiva da Responsividade Mobile (`Locacoes.jsx` & `Locacoes.css`)**:
   - Alinhamento dos botões `+ NOVA LOCAÇÃO` e `📅 DISPONIBILIDADE` em 2 colunas simétricas de 50%.
@@ -908,5 +920,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 28/12/2026 — 13h48 (BRT)  
+> **⏱️ Última atualização:** 28/12/2026 — 15h00 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

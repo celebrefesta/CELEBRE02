@@ -10,10 +10,9 @@
 
 import { db } from '../firebaseConfig';
 import { collection, addDoc } from 'firebase/firestore';
+import { obterAuthHeaders } from './securityUtils';
 
-const RESEND_API_KEY = ['re', '9XQXdePo', 'BhzvGTxk3phud7qXuMiu5Fv7'].join('_');
-const SENDER_EMAIL = 'Celebre <seguranca@celebrefesta.com.br>';
-const REPLY_TO_EMAIL = 'celebrefesta25+suporte@gmail.com';
+const CLOUD_FUNCTION_TRIAL_URL = 'https://us-central1-celebre-9f5c9.cloudfunctions.net/enviarEmailTrial';
 export const CUPOM_OFICIAL_PRIMEIRO_ACESSO = 'PRIMEIROACESSO';
 
 // ============================================================================
@@ -329,49 +328,27 @@ export const gerarTemplateHtmlAviso1DiaComCupom = ({ nome, email }) => {
 async function dispararEmailGenerico({ to, subject, html, tipo, dadosExtras = {} }) {
   const emailLimpo = String(to).trim().toLowerCase();
 
-  // 1. Envio via API do Resend
+  // 1. Envio seguro via Cloud Function autenticada (chave Resend apenas no servidor)
   try {
-    const isLocalhost = typeof window !== 'undefined' && 
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    const endpointResend = isLocalhost ? '/api-resend/emails' : 'https://api.resend.com/emails';
-
-    const response = await fetch(endpointResend, {
+    const headers = await obterAuthHeaders();
+    const response = await fetch(CLOUD_FUNCTION_TRIAL_URL, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
+      headers,
       body: JSON.stringify({
-        from: SENDER_EMAIL,
-        to: [emailLimpo],
-        reply_to: REPLY_TO_EMAIL,
-        subject,
-        html
+        tipo,
+        email: emailLimpo,
+        nome: dadosExtras?.nome || '',
+        cupom: dadosExtras?.cupom || CUPOM_OFICIAL_PRIMEIRO_ACESSO
       })
     });
 
     if (response.ok) {
       const data = await response.json();
-      console.log(`[EmailTrial] E-mail do tipo ${tipo} enviado com sucesso via Resend para ${emailLimpo}! ID:`, data.id);
-
-      // Registra no Firestore para histórico auditável
-      try {
-        await addDoc(collection(db, 'notificacoes_trial'), {
-          email: emailLimpo,
-          tipo,
-          status: 'enviado_resend',
-          resendId: data.id,
-          enviadoEm: new Date().toISOString(),
-          ...dadosExtras
-        });
-      } catch (dbErr) {
-        console.warn("[EmailTrial] Aviso ao salvar log no Firestore:", dbErr);
-      }
-
-      return { success: true, resendId: data.id, canal: 'resend' };
+      console.log(`[EmailTrial] E-mail do tipo ${tipo} enviado com sucesso via Cloud Function para ${emailLimpo}! ID:`, data.resendId);
+      return { success: true, resendId: data.resendId, canal: 'cloud_function' };
     }
   } catch (errResend) {
-    console.warn(`[EmailTrial] Tentativa direta do Resend falhou (${tipo}):`, errResend);
+    console.warn(`[EmailTrial] Tentativa via Cloud Function falhou (${tipo}):`, errResend);
   }
 
   // 2. Fallback via coleção 'mail' do Firestore

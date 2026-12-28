@@ -6,6 +6,7 @@ import { collection, addDoc, serverTimestamp, doc, updateDoc, getDoc, onSnapshot
 import { enviarConfirmacaoReativacaoEmail } from '../../utils/emailReativacaoService';
 import { calcularPeriodoTeste } from '../../utils/periodoTesteUtils';
 import { CUPOM_OFICIAL_PRIMEIRO_ACESSO } from '../../utils/emailTrialService';
+import { obterAuthHeaders } from '../../utils/securityUtils';
 
 // 🔥 CONFIGURAÇÃO DE PRODUÇÃO MERCADO PAGO 🔥
 initMercadoPago('APP_USR-4c525755-f2c1-4e28-8c9e-020787a172a1', { locale: 'pt-BR' });
@@ -230,9 +231,10 @@ const Checkout = () => {
             valorCobrado: valorPlano
         };
 
+        const headers = await obterAuthHeaders();
         const resposta = await fetch(URL_DO_SEU_ROBO, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(payload),
         });
 
@@ -358,9 +360,10 @@ const Checkout = () => {
             planoNome: planoSelecionado.nome
         };
         
+        const headers = await obterAuthHeaders();
         const resposta = await fetch(URL_DO_SEU_ROBO, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(payload)
         });
         
