@@ -18,9 +18,13 @@ const cors = require("cors")({
 const { MercadoPagoConfig, PreApproval, Payment } = require("mercadopago");
 
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { defineSecret } = require("firebase-functions/params");
 const { initializeApp, getApps } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
+
+const RESEND_API_KEY_SECRET = defineSecret("RESEND_API_KEY");
+const MERCADOPAGO_ACCESS_TOKEN_SECRET = defineSecret("MERCADOPAGO_ACCESS_TOKEN");
 
 if (getApps().length === 0) {
     initializeApp();
@@ -30,7 +34,7 @@ const db = getFirestore();
 const SUPER_ADMIN_EMAIL = "celebrefesta25@gmail.com";
 
 function getMercadoPagoClient() {
-  const token = process.env.MERCADOPAGO_ACCESS_TOKEN;
+  const token = MERCADOPAGO_ACCESS_TOKEN_SECRET.value() || process.env.MERCADOPAGO_ACCESS_TOKEN;
   if (!token) {
     throw new Error("MERCADOPAGO_ACCESS_TOKEN não configurado no Secret Manager do Firebase.");
   }
@@ -38,7 +42,7 @@ function getMercadoPagoClient() {
 }
 
 function getResendApiKey() {
-  const key = process.env.RESEND_API_KEY;
+  const key = RESEND_API_KEY_SECRET.value() || process.env.RESEND_API_KEY;
   if (!key) {
     throw new Error("RESEND_API_KEY não configurada no Secret Manager do Firebase.");
   }
@@ -181,7 +185,7 @@ async function resolverPrecoPlanoOficial(planoIdRaw, cupomRaw, userData) {
   return { planoId, nomeOficial, valorOficial };
 }
 
-exports.processarPagamento = functions.https.onRequest((req, res) => {
+exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_ACCESS_TOKEN_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === "OPTIONS") {
       res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -715,7 +719,7 @@ async function dispararEmailTrialInterno(tipo, email, nome, cupom = 'PRIMEIROACE
 }
 
 exports.limpezaDeContasExpiradas = onSchedule(
-    { schedule: "every day 00:00", timeZone: "America/Sao_Paulo" }, 
+    { schedule: "every day 00:00", timeZone: "America/Sao_Paulo", secrets: [RESEND_API_KEY_SECRET] }, 
     async (event) => {
         const hoje = new Date();
         const limiteDiasSuspensao = 180; // 6 meses -> Suspensão
@@ -830,7 +834,7 @@ async function deletarDadosDoUsuario(uid) {
 // 🔔 FUNÇÃO 3: WEBHOOK - ESCUTA PAGAMENTOS E ASSINATURAS DO MERCADO PAGO
 // ============================================================================
 
-exports.webhookMercadoPago = functions.https.onRequest((req, res) => {
+exports.webhookMercadoPago = functions.https.onRequest({ secrets: [MERCADOPAGO_ACCESS_TOKEN_SECRET, RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     try {
       const action = req.body?.action || req.body?.type;
@@ -1040,7 +1044,7 @@ exports.webhookMercadoPago = functions.https.onRequest((req, res) => {
 // 🛑 FUNÇÃO 4: CANCELAR ASSINATURA A PEDIDO DA CLIENTE (AUTENTICADA)
 // ============================================================================
 
-exports.cancelarAssinatura = functions.https.onRequest((req, res) => {
+exports.cancelarAssinatura = functions.https.onRequest({ secrets: [MERCADOPAGO_ACCESS_TOKEN_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === "OPTIONS") {
       res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -1134,7 +1138,7 @@ exports.excluirUsuarioAuth = functions.https.onRequest((req, res) => {
 // ============================================================================
 // ✉️ FUNÇÃO 6: ENVIAR COMPROVANTE DE EXCLUSÃO DE CONTA (RESEND + LGPD)
 // ============================================================================
-exports.enviarComprovanteExclusao = functions.https.onRequest((req, res) => {
+exports.enviarComprovanteExclusao = functions.https.onRequest({ secrets: [RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST');
@@ -1446,7 +1450,7 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
 // ============================================================================
 // ✉️ FUNÇÃO 8: ENVIAR LINK DE REDEFINIÇÃO DE SENHA VIA RESEND (DOMÍNIO OFICIAL)
 // ============================================================================
-exports.enviarLinkRedefinicaoSenha = functions.https.onRequest((req, res) => {
+exports.enviarLinkRedefinicaoSenha = functions.https.onRequest({ secrets: [RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -1678,7 +1682,7 @@ exports.verificarContaExiste = functions.https.onRequest((req, res) => {
 // ============================================================================
 // ⚠️ FUNÇÃO 10: ENVIAR AVISO DE SUSPENSÃO / INATIVIDADE VIA RESEND
 // ============================================================================
-exports.enviarAvisoInatividade = functions.https.onRequest((req, res) => {
+exports.enviarAvisoInatividade = functions.https.onRequest({ secrets: [RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -1798,7 +1802,7 @@ exports.enviarAvisoInatividade = functions.https.onRequest((req, res) => {
 // ============================================================================
 // 🎉 FUNÇÃO 11: ENVIAR CONFIRMAÇÃO DE REATIVAÇÃO DE CONTA VIA RESEND
 // ============================================================================
-exports.enviarConfirmacaoReativacao = functions.https.onRequest((req, res) => {
+exports.enviarConfirmacaoReativacao = functions.https.onRequest({ secrets: [RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -1929,7 +1933,7 @@ exports.enviarConfirmacaoReativacao = functions.https.onRequest((req, res) => {
 // ============================================================================
 // 🎁 FUNÇÃO 12: ENDPOINT HTTPS PARA DISPARO DE E-MAILS DO PERÍODO DE TESTE
 // ============================================================================
-exports.enviarEmailTrial = functions.https.onRequest((req, res) => {
+exports.enviarEmailTrial = functions.https.onRequest({ secrets: [RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -1979,7 +1983,7 @@ exports.enviarEmailTrial = functions.https.onRequest((req, res) => {
 // ============================================================================
 // 🔔 FUNÇÃO 13: ENDPOINT HTTPS PARA DISPARO AUTOMÁTICO DE NOTIFICAÇÕES
 // ============================================================================
-exports.enviarNotificacaoAutomatica = functions.https.onRequest((req, res) => {
+exports.enviarNotificacaoAutomatica = functions.https.onRequest({ secrets: [RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -2317,7 +2321,7 @@ exports.enviarNotificacaoAutomatica = functions.https.onRequest((req, res) => {
 // ⏰ FUNÇÃO 14: ROTINA AGENDADA DIÁRIA (08h00) DE LEMBRETES E ALERTAS (CRON)
 // ============================================================================
 exports.cronNotificacoesDiarias = onSchedule(
-  { schedule: "0 8 * * *", timeZone: "America/Sao_Paulo" },
+  { schedule: "0 8 * * *", timeZone: "America/Sao_Paulo", secrets: [RESEND_API_KEY_SECRET] },
   async (event) => {
     const hoje = new Date();
     const hojeFormatado = hoje.toISOString().split('T')[0];
@@ -2488,7 +2492,7 @@ exports.cronNotificacoesDiarias = onSchedule(
   }
 );
 
-exports.enviarEmailConfirmacaoPagamento = functions.https.onRequest((req, res) => {
+exports.enviarEmailConfirmacaoPagamento = functions.https.onRequest({ secrets: [RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -2510,7 +2514,7 @@ exports.enviarEmailConfirmacaoPagamento = functions.https.onRequest((req, res) =
   });
 });
 
-exports.enviarAlertaSenhaAlterada = functions.https.onRequest((req, res) => {
+exports.enviarAlertaSenhaAlterada = functions.https.onRequest({ secrets: [RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === 'OPTIONS') {
       res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -2522,18 +2526,29 @@ exports.enviarAlertaSenhaAlterada = functions.https.onRequest((req, res) => {
     if (req.method !== 'POST') return res.status(405).send('Método não permitido');
 
     try {
-      const decoded = await verificarAuth(req);
-      if (!decoded) {
-        return res.status(401).send({ error: 'Autenticação obrigatória.' });
-      }
       const { email, dataHora, dispositivo } = req.body || {};
       if (!email || !email.includes('@')) {
         return res.status(400).send({ error: 'E-mail inválido ou não fornecido' });
       }
 
       const emailLimpo = String(email).trim().toLowerCase();
-      if (!isSuperAdminToken(decoded) && String(decoded.email || '').toLowerCase() !== emailLimpo) {
-        return res.status(403).send({ error: 'Sem permissão para disparar alerta para outro e-mail.' });
+      const clientIp = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+      if (!checarRateLimit(`pwd_alert_ip_${clientIp}`, 5, 15 * 60 * 1000) || !checarRateLimit(`pwd_alert_em_${emailLimpo}`, 3, 15 * 60 * 1000)) {
+        return res.status(429).send({ error: 'Muitos envios em pouco tempo.' });
+      }
+
+      // Aceita usuário autenticado (próprio e-mail/admin) OU conta existente recém-redefinida via link oficial
+      const decoded = await verificarAuth(req);
+      if (decoded) {
+        if (!isSuperAdminToken(decoded) && String(decoded.email || '').toLowerCase() !== emailLimpo) {
+          return res.status(403).send({ error: 'Sem permissão para disparar alerta para outro e-mail.' });
+        }
+      } else {
+        try {
+          await getAuth().getUserByEmail(emailLimpo);
+        } catch (_) {
+          return res.status(200).send({ success: true });
+        }
       }
       const RESEND_API_KEY = getResendApiKey();
       const dataHoraExibicao = escapeHtml(dataHora || new Date().toLocaleString('pt-BR', { 
