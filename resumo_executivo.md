@@ -422,7 +422,8 @@ O projeto possui regras de layout estritas e ativas para garantir estabilidade v
 - ✅ **🏢 Conta de Organização Google Play (`CVPD Tecnologia & Sistemas`) & Novo App Sem Trava de Testadores**:
   - Conta oficial de Organização (`cvpdtecnologiaesistemas@gmail.com`) verificada com D-U-N-S **`917758107`**, Website `https://celebrefesta.com.br/` verificado e estatuto de Comerciante ativo.
   - Transferência do app legado concluída em 21/12/2026; criado novo aplicativo nativo dentro da conta de Organização (`Celebre - Gestão de Festas`), eliminando a obrigatoriedade de 12 testadores por 14 dias e desbloqueando a faixa de **Produção**.
-  - Configuração inicial no Play Console avançada: Política de Privacidade (`https://celebrefesta.com.br/privacidade`), Classificação de Conteúdo e credenciais de revisão em inglês (`Demo Admin Account`) com conta de demonstração liberada com cortesia ativa.
+  - Configuração inicial no Play Console **12/12 concluída** para **`br.com.celebre.app`** (Política de Privacidade `/privacidade`, Classificação `L`, Público-alvo `18+`, Segurança dos Dados com `/excluir-conta`, credenciais de revisão `Demo Admin Account` em inglês, Definições e Ficha da Loja completa), liberando os cadeados da faixa **Produção**.
+  - Gerado novo pacote oficial Android (`.aab` + `signing.keystore`) para **`br.com.celebre.app`** em `playstore-bundle-org/` e adicionada sua assinatura `SHA-256` (`45:BC:7B:EF:...`) em `public/.well-known/assetlinks.json` com build, deploy e commit.
 - ✅ **📚 Atualização da Documentação Executiva (`resumo.md` & `resumo_executivo.md`)**:
   - Consolidação integral das entregas de Novembro e Dezembro/2026, build validado, deploy em produção e sincronização Git.
 
@@ -907,5 +908,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 28/12/2026 — 11h55 (BRT)  
+> **⏱️ Última atualização:** 28/12/2026 — 13h15 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

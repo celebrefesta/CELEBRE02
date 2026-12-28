@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "br.com.celebre.app",
+        "sha256_cert_fingerprints": ["45:BC:7B:EF:C9:8E:8D:BB:AF:C2:F7:01:8F:50:99:5F:EF:D4:23:F9:D4:3D:5A:56:1A:C7:9F:7B:13:77:73:BD"]
+      }
+    }]
