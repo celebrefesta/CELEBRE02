@@ -3,7 +3,7 @@
 > **Plataforma SaaS Multi-Tenant Especializada em Gestão de Locação de Acervo, Decoração e Pegue & Monte**  
 > *Documento Executivo e Técnico Definitivo cobrindo Arquitetura, Módulos, Segurança, Workflows Operacionais, Blindagem de UI/UX e Histórico de Evolução.*  
 > **Tecnologias**: React 19 / 18 + Vite 7 · Firebase Firestore & Auth · Mercado Pago SDK · Vanilla CSS Luxury Design System (`#c5a059`, Glassmorphism, Dark/Light Mode)  
-> **Data de Referência**: 28 de Dezembro / 2026 (Blindagem de Segurança Lagune + Preparação Pós-Play Store)  
+> **Data de Referência**: 29 de Dezembro / 2026 (Blindagem Lagune + Patch Dependências + Validação Ao Vivo em Produção)  
 
 ---
 
@@ -869,7 +869,11 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 - ✅ **☁️ Secret Manager & Deploy Completo em Produção (21h56 BRT)**:
   - Segredos `RESEND_API_KEY` e `MERCADOPAGO_ACCESS_TOKEN` criados no Google Secret Manager e vinculados via `defineSecret` (`firebase-functions/params`) em todas as Cloud Functions Gen 2.
   - Deploy completo publicado com sucesso (`firebase deploy --only hosting,functions,firestore:rules,storage --force`): `storage.rules`, `firestore.rules`, 16 Cloud Functions (Node.js 22 2nd Gen), exclusão definitiva da função legada `consultarAssinaturaThiago` e `hosting` com cabeçalhos HTTP de segurança.
-  - **Placar Lagune:** **16 de 20** vulnerabilidades fechadas e arquivadas em `.lagune/memory/history.md` (restam apenas rotação de chaves nos painéis Resend/Mercado Pago, `MERCADOPAGO_WEBHOOK_SECRET` opcional e `npm audit`).
+  - **Placar Lagune:** **16 de 20** vulnerabilidades fechadas e arquivadas em `.lagune/memory/history.md`.
+- ✅ **📦 Patch de Dependências (`npm audit fix`) & Verificação Ao Vivo em Produção (29/12/2026 — 09h45 BRT)**:
+  - Aplicado `npm audit fix` seguro (sem `--force`) no frontend (60 pacotes atualizados, **0 vulnerabilidades críticas**) e nas Cloud Functions (19 pacotes atualizados, **0 críticas e 0 altas**), com `npm run build` aprovado (`0 erros`) e todas as 16 Cloud Functions validadas.
+  - Verificação ao vivo em `https://celebrefesta.com.br` 100% aprovada: `200 OK`, 5 cabeçalhos HTTP de segurança ativos, `/.well-known/assetlinks.json` com as 4 chaves SHA-256 de `br.com.celebre.app`, `consultarAssinaturaThiago` retornando `404` e funções protegidas bloqueando acessos sem token (`401`/`403`).
+  - Novo deploy de `hosting` e `functions` com os lockfiles corrigidos publicado em produção.
 
 ### 🗓️ Sessão: 11/08/2026 — 13h56 às 14h20 (BRT)
 - ✅ **📱 Refatoração Definitiva da Responsividade Mobile (`Locacoes.jsx` & `Locacoes.css`)**:
@@ -925,5 +929,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 28/12/2026 — 21h58 (BRT)  
+> **⏱️ Última atualização:** 29/12/2026 — 09h45 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

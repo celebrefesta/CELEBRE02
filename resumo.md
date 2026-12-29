@@ -20,9 +20,9 @@
 - Serviços de e-mail (`emailSegurancaService.js`, `emailInatividadeService.js`, `emailReativacaoService.js`, `emailTrialService.js`, `emailExclusaoService.js`, `planoComunicadoService.js`, `notificacoesDispatchService.js`)
 - Páginas blindadas (`ControleGeral.jsx`, `AbaAuditoriaAntiChurn.jsx`, `AbaFaturamentoAdmin.jsx`, `Moodboard.jsx`, `Checkout.jsx`, `Configuracoes.jsx`, `AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx`, `AbaBackup.jsx`, `AbaCatalogoEstoque.jsx`, `AbaMarketing.jsx`, `Clientes.jsx`, `Financeiro.jsx`, `NovoLancamento.jsx`, `Locacoes.jsx`, `NovaLocacao.jsx`, `Compras.jsx`, `Logistica.jsx`, `GestaoASO.jsx`)
 
-**Data de Conclusão:** 28/12/2026  
+**Data de Conclusão:** 29/12/2026  
 **Status dos Módulos:** 🔒 PUBLICADO & BLINDADO EM PRODUÇÃO (Compliance AGENTS.md — 0 arquivos CSS congelados alterados)  
-**Validação Técnica:** `node --check functions/index.js` ✅ · `npm run build` ✅ (0 erros) · **Deploy Completo (`storage`, `firestore:rules`, 16 `functions` Gen 2, `hosting`) concluído com sucesso em `https://celebrefesta.com.br`!**
+**Validação Técnica:** `node --check functions/index.js` ✅ (16 funções) · `npm run build` ✅ (0 erros) · `npm audit fix` (0 críticas frontend/backend, 0 altas backend) · **Verificação ao Vivo (`https://celebrefesta.com.br`) 100% Aprovada!**
 
 ---
 
@@ -64,14 +64,22 @@
 * Removidos o guia obsoleto `SUBIR_PLAYSTORE_AMANHA.md` e o pacote legado `public/celebre.apk` (substituído pelo novo app oficial `br.com.celebre.app` em revisão na Google Play Store).
 * Eliminadas todas as 14 regexes ReDoS; adicionado SRI SHA-512 ao Font Awesome em [index.html](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/index.html); atualizados `.gitignore` e índice Git (`git rm --cached`) para remover `.keystore`, `signing-key-info.txt` e `scratch/` sem apagar arquivos locais.
 
+### D. Auditoria & Patch de Dependências + Verificação ao Vivo em Produção (29/12/2026)
+* **`npm audit fix` Frontend (`package-lock.json`)**: 60 pacotes atualizados sem quebra de API (`--force` evitado para preservar `@imgly/background-removal`, `firebase` e `i18next`); **todas as 3 vulnerabilidades críticas eliminadas (0 críticas)**.
+* **`npm audit fix` Cloud Functions (`functions/package-lock.json`)**: 19 pacotes atualizados sem quebra de API (`--force` evitado para preservar `mercadopago`); **0 vulnerabilidades críticas e 0 altas** (de 19 para 12 moderadas transitivas).
+* **Auditoria de `postinstall` (`lagune dependency`)**: Os 5 pacotes com scripts de instalação (`@firebase/util`, `core-js`, `esbuild`, `fsevents`, `protobufjs`) foram revisados e confirmados como dependências oficiais do ecossistema Firebase/Vite.
+* **Verificação ao Vivo em Produção (`https://celebrefesta.com.br`)**:
+  - `200 OK` com todos os 5 cabeçalhos de segurança ativos (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`).
+  - `/.well-known/assetlinks.json` validado ao vivo com todas as 4 impressões digitais SHA-256 oficiais de `br.com.celebre.app`.
+  - Proteção das Cloud Functions testada ao vivo sem token: `consultarAssinaturaThiago` → **`404`** (removida), `excluirUsuarioAuth` → **`401`**, `processarPagamento` → **`401`**, `sincronizarContasAuth` → **`403`**, `enviarNotificacaoAutomatica` → **`401`**.
+
 ---
 
-## ⏳ 3. Checklist Final Restante (Rotação de Chaves & Console)
+## ⏳ 3. Checklist Final Restante (Ações Exclusivas nos Painéis Web Externos)
 
-Com toda a arquitetura e o deploy já ativos em produção, restam apenas **3 ações rápidas de console** quando desejar finalizar 100%:
-1. **Rotacionar (revogar e gerar novas)** as chaves no painel do **Resend** e do **Mercado Pago**, atualizando as versões no Secret Manager com `firebase functions:secrets:set RESEND_API_KEY` e `firebase functions:secrets:set MERCADOPAGO_ACCESS_TOKEN`.
-2. (Opcional recomendado) Cadastrar `MERCADOPAGO_WEBHOOK_SECRET` no Secret Manager com a assinatura secreta do webhook do Mercado Pago para ativar rejeição estrita HMAC-SHA256.
-3. Restringir a Web API Key pública (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`) no Google Cloud Console, ativar **Firebase App Check** e rodar `npm audit --omit=dev` com acesso à internet.
+Com todo o código, dependências, Storage, Secret Manager e deploy já blindados e testados ao vivo em produção, restam apenas **2 ações que exigem seu login nos painéis externos**:
+1. **Rotação de Chaves + Webhook Secret (Resend & Mercado Pago)**: Gerar nova chave no painel do **Resend** e novo token + copiar Assinatura Secreta do Webhook no **Mercado Pago** para atualizarmos no Firebase Secret Manager (`RESEND_API_KEY`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`) e ativarmos rejeição estrita HMAC-SHA256.
+2. **Restrição da Web API Key + App Check (Google Cloud & Firebase Console)**: Restringir a Web API Key pública (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`) no Google Cloud Console e ativar o **Firebase App Check** (reCAPTCHA v3 em modo monitoramento inicial).
 
 ---
 
