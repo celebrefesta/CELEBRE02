@@ -5,6 +5,7 @@ import { db } from '../../firebaseConfig';
 import { collection, getDocs, query, where, doc, getDoc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { getAuth, signOut } from 'firebase/auth'; 
 import AuditoriaEstoque from './AuditoriaEstoque';
+import CardOnboardingPassos from '../../components/CardOnboardingPassos/CardOnboardingPassos';
 import logoImage from '../../assets/LOGO_CELEBRE.png';
 import { calcularPeriodoTeste, verificarAssinaturaAtiva, parseDataGenerica, obterMelhorContaPorEmail } from '../../utils/periodoTesteUtils';
 import { verificarLembretesAgendadosHoje } from '../../utils/notificacoesDispatchService';
@@ -174,6 +175,7 @@ const Dashboard = () => {
 
   // 🚨 CONTROLE DE ESTOQUE & ALERTA DE CONFLITOS IMINENTES (PRÓXIMOS 5 DIAS)
   const [listaEstoque, setListaEstoque] = useState(cacheInicial?.listaEstoque || []);
+  const [totalClientesDash, setTotalClientesDash] = useState(cacheInicial?.totalClientesDash || 0);
   const [alertaConflitoExpandido, setAlertaConflitoExpandido] = useState(() => {
     try {
       const salvo = localStorage.getItem('celebre_dash_show_conflitos');
@@ -821,6 +823,7 @@ const Dashboard = () => {
           (snap.docs || []).forEach(d => mapClientesDash.set(d.id, { ...d.data(), id: d.id }));
         });
         const todosClientesDash = Array.from(mapClientesDash.values());
+        setTotalClientesDash(todosClientesDash.length);
 
         // Processa projetos do moodboard
         const moodList = (moodSnap?.docs || []).map(d => ({ id: d.id, ...d.data() }));
@@ -1655,6 +1658,16 @@ const Dashboard = () => {
           </div>
         </div>
       </header>
+
+      {/* 🎯 GUIA DE PRIMEIROS 5 PASSOS (APENAS PARA CONTAS NOVAS) */}
+      <CardOnboardingPassos
+        tenantId={tenantIdLocal}
+        loading={loading}
+        isSuperAdmin={isSuperAdmin}
+        totalEstoque={listaEstoque.length}
+        totalClientes={totalClientesDash}
+        totalLocacoes={todasLocacoes.length}
+      />
 
       {/* 📱 CONTROLE DE RECOLHER / EXPANDIR CARDS KPI */}
       <div className="kpi-dash-toggle-wrapper">

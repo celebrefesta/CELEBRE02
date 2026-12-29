@@ -948,5 +948,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
   - **Blindagem de Infraestrutura Google Cloud & CI 4/4 Verde (16h45 BRT):** GitHub Actions estabilizado (`firebase-tools@15` + Java 21 LTS + `demo-celebre-rules-test`) com **4/4 jobs 🟢**; Web API Key (`AIza...`) restrita a 6 HTTP Referrers oficiais + 26 APIs (incluindo `reCAPTCHA Enterprise API`); Contatos Essenciais configurados (`celebrefesta25@gmail.com`); **Alerta Mensal de Orçamento** criado (`R$ 100` — avisos em 50%/90%/100%); **Recuperação de Desastres do Firestore** ativada (**PITR 7 dias** + **Backup Automático Diário com retenção de 14 dias**).
 
-> **⏱️ Última atualização:** 29/12/2026 — 16h45 (BRT)  
+  - **Diferenciais Pré-Lançamento Web & App Android (16h52 BRT):** Criados **Banner Inteligente de Conexão (`BannerStatusConexao`)** para avisar quedas de internet/reconexão no galpão e app TWA Android + **Guia Interativo de Onboarding "Primeiros 5 Passos" (`CardOnboardingPassos`)** no Dashboard para acelerar ativação de novas contas no trial de 7 dias (zero consultas extras ao Firestore, CSS 100% escopado, zero arquivos CSS congelados alterados), validado com **44/44 testes automatizados** (`25` Vitest + `12` Firebase Rules + `7` Playwright E2E incluindo simulação real offline/online) e publicado em produção (`firebase deploy --only hosting`).
+
+> **⏱️ Última atualização:** 29/12/2026 — 16h52 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

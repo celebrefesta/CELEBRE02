@@ -13,6 +13,7 @@ import './styles/design-lock.css'; /* 🔒 DESIGN LOCK — importado por último
 import { aplicarCorDestaqueGlobal } from './utils/themeUtils';
 import { calcularPeriodoTeste, verificarAssinaturaAtiva, parseDataGenerica } from './utils/periodoTesteUtils';
 import BannerAvisoSistema from './components/BannerAvisoSistema';
+import BannerStatusConexao from './components/BannerStatusConexao/BannerStatusConexao';
 
 import RotaPrivada from './components/RotaPrivada'; 
 import RotaAdmin from './components/RotaAdmin'; 
@@ -686,6 +687,7 @@ const AppContent = () => {
 
   return (
     <div className={`App ${!showNavbar ? 'no-navbar' : ''}`}>
+      <BannerStatusConexao />
       {showNavbar && <Navbar />}
       
       <main className="main-content">

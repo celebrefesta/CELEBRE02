@@ -74,4 +74,14 @@ test.describe('🎭 Celebre — Smoke Tests E2E de Fluxos Críticos', () => {
     const assetJson = await assetlinks.json();
     expect(Array.isArray(assetJson)).toBe(true);
   });
+
+  test('Banner de conexão detecta queda de internet (offline) e reconexão (online)', async ({ page, context }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+    await context.setOffline(true);
+    await expect(page.getByText(/Sem conexão com a internet/i)).toBeVisible({ timeout: 10000 });
+
+    await context.setOffline(false);
+    await expect(page.getByText(/Conexão restabelecida/i)).toBeVisible({ timeout: 10000 });
+  });
 });
