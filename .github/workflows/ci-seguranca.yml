@@ -1,0 +1,146 @@
+name: 🛡️ Celebre CI — Integridade & Segurança
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Varredura automática semanal (toda segunda-feira às 09:00 BRT)
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-build-e-seguranca:
+    name: Frontend Build, Segredos & Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependências do Frontend
+        run: npm ci
+
+      - name: Build de Produção (Vite)
+        run: npm run build
+
+      - name: Verificar ausência de chaves/segredos hardcoded e arquivos sensíveis
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const execSync = require("child_process").execSync;
+
+            const tracked = execSync("git ls-files", { encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
+            const forbiddenFiles = tracked.filter((f) => /\.(env|keystore|jks|pem|p12|pfx|key)$|signing-key-info\.txt/i.test(f));
+            if (forbiddenFiles.length > 0) {
+              console.error("Arquivos sensíveis rastreados no Git:", forbiddenFiles);
+              process.exit(1);
+            }
+
+            const patterns = [
+              { name: "Resend API Key", regex: /\bre_[A-Za-z0-9]{20,}\b/ },
+              { name: "Mercado Pago Access Token", regex: /\bAPP_USR-\d{10,}-[A-Za-z0-9_-]{10,}\b/ },
+              { name: "Chave Privada PEM", regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
+              { name: "Stripe Secret Key", regex: /\bsk_(live|test)_[A-Za-z0-9]{16,}\b/ }
+            ];
+
+            const codeFiles = tracked.filter((f) => /^(src|functions|public)\//.test(f) && /\.(js|jsx|ts|tsx|json|html)$/.test(f));
+            const hits = [];
+            for (const file of codeFiles) {
+              const text = fs.readFileSync(file, "utf8");
+              for (const p of patterns) {
+                if (p.regex.test(text)) {
+                  hits.push(`${file} -> ${p.name}`);
+                }
+              }
+            }
+            if (hits.length > 0) {
+              console.error("Segredos hardcoded detectados:", hits);
+              process.exit(1);
+            }
+            console.log("✅ Zero arquivos sensíveis e zero segredos hardcoded detectados.");
+          '
+
+      - name: Auditoria de dependências de produção (Bloqueia Críticas)
+        run: npm audit --omit=dev --audit-level=critical
+
+  cloud-functions-e-regras:
+    name: Cloud Functions (Node 22) & Integridade Firebase
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Instalar dependências das Cloud Functions
+        run: npm --prefix functions ci
+
+      - name: Validar sintaxe e carregamento das Cloud Functions
+        run: |
+          node --check functions/index.js
+          node -e "const fn = require('./functions/index.js'); const total = Object.keys(fn).length; console.log('Cloud Functions carregadas:', total); if (total < 16) process.exit(1);"
+
+      - name: Auditoria de dependências das Cloud Functions (Bloqueia Altas e Críticas)
+        run: npm --prefix functions audit --omit=dev --audit-level=high
+
+      - name: Validar integridade de regras, cabeçalhos CSP/HSTS e manifestos públicos
+        run: |
+          node -e '
+            const fs = require("fs");
+            const required = [
+              "firestore.rules",
+              "storage.rules",
+              "firebase.json",
+              "public/robots.txt",
+              "public/sitemap.xml",
+              "public/llms.txt",
+              "public/.well-known/ard.json",
+              "public/.well-known/assetlinks.json"
+            ];
+            for (const f of required) {
+              if (!fs.existsSync(f) || fs.statSync(f).size === 0) {
+                console.error("Arquivo obrigatório ausente ou vazio:", f);
+                process.exit(1);
+              }
+            }
+
+            const fb = JSON.parse(fs.readFileSync("firebase.json", "utf8"));
+            const globalHeaders = (fb.hosting?.headers?.find((h) => h.source === "**")?.headers || []);
+            const keys = new Set(globalHeaders.map((h) => h.key));
+            for (const k of ["Content-Security-Policy", "Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Cross-Origin-Opener-Policy"]) {
+              if (!keys.has(k)) {
+                console.error("Cabeçalho HTTP de segurança ausente no firebase.json:", k);
+                process.exit(1);
+              }
+            }
+
+            JSON.parse(fs.readFileSync("public/.well-known/assetlinks.json", "utf8"));
+            const ard = JSON.parse(fs.readFileSync("public/.well-known/ard.json", "utf8"));
+            if (!Array.isArray(ard.entries)) {
+              console.error("public/.well-known/ard.json sem array entries.");
+              process.exit(1);
+            }
+
+            const rules = fs.readFileSync("firestore.rules", "utf8");
+            if (!rules.includes("allow read, write: if false;")) {
+              console.error("Bloqueio padrão (deny-by-default) ausente em firestore.rules!");
+              process.exit(1);
+            }
+            console.log("✅ Regras Firebase, 7 cabeçalhos HTTP de segurança e manifestos públicos 100% íntegros.");
+          '
