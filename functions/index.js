@@ -1975,12 +1975,20 @@ exports.enviarEmailTrial = functions.https.onRequest({ secrets: [RESEND_API_KEY_
         return res.status(403).send({ error: "Sem permissão para enviar para outro e-mail." });
       }
 
-      const tiposValidos = ['boas_vindas', 'aviso_3_dias', 'aviso_1_dia_cupom'];
-      if (!tiposValidos.includes(tipo)) {
-        return res.status(400).send({ error: `Tipo inválido. Deve ser um de: ${tiposValidos.join(', ')}` });
+      const mapaTiposTrial = {
+        boas_vindas: 'boas_vindas',
+        boas_vindas_7_dias: 'boas_vindas',
+        aviso_3_dias: 'aviso_3_dias',
+        aviso_teste_3_dias: 'aviso_3_dias',
+        aviso_1_dia_cupom: 'aviso_1_dia_cupom',
+        aviso_teste_1_dia_cupom: 'aviso_1_dia_cupom'
+      };
+      const tipoNormalizado = mapaTiposTrial[String(tipo || '').trim()];
+      if (!tipoNormalizado) {
+        return res.status(400).send({ error: "Tipo inválido. Deve ser: boas_vindas, aviso_3_dias ou aviso_1_dia_cupom" });
       }
 
-      const resultado = await dispararEmailTrialInterno(tipo, email, nome, cupom || 'PRIMEIROACESSO');
+      const resultado = await dispararEmailTrialInterno(tipoNormalizado, email, nome, cupom || 'PRIMEIROACESSO');
       if (!resultado) {
         return res.status(500).send({ error: "Falha ao enviar e-mail via Resend" });
       }

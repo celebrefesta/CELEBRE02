@@ -954,5 +954,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
   - **Auditoria & Correção Pré-Teste de Pagamentos (`functions/index.js` — 17h12 BRT):** Encontrados e corrigidos 3 bugs reais antes do teste de produção: removido nome hardcoded em PIX/Boleto (agora envia nome real do pagador), substituído `preapproval_plan_id` fixo por `auto_recurring` dinâmico com o `valorOficial` exato do plano escolhido (mensal/anual) no Cartão de Crédito e adicionado `assinaturaAtiva: true` explícito no `webhookMercadoPago`, com redeploy imediato de `processarPagamento` e `webhookMercadoPago`.
 
-> **⏱️ Última atualização:** 29/12/2026 — 17h12 (BRT)  
+  - **Teste Real Ponta a Ponta & Correção de E-mail de Boas-Vindas + Topbar (17h25 BRT):** Durante o teste real de cadastro em produção, identificado e corrigido mismatch de `tipo` entre `emailTrialService.js` (`boas_vindas_7_dias`) e `enviarEmailTrial` (`boas_vindas`) que retornava `400` e impedia a entrega via Resend (normalização aplicada no backend + nomes canônicos no frontend), além de corrigir `Topbar.jsx` para exibir o nome real do usuário (`nomeExibicao`/`nomeCompleto`) em vez de `"Admin Celebre"`, com deploy imediato (`hosting` + `functions:enviarEmailTrial`).
+
+> **⏱️ Última atualização:** 29/12/2026 — 17h25 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

@@ -110,9 +110,11 @@ const Topbar = () => {
             const emailAdmin = "celebrefesta25@gmail.com";
             if (user.email !== emailAdmin || isImp) {
               const uData = userSnap.data();
-              if (!isImp && (uData.fotoUrl || uData.photoURL)) {
+              if (!isImp) {
+                const nomeReal = uData.nomeExibicao || uData.nomeCompleto;
                 setUsuario(prev => ({
                   ...prev,
+                  nome: nomeReal || prev?.nome,
                   foto: uData.fotoUrl || uData.photoURL || prev?.foto
                 }));
               }

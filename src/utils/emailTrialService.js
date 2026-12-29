@@ -392,7 +392,7 @@ export const enviarEmailBoasVindasTeste = async ({ email, nome }) => {
     to: email,
     subject: '🎉 Bem-vindo(a) ao Celebre! Seus 7 dias gratuitos de acesso VIP começaram',
     html,
-    tipo: 'boas_vindas_7_dias',
+    tipo: 'boas_vindas',
     dadosExtras: { nome }
   });
 };
@@ -407,7 +407,7 @@ export const enviarEmailAvisoTeste3Dias = async ({ email, nome }) => {
     to: email,
     subject: '⏳ Faltam apenas 3 dias do seu período de teste no Celebre',
     html,
-    tipo: 'aviso_teste_3_dias',
+    tipo: 'aviso_3_dias',
     dadosExtras: { nome }
   });
 };
@@ -422,7 +422,7 @@ export const enviarEmailAvisoTeste1Dia = async ({ email, nome }) => {
     to: email,
     subject: '🚨 Último dia de teste! Presente VIP: Cupom exclusivo para você continuar no Celebre',
     html,
-    tipo: 'aviso_teste_1_dia_cupom',
+    tipo: 'aviso_1_dia_cupom',
     dadosExtras: { nome, cupom: CUPOM_OFICIAL_PRIMEIRO_ACESSO }
   });
 };
