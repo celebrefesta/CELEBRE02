@@ -11,7 +11,7 @@
 - ⚡ **Autenticação, Preço no Servidor, Idempotência de Webhook, CORS e Remoção de Segredos em Cloud Functions (`functions/index.js`)**
 - 🛡️ **Utilitário Central de Segurança (`src/utils/securityUtils.js`), Eliminação de 14 ReDoS, CSV Injection, XSS (SVG/`document.write`) e SRI**
 - 🔑 **Higiene do Repositório Git (`.gitignore` + Remoção de `.keystore`, `signing-key-info.txt` e `scratch/` do índice Git)**
-- 🔒 **19 de 20 Vulnerabilidades Fechadas no Lagune (Chaves Rotacionadas + HMAC-SHA256 Estrito Ativo em Produção!)**
+- 🔒 **20 de 20 Vulnerabilidades Fechadas no Lagune (100% Zerado — Ciclo em Repouso! Chaves Rotacionadas + HMAC-SHA256 Estrito + `.npmrc` `ignore-scripts=true`!)**
 - ☁️ **Firebase Secret Manager Rotacionado (`RESEND_API_KEY` v2 + `MERCADOPAGO_ACCESS_TOKEN` v2 + `MERCADOPAGO_WEBHOOK_SECRET` v1 via `defineSecret` Gen 2)**
 - 🚀 **Deploy Completo Publicado em Produção (`hosting`, 16 `functions` Node 22 Gen 2, `firestore.rules`, `storage.rules` + exclusão definitiva de `consultarAssinaturaThiago`)**
 - 📱 **WhatsApp/SMS (Twilio, Z-API, Evolution) 100% Migrados para Cloud Function Autenticada com Proteção Anti-SSRF**
@@ -25,9 +25,9 @@
 - Serviços de e-mail (`emailSegurancaService.js`, `emailInatividadeService.js`, `emailReativacaoService.js`, `emailTrialService.js`, `emailExclusaoService.js`, `planoComunicadoService.js`, `notificacoesDispatchService.js`)
 - Páginas blindadas (`ControleGeral.jsx`, `AbaAuditoriaAntiChurn.jsx`, `AbaFaturamentoAdmin.jsx`, `Moodboard.jsx`, `Checkout.jsx`, `Configuracoes.jsx`, `AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx`, `AbaBackup.jsx`, `AbaCatalogoEstoque.jsx`, `AbaMarketing.jsx`, `Clientes.jsx`, `Financeiro.jsx`, `NovoLancamento.jsx`, `Locacoes.jsx`, `NovaLocacao.jsx`, `Compras.jsx`, `Logistica.jsx`, `GestaoASO.jsx`)
 
-**Data de Conclusão:** 29/12/2026 — 14h32 (BRT)  
+**Data de Conclusão:** 29/12/2026 — 14h38 (BRT)  
 **Status dos Módulos:** 🔒 PUBLICADO, AUDITADO & BLINDADO EM PRODUÇÃO (Compliance AGENTS.md — 0 arquivos CSS congelados alterados)  
-**Validação Técnica Final:** `Lagune (12/12 + network: safe + no template drift)` ✅ · `Vitest (25/25)` ✅ · `Firebase Rules Emulator (12/12)` ✅ · `Playwright E2E (6/6)` ✅ · `Vite Build (0 erros)` ✅ · `Cloud Functions (17/17)` ✅ · `npm audit` (0 críticas frontend, 0 críticas/altas backend) ✅
+**Validação Técnica Final:** `Lagune (20/20 fechados · 0 achados abertos · dependency: no risks · network: safe · no template drift)` ✅ · `Vitest (25/25)` ✅ · `Firebase Rules Emulator (12/12)` ✅ · `Playwright E2E (6/6)` ✅ · `Vite Build (0 erros)` ✅ · `Cloud Functions (17/17)` ✅ · `npm audit` (0 críticas frontend, 0 críticas/altas backend) ✅
 
 ---
 
@@ -97,7 +97,7 @@
   - Gerada nova chave de produção no **Resend** (`RESEND_API_KEY` v2 no Firebase Secret Manager).
   - Renovadas credenciais de produção no **Mercado Pago** (`MERCADOPAGO_ACCESS_TOKEN` v2 no Secret Manager + nova `Public Key` `APP_USR-ba2463ce-...` atualizada em `Checkout.jsx`, `AbaAssinaturaUso.jsx` e `GerenciarPagamento.jsx`).
   - Cadastrado `MERCADOPAGO_WEBHOOK_SECRET` v1 no Secret Manager e vinculado via `defineSecret` em `webhookMercadoPago` ([functions/index.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/functions/index.js)) em modo **fail-closed** (`crypto.timingSafeEqual`).
-  - **Placar Lagune:** **19 de 20** achados oficialmente encerrados e arquivados em [.lagune/memory/history.md](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.lagune/memory/history.md) (restando apenas o aviso informativo de `postinstall` dos 5 pacotes oficiais Firebase/Vite).
+  - **Placar Lagune — 20 de 20 (100% ZERADO!):** Criados [.npmrc](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.npmrc) e [functions/.npmrc](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/functions/.npmrc) com `ignore-scripts=true` (proteção supply-chain CWE-829 bloqueando scripts `preinstall`/`postinstall` de terceiros no local e no CI), zerando o verificador `lagune dependency` (`no dependency risks found`) e encerrando oficialmente o **20º e último achado** em [.lagune/memory/history.md](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.lagune/memory/history.md) (`No findings tracked yet.`).
 * **Extensões de Qualidade & Segurança no Editor (29/12/2026)**:
   - Instaladas no **Antigravity** e **VS Code** e registradas em [.vscode/extensions.json](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.vscode/extensions.json): **SonarQube for IDE** (`sonarsource.sonarlint-vscode` — análise local sem limite de linhas) e **Snyk Security** (`snyk-security.snyk-vulnerability-scanner`).
 * **Monitoramento 24h & Proteção Anti-Bot — UptimeRobot + Firebase App Check (29/12/2026)**:

@@ -134,3 +134,10 @@
 - **Category:** Insufficient Verification of Data Authenticity and Replay Abuse (CWE-345)
 - **What it is:** O endpoint de webhook do Mercado Pago não verifica a assinatura criptográfica `x-signature`, aceita a ação pública `sincronizar_manual` sem autenticação e não registra quais IDs de pagamento já foram processados; ao receber novamente um pagamento já aprovado cuja data de vencimento atual já esteja no futuro, o cálculo soma mais um mês ou ano sobre o vencimento existente.
 - **Closed:** 2026-12-29
+
+### Dependency lockfiles executing package install scripts
+
+- **Classification:** Low
+- **Category:** Supply Chain Hardening Advisory (CWE-829)
+- **What it is:** Os arquivos de lock de dependências do frontend e das Cloud Functions incluem pacotes que executam scripts automáticos durante a instalação (`@firebase/util`, `core-js`, `esbuild`, `fsevents` e `protobufjs`).
+- **Closed:** 2026-12-29

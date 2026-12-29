@@ -944,5 +944,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
   - **Varredura Final Completa & Fechamento do Dia (14h32 BRT):** Executada auditoria completa simultânea com todas as ferramentas: **Lagune** (10/10 verificadores + `validate: no template drift` + `network https://celebrefesta.com.br: safe` + `19/20` encerrados), **Vitest (`25/25`)**, **Firebase Emulator Suite (`12/12` ataques multi-tenant bloqueados)**, **Playwright E2E (`6/6`)**, **Vite Build (`0 erros`)**, **Cloud Functions (`17/17`)** e **`npm audit`** (`0 críticas` frontend / `0 críticas e 0 altas` backend). Lembrete de 48h para ativação do **App Check Enforce** registrado em `resumo.md` e em automação agendada (`Lembrete App Check Enforce (48h)`).
 
-> **⏱️ Última atualização:** 29/12/2026 — 14h32 (BRT)  
+  - **Fechamento 20/20 no Lagune & Supply-Chain Hardening (14h38 BRT):** Criados `.npmrc` na raiz e `functions/.npmrc` com `ignore-scripts=true` (CWE-829 / OWASP A06), zerando o verificador determinístico `lagune dependency` (`no dependency risks found`) com `npm test` (`25/25`), `npm run build` (`0 erros`) e `17` Cloud Functions 100% verdes. Encerrado oficialmente o 20º e último achado no Lagune (**20/20 fechados**, ciclo em repouso, `no template drift found`).
+
+> **⏱️ Última atualização:** 29/12/2026 — 14h38 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
