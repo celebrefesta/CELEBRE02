@@ -429,9 +429,9 @@ const AbaAssinaturaUso = ({
             const qUsersEmail = query(collection(db, "usuarios"), where("email", "==", uEmailLower));
             const snapUsersEmail = await getDocs(qUsersEmail);
             if (snapUsersEmail.docs.length > 0) {
-              const melhorDoc = obterMelhorContaPorEmail(snapUsersEmail.docs);
+              const { melhorDoc, melhorId } = obterMelhorContaPorEmail(snapUsersEmail.docs);
               if (melhorDoc) {
-                uData = { ...melhorDoc, id: melhorDoc.uid || tenantId };
+                uData = { ...melhorDoc, id: melhorId || melhorDoc.uid || tenantId };
               }
               snapUsersEmail.docs.forEach(uDoc => {
                 const docId = uDoc.id;
@@ -745,10 +745,25 @@ const AbaAssinaturaUso = ({
   };
 
   const infoPlanoAtual = resolverPlanoInfo(dadosUsuario, assinatura);
-  const planoNomeAtual = infoPlanoAtual.nome;
-  const precoMensalAtual = infoPlanoAtual.preco;
+  const infoAssinaturaReal = verificarAssinaturaAtiva(dadosUsuario || assinatura);
+  const temAssinaturaPagaAtiva = isSuperAdmin || infoAssinaturaReal.ativa;
+  const infoTesteAtual = dadosUsuario ? calcularPeriodoTeste(dadosUsuario) : null;
+  const emPeriodoTeste = !isSuperAdmin && !temAssinaturaPagaAtiva && Boolean(infoTesteAtual?.emTeste);
+
+  const planoNomeAtual = emPeriodoTeste
+    ? 'Degustação Gratuita VIP (7 dias)'
+    : infoPlanoAtual.nome;
+  const precoMensalAtual = emPeriodoTeste ? '0,00' : infoPlanoAtual.preco;
   const planoAtualKey = infoPlanoAtual.key;
-  const isUsuarioAnualAtual = infoPlanoAtual.isAnual;
+  const isUsuarioAnualAtual = !emPeriodoTeste && infoPlanoAtual.isAnual;
+  const emailFaturaExibicao = (novoEmail && novoEmail !== '-' ? novoEmail : '')
+    || dadosUsuario?.emailCobranca
+    || dadosUsuario?.email
+    || usuarioLogado?.email
+    || '—';
+  const metodoPagamentoExibicao = emPeriodoTeste
+    ? 'Nenhum método cadastrado'
+    : (dadosUsuario?.metodoPagamento || assinatura?.metodoPagamento || 'Mercado Pago (Cartão / PIX)');
 
   // 📅 Cálculo dinâmico das datas do recibo de pagamento e histórico
   const obterDatasRecibo = (faturaCustom = {}) => {
@@ -1265,12 +1280,24 @@ const AbaAssinaturaUso = ({
             
             <div className="assinatura-topo-info">
               <div className="plano-top-badges">
-                <span className={`plano-status-badge ${assinatura?.isActive || isSuperAdmin ? 'ativo' : 'alerta'}`}>
+                <span className={`plano-status-badge ${temAssinaturaPagaAtiva || emPeriodoTeste ? 'ativo' : 'alerta'}`}>
                   <span className="status-dot"></span>
-                  {assinatura?.status || 'Plano Ativo'}
+                  {isSuperAdmin
+                    ? 'Plano Master Ativo'
+                    : emPeriodoTeste
+                      ? 'Período de Teste Ativo'
+                      : temAssinaturaPagaAtiva
+                        ? 'Assinatura Ativa'
+                        : (assinatura?.status && assinatura.status !== 'Carregando...' ? assinatura.status : 'Assinatura Pendente')}
                 </span>
                 <span className="plano-tipo-badge">
-                  {isSuperAdmin ? 'PAINEL MASTER VITALÍCIO' : 'ASSINATURA MENSAL'}
+                  {isSuperAdmin
+                    ? 'PAINEL MASTER VITALÍCIO'
+                    : emPeriodoTeste
+                      ? 'TESTE GRATUITO · 7 DIAS'
+                      : isUsuarioAnualAtual
+                        ? 'LICENÇA ANUAL'
+                        : 'ASSINATURA MENSAL'}
                 </span>
                 {dataCriacaoConta && (
                   <span className="plano-criacao-tag">
@@ -1283,9 +1310,13 @@ const AbaAssinaturaUso = ({
                 <h3 className="plano-hero-nome">{planoNomeAtual}</h3>
                 {!isSuperAdmin ? (
                   <div className="plano-hero-preco">
-                    <span className="preco-rotulo">Valor da assinatura:</span>
+                    <span className="preco-rotulo">
+                      {emPeriodoTeste ? 'Valor no teste:' : 'Valor da assinatura:'}
+                    </span>
                     <strong className="preco-valor">R$ {precoMensalAtual}</strong>
-                    <span className="preco-ciclo">/mês</span>
+                    <span className="preco-ciclo">
+                      {emPeriodoTeste ? '(sem cobrança)' : (isUsuarioAnualAtual ? '/ano' : '/mês')}
+                    </span>
                   </div>
                 ) : (
                   <span className="plano-master-pill">Acesso Total Vitalício</span>
@@ -1323,7 +1354,11 @@ const AbaAssinaturaUso = ({
           <div className="vencimento-banner-info">
             <div className="vencimento-header-row">
               <span className="vencimento-label">
-                {isSuperAdmin ? 'Licença Celebre:' : 'Data de Renovação / Vencimento:'}
+                {isSuperAdmin
+                  ? 'Licença Celebre:'
+                  : emPeriodoTeste
+                    ? 'Término do Teste Gratuito:'
+                    : 'Data de Renovação / Vencimento:'}
               </span>
               <span className="vencimento-data-destaque">
                 {estatisticasReais.dataRenovacao || '—'}
@@ -1341,15 +1376,20 @@ const AbaAssinaturaUso = ({
                   fontSize: '11.5px',
                   fontWeight: '600'
                 }}>
-                  <i className="fas fa-clock"></i> Ciclo de 30 dias ativo
+                  <i className="fas fa-clock"></i>{' '}
+                  {emPeriodoTeste
+                    ? `${infoTesteAtual.diasRestantes} ${infoTesteAtual.diasRestantes === 1 ? 'dia restante grátis' : 'dias restantes grátis'}`
+                    : (isUsuarioAnualAtual ? 'Ciclo anual ativo' : 'Ciclo de 30 dias ativo')}
                 </span>
               )}
             </div>
             <p className="vencimento-subtexto">
-              {!isSuperAdmin ? (
-                <>Cobrança automática no cartão cadastrado em <strong>{estatisticasReais.dataRenovacao || '—'}</strong> · Acesso aos recursos premium ativo e sem interrupções.</>
-              ) : (
+              {isSuperAdmin ? (
                 'Sua conta é Master Vitalícia e não possui cobranças ou renovações recorrentes.'
+              ) : emPeriodoTeste ? (
+                <>Sem cartão cadastrado e <strong>nenhuma cobrança automática</strong> · Aproveite todos os recursos gratuitamente até <strong>{estatisticasReais.dataRenovacao || '—'}</strong> e assine um plano apenas se decidir continuar.</>
+              ) : (
+                <>Próxima renovação prevista em <strong>{estatisticasReais.dataRenovacao || '—'}</strong> ({metodoPagamentoExibicao}) · Acesso aos recursos do plano ativo e sem interrupções.</>
               )}
             </p>
           </div>
@@ -1371,12 +1411,18 @@ const AbaAssinaturaUso = ({
         <div className="assinatura-billing-grid">
           <div className="billing-info-box destaque-vencimento">
             <div>
-              <span className="billing-box-label">{isSuperAdmin ? 'Status da Licença' : 'Próxima Cobrança / Vencimento'}</span>
+              <span className="billing-box-label">
+                {isSuperAdmin ? 'Status da Licença' : emPeriodoTeste ? 'Fim do Teste Gratuito' : 'Próxima Cobrança / Vencimento'}
+              </span>
               <strong className="billing-box-val data-destaque">
                 {estatisticasReais.dataRenovacao || '—'}
               </strong>
               <small className="billing-box-sub">
-                {isSuperAdmin ? '✓ Acesso Master permanente' : '✓ Cobrança automática no cartão'}
+                {isSuperAdmin
+                  ? '✓ Acesso Master permanente'
+                  : emPeriodoTeste
+                    ? '✓ Nenhuma cobrança automática'
+                    : (metodoPagamentoExibicao.toLowerCase().includes('cart') ? '✓ Cobrança automática no cartão' : '✓ Renovação avulsa via PIX/Boleto')}
               </small>
             </div>
             <i className={`fas ${isSuperAdmin ? 'fa-award' : 'fa-calendar-check'} billing-box-icon`} style={{ color: 'var(--dourado)' }}></i>
@@ -1385,9 +1431,11 @@ const AbaAssinaturaUso = ({
           <div className="billing-info-box">
             <div>
               <span className="billing-box-label">Forma de Pagamento</span>
-              <strong className="billing-box-val">{assinatura?.metodoPagamento || 'Mercado Pago (Cartão / PIX)'}</strong>
+              <strong className="billing-box-val">{metodoPagamentoExibicao}</strong>
               <small className="billing-box-sub">
-                ✓ Cobrança Automática no Cartão
+                {emPeriodoTeste
+                  ? '✓ Nenhum cartão cadastrado no teste'
+                  : (metodoPagamentoExibicao.toLowerCase().includes('cart') ? '✓ Cobrança Automática no Cartão' : '✓ Pagamento via Mercado Pago')}
               </small>
             </div>
             <i className="fas fa-credit-card billing-box-icon"></i>
@@ -1396,7 +1444,7 @@ const AbaAssinaturaUso = ({
           <div className="billing-info-box">
             <div>
               <span className="billing-box-label">E-mail para Faturas</span>
-              <strong className="billing-box-val">{novoEmail || usuarioLogado?.email}</strong>
+              <strong className="billing-box-val">{emailFaturaExibicao}</strong>
             </div>
             <button 
               type="button" 
@@ -1412,7 +1460,9 @@ const AbaAssinaturaUso = ({
             <div>
               <span className="billing-box-label">ID da Assinatura</span>
               <strong className="billing-box-val mono">
-                {assinatura?.subscriptionId || 'SUB-' + (usuarioLogado?.uid?.substring(0, 10) || 'CELEBRE').toUpperCase()}
+                {emPeriodoTeste
+                  ? 'TESTE-7DIAS'
+                  : (dadosUsuario?.subscriptionId || assinatura?.subscriptionId || 'SUB-' + (usuarioLogado?.uid?.substring(0, 10) || 'CELEBRE').toUpperCase())}
               </strong>
             </div>
             <i className="fas fa-fingerprint billing-box-icon"></i>

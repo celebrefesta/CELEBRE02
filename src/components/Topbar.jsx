@@ -111,7 +111,11 @@ const Topbar = () => {
             if (user.email !== emailAdmin || isImp) {
               const uData = userSnap.data();
               if (!isImp) {
-                const nomeReal = uData.nomeExibicao || uData.nomeCompleto;
+                const exib = String(uData.nomeExibicao || '').trim();
+                const comp = String(uData.nomeCompleto || '').trim();
+                const nomeReal = (exib && !exib.includes('@'))
+                  ? exib
+                  : (comp && !comp.includes('@') ? comp : (exib || comp));
                 setUsuario(prev => ({
                   ...prev,
                   nome: nomeReal || prev?.nome,

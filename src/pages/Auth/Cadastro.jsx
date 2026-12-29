@@ -216,10 +216,15 @@ const Cadastro = () => {
       const userCredential = await createUserWithEmailAndPassword(auth, emailLimpo, senha);
       const user = userCredential.user;
 
-      await updateProfile(user, { displayName: nomeExibicao || nome });
+      const nomeLimpo = String(nome || '').trim();
+      const nomeExibicaoLimpo = (nomeExibicao && !String(nomeExibicao).includes('@'))
+        ? String(nomeExibicao).trim()
+        : nomeLimpo;
+
+      await updateProfile(user, { displayName: nomeExibicaoLimpo || nomeLimpo });
 
       localStorage.setItem('tenantId', user.uid);
-      localStorage.setItem('funcName', nomeExibicao || nome);
+      localStorage.setItem('funcName', nomeExibicaoLimpo || nomeLimpo);
 
       const dataAtual = new Date();
       const dataFimTeste = new Date(dataAtual);
@@ -228,8 +233,8 @@ const Cadastro = () => {
       await setDoc(doc(db, 'usuarios', user.uid), {
         uid: user.uid,
         tenantId: user.uid,
-        nomeCompleto: nome,
-        nomeExibicao: nomeExibicao,
+        nomeCompleto: nomeLimpo,
+        nomeExibicao: nomeExibicaoLimpo,
         tipoPessoa: tipoPessoa,
         documento: documento,
         email: emailLimpo,
@@ -325,14 +330,14 @@ const Cadastro = () => {
 
             <div className="input-group">
               <label>NOME COMPLETO</label>
-              <input type="text" value={nome} onChange={handleNomeChange} required />
+              <input type="text" name="nomeCompleto" autoComplete="name" value={nome} onChange={handleNomeChange} required />
             </div>
 
             <div className="input-group">
               <label>
                 COMO GOSTARIA DE SER CHAMADO? <span className="label-sub">(NOME DA EMPRESA OU APELIDO)</span>
               </label>
-              <input type="text" value={nomeExibicao} onChange={(e) => setNomeExibicao(e.target.value)} required />
+              <input type="text" name="apelidoEmpresa" autoComplete="organization" value={nomeExibicao} onChange={(e) => setNomeExibicao(e.target.value)} required />
             </div>
 
             <div className="input-group">
