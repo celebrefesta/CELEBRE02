@@ -874,7 +874,11 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
   - Aplicado `npm audit fix` seguro (sem `--force`) no frontend (60 pacotes atualizados, **0 vulnerabilidades críticas**) e nas Cloud Functions (19 pacotes atualizados, **0 críticas e 0 altas**), com `npm run build` aprovado (`0 erros`) e todas as 16 Cloud Functions validadas.
   - Verificação ao vivo em `https://celebrefesta.com.br` 100% aprovada: `200 OK`, 5 cabeçalhos HTTP de segurança ativos, `/.well-known/assetlinks.json` com as 4 chaves SHA-256 de `br.com.celebre.app`, `consultarAssinaturaThiago` retornando `404` e funções protegidas bloqueando acessos sem token (`401`/`403`).
   - Removido completamente o banner flutuante `<InstallAppPrompt />` (`Instale o App Celebre` / `Baixar APK`) de `App.jsx` e `InstallAppPrompt.jsx`, mantendo a interface limpa para o lançamento do aplicativo oficial `br.com.celebre.app` na Google Play Store.
-  - Novo deploy de `hosting` e `functions` com os lockfiles corrigidos publicado em produção.
+- ✅ **🛡️ Dupla Auditoria de Segurança (Lagune + Antigravity) & Blindagem da Vitrine/Contratos Públicos (29/12/2026 — 10h08 BRT)**:
+  - **Assinatura Digital & Auto-Cadastro (`firestore.rules`)**: Corrigidos os campos reais de assinatura (`assinaturaCliente`, `assinaturaAgape`), imutabilidade para `'Assinado'`/`'assinado'`, origem `'Auto-Cadastro (Link Público)'` com `statusAprovacao == 'pendente'` e trava `status == 'orcamento'` em orçamentos públicos de `locacoes`.
+  - **Vitrine Pública Zero-Vazamento (`obterVitrinePublica` / `/api/vitrine-publica`)**: Nova Cloud Function somente-leitura com rate limiting que alimenta `Catalago.jsx`, `AutoCadastro.jsx` e `AssinaturaContrato.jsx` para visitantes sem login retornando apenas dados públicos e bloqueios anonimizados de datas (sem jamais expor tokens de `configuracoes_empresa` nem PII de `locacoes`).
+  - **Storage, CSP & Git**: Fechada escrita anônima em `/assinaturas/` no `storage.rules`; adicionado `Content-Security-Policy` em `firebase.json`; adicionado `noopener,noreferrer` nas aberturas externas e removidos 8 binários `.apk`/`.aab` legados do índice Git (`git rm --cached`, arquivos locais preservados).
+  - Novo deploy completo (`firestore:rules`, `storage`, 17 `functions` Gen 2, `hosting`) publicado em produção.
 
 ### 🗓️ Sessão: 11/08/2026 — 13h56 às 14h20 (BRT)
 - ✅ **📱 Refatoração Definitiva da Responsividade Mobile (`Locacoes.jsx` & `Locacoes.css`)**:
@@ -930,5 +934,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 29/12/2026 — 09h57 (BRT)  
+> **⏱️ Última atualização:** 29/12/2026 — 10h08 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

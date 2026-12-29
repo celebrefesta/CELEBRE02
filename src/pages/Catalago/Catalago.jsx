@@ -153,8 +153,43 @@ const Catalogo = () => {
       }
 
       try {
+        // 🔒 Se o visitante NÃO estiver autenticado (cliente público acessando a vitrine),
+        // busca via Cloud Function segura (sem expor tokens de configuracoes_empresa nem dados de outros clientes)
+        const carregarViaEndpointPublico = async () => {
+          const qs = `tenantId=${encodeURIComponent(tenantId)}&modo=completo`;
+          let resp = await fetch(`/api/vitrine-publica?${qs}`).catch(() => null);
+          if (!resp || !resp.ok) {
+            resp = await fetch(`https://us-central1-celebre-9f5c9.cloudfunctions.net/obterVitrinePublica?${qs}`).catch(() => null);
+          }
+          if (!resp || !resp.ok) return false;
+          const payload = await resp.json();
+          if (payload?.empresa) {
+            setEmpresa(prev => ({ ...prev, ...payload.empresa }));
+            if (payload.empresa.corMarca) {
+              localStorage.setItem('corMarcaCatalogo', payload.empresa.corMarca);
+            }
+          }
+          if (Array.isArray(payload?.estoque)) setEstoque(payload.estoque);
+          if (Array.isArray(payload?.locacoes)) setLocacoes(payload.locacoes);
+          return true;
+        };
+
+        if (!usuarioLogado) {
+          const okPublico = await carregarViaEndpointPublico();
+          if (!okPublico) setLojaInvalida(true);
+          return;
+        }
+
         const docRef = doc(db, "configuracoes_empresa", tenantId);
-        const docSnap = await getDoc(docRef);
+        let docSnap = null;
+        try {
+          docSnap = await getDoc(docRef);
+        } catch (_) {
+          // Usuário logado de outro tenant visitando a vitrine de outra loja -> usa endpoint público seguro
+          const okPublico = await carregarViaEndpointPublico();
+          if (!okPublico) setLojaInvalida(true);
+          return;
+        }
         
         if (docSnap.exists()) {
           const d = docSnap.data();
@@ -242,7 +277,10 @@ const Catalogo = () => {
     };
     inicializar();
 
-    // 📡 ESCUTADOR EM TEMPO REAL DAS CONFIGURAÇÕES DA VITRINE (COR DA MARCA, STATUS, LOGO, PREÇOS, REGRAS)
+    // 📡 ESCUTADOR EM TEMPO REAL DAS CONFIGURAÇÕES DA VITRINE (Apenas para gestor autenticado da loja)
+    if (!usuarioLogado) {
+      return undefined;
+    }
     const unsubDoc = onSnapshot(doc(db, "configuracoes_empresa", tenantId), (docSnap) => {
       if (docSnap.exists()) {
         const d = docSnap.data();
@@ -601,7 +639,7 @@ const Catalogo = () => {
 
         const whatsDestino = empresa.whats ? empresa.whats.replace(/\D/g, '') : '';
         const msg = `Olá! Montei um painel de harmonia com essas peças no catálogo online e gostaria de verificar o orçamento! ✨`;
-        window.open(`https://wa.me/${whatsDestino}?text=${encodeURIComponent(msg)}`, '_blank');
+        window.open(`https://wa.me/${whatsDestino}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
       } else {
         const link = document.createElement('a');
         link.download = `painel-decoracao-${empresa.nome.toLowerCase().replace(/\s+/g, '-')}.png`;
@@ -709,7 +747,7 @@ const Catalogo = () => {
         texto += `\n${msgFechamento}`;
       }
 
-      window.open(`https://wa.me/${whatsDestino}?text=${encodeURIComponent(texto)}`, '_blank');
+      window.open(`https://wa.me/${whatsDestino}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
       setCartDrawerAberto(false);
 
     } catch (err) { 
@@ -795,7 +833,7 @@ const Catalogo = () => {
     const link = window.location.href;
     const msgPreco = empresa.ocultarPrecos ? 'Sob consulta' : `apenas R$ ${Number(item.financeiro?.valorAluguel || 0).toFixed(2)}`;
     const msg = `Olha essa peça linda que encontrei na ${empresa.nome}:\n*${item.nome}* (${msgPreco})\n\nVeja no catálogo: ${link}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
   const selecionarFiltro = (tipo, valor) => {

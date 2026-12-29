@@ -2650,3 +2650,165 @@ exports.enviarAlertaSenhaAlterada = functions.https.onRequest({ secrets: [RESEND
     }
   });
 });
+
+// =========================================================================
+// 🛍️ ENDPOINT PÚBLICO SOMENTE-LEITURA DA VITRINE, AUTO-CADASTRO E ASSINATURA
+// Retorna exclusivamente dados públicos da loja, itens visíveis no catálogo
+// e bloqueios anônimos de datas (ZERO tokens, ZERO CPFs, ZERO PII de clientes)
+// =========================================================================
+exports.obterVitrinePublica = functions.https.onRequest((req, res) => {
+  cors(req, res, async () => {
+    try {
+      if (req.method !== 'GET') {
+        return res.status(405).send({ error: 'Método não permitido.' });
+      }
+
+      const ip = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+      if (!checarRateLimit(`vitrine:${ip}`, 90, 5 * 60 * 1000)) {
+        return res.status(429).send({ error: 'Muitas solicitações. Tente novamente em instantes.' });
+      }
+
+      const tenantId = String(req.query.tenantId || '').trim();
+      const modo = String(req.query.modo || 'completo').trim();
+      const contratoId = String(req.query.contratoId || '').trim();
+
+      if (!/^[A-Za-z0-9_-]{6,128}$/.test(tenantId)) {
+        return res.status(400).send({ error: 'Identificador da loja inválido.' });
+      }
+
+      const [cfgSnap, userSnap] = await Promise.all([
+        db.collection('configuracoes_empresa').doc(tenantId).get(),
+        db.collection('usuarios').doc(tenantId).get()
+      ]);
+
+      if (!cfgSnap.exists && !userSnap.exists) {
+        return res.status(404).send({ error: 'Loja não encontrada.' });
+      }
+
+      const d = cfgSnap.exists ? (cfgSnap.data() || {}) : {};
+      const ud = userSnap.exists ? (userSnap.data() || {}) : {};
+
+      const empresaPublica = {
+        nome: d.tituloCatalogo || d.nomeEmpresa || d.nome || ud.nomeFantasia || ud.nomeEmpresa || ud.nome || 'CELEBRE FESTAS',
+        logo: d.logoUrl || d.logo || d.logotipo || ud.fotoUrl || ud.logo || '',
+        whats: d.whatsapp || d.telefone || ud.telefone || ud.whatsapp || '',
+        endereco: d.endereco || '',
+        insta: d.instagram || '',
+        capa: d.bannerUrl || d.capaUrl || '',
+        pixelFacebook: d.pixelFacebook || d.pixel || '',
+        googleAnalyticsId: d.googleAnalyticsId || '',
+        msgPadraoWhats: d.msgPadraoWhats || '',
+        descricao: d.descricaoCatalogo || 'Vitrine Oficial de Locação & Cenografia',
+        corMarca: d.corMarcaCatalogo || d.accentColor || '#c5a059',
+        catalogoAtivo: d.catalogoAtivo !== false,
+        msgManutencao: d.msgManutencaoCatalogo || 'Estamos atualizando nosso acervo de peças e temas. Fale conosco no WhatsApp para atendimento!',
+        ocultarPrecos: Boolean(d.ocultarPrecos),
+        avisoSinalCaucao: d.avisoSinalCaucao || '',
+        regioesAtendidas: d.regioesAtendidas || '',
+        tituloDestaques: d.tituloDestaques || 'Destaques da Vitrine'
+      };
+
+      res.set('Cache-Control', 'public, max-age=30, s-maxage=60');
+
+      if (modo === 'assinatura') {
+        if (!/^[A-Za-z0-9_-]{6,128}$/.test(contratoId)) {
+          return res.status(400).send({ error: 'Identificador do contrato inválido.' });
+        }
+        const contratoSnap = await db.collection('contratos').doc(contratoId).get();
+        if (!contratoSnap.exists || contratoSnap.data()?.userId !== tenantId) {
+          return res.status(404).send({ error: 'Contrato não corresponde à empresa.' });
+        }
+        return res.status(200).send({
+          empresa: {
+            nome: d.nomeEmpresa || d.nome || empresaPublica.nome,
+            assinatura: d.assinatura || ''
+          }
+        });
+      }
+
+      if (modo === 'empresa') {
+        return res.status(200).send({ empresa: empresaPublica });
+      }
+
+      // Modo completo: carrega estoque visível e bloqueios de datas anonimizados
+      const uidsAlvo = Array.from(new Set([
+        tenantId,
+        ud.tenantId,
+        ud.empresaId
+      ].filter((v) => typeof v === 'string' && v.trim().length > 0)));
+
+      const mapEstoque = new Map();
+      const mapLoc = new Map();
+
+      for (const uId of uidsAlvo) {
+        const [snapEU, snapET, snapEE, snapLU, snapLT, snapLE] = await Promise.all([
+          db.collection('estoque').where('userId', '==', uId).get().catch(() => ({ docs: [] })),
+          db.collection('estoque').where('tenantId', '==', uId).get().catch(() => ({ docs: [] })),
+          db.collection('estoque').where('empresaId', '==', uId).get().catch(() => ({ docs: [] })),
+          db.collection('locacoes').where('userId', '==', uId).get().catch(() => ({ docs: [] })),
+          db.collection('locacoes').where('tenantId', '==', uId).get().catch(() => ({ docs: [] })),
+          db.collection('locacoes').where('empresaId', '==', uId).get().catch(() => ({ docs: [] }))
+        ]);
+        [...snapEU.docs, ...snapET.docs, ...snapEE.docs].forEach((docItem) => {
+          mapEstoque.set(docItem.id, { id: docItem.id, ...docItem.data() });
+        });
+        [...snapLU.docs, ...snapLT.docs, ...snapLE.docs].forEach((docLoc) => {
+          mapLoc.set(docLoc.id, { id: docLoc.id, ...docLoc.data() });
+        });
+      }
+
+      const estoquePublico = Array.from(mapEstoque.values())
+        .filter((i) => {
+          if (i.status === 'inativo') return false;
+          if ((i.status === 'manutencao' || i.status === 'reparo') && !i.dataPrevisaoRetorno) return false;
+          if (i.visivelCatalogo === false || i.configuracao?.visivelCatalogo === false) return false;
+          return true;
+        })
+        .map((i) => {
+          const itemLimpo = { ...i };
+          delete itemLimpo.valorCompra;
+          delete itemLimpo.custoAquisicao;
+          delete itemLimpo.fornecedor;
+          delete itemLimpo.fornecedorId;
+          delete itemLimpo.notaFiscal;
+          delete itemLimpo.observacoesInternas;
+          if (itemLimpo.financeiro && typeof itemLimpo.financeiro === 'object') {
+            itemLimpo.financeiro = {
+              valorAluguel: empresaPublica.ocultarPrecos ? 0 : (itemLimpo.financeiro.valorAluguel || 0),
+              valorLocacao: empresaPublica.ocultarPrecos ? 0 : (itemLimpo.financeiro.valorLocacao || 0),
+              valorPromocional: empresaPublica.ocultarPrecos ? 0 : (itemLimpo.financeiro.valorPromocional || 0),
+              precoPromocional: empresaPublica.ocultarPrecos ? 0 : (itemLimpo.financeiro.precoPromocional || 0)
+            };
+          }
+          return itemLimpo;
+        });
+
+      // Retorna apenas intervalos de data e IDs/quantidades dos itens (ZERO PII de clientes)
+      const locacoesAnonimizadas = Array.from(mapLoc.values())
+        .filter((l) => l.status !== 'cancelada' && l.status !== 'devolvido')
+        .map((l) => ({
+          dataRetirada: l.dataRetirada || null,
+          dataEvento: l.dataEvento || null,
+          dataFesta: l.dataFesta || null,
+          dataDevolucao: l.dataDevolucao || null,
+          status: l.status || 'confirmado',
+          itens: Array.isArray(l.itens)
+            ? l.itens.map((p) => ({
+                id: p?.id || null,
+                nome: p?.nome || '',
+                qtd: Number(p?.qtd || 1)
+              }))
+            : []
+        }));
+
+      return res.status(200).send({
+        empresa: empresaPublica,
+        estoque: estoquePublico,
+        locacoes: locacoesAnonimizadas
+      });
+    } catch (err) {
+      console.error('Erro em obterVitrinePublica:', err);
+      return res.status(500).send({ error: 'Erro ao carregar vitrine pública.' });
+    }
+  });
+});

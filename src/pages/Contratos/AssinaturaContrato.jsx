@@ -83,13 +83,35 @@ const AssinaturaContrato = () => {
           const donoId = data.userId || tenantId;
           
           if (donoId) {
-              const configRef = doc(db, "configuracoes_empresa", donoId);
-              const configSnap = await getDoc(configRef);
-              
-              if (configSnap.exists()) {
-                  const dadosConfig = configSnap.data();
-                  if (dadosConfig.assinatura) setAssinaturaGlobal(dadosConfig.assinatura);
-                  if (dadosConfig.nomeEmpresa || dadosConfig.nome) setNomeEmpresa(dadosConfig.nomeEmpresa || dadosConfig.nome);
+              const carregarAssinaturaPublica = async () => {
+                  try {
+                      const qs = `tenantId=${encodeURIComponent(donoId)}&modo=assinatura&contratoId=${encodeURIComponent(id)}`;
+                      let resp = await fetch(`/api/vitrine-publica?${qs}`).catch(() => null);
+                      if (!resp || !resp.ok) {
+                          resp = await fetch(`https://us-central1-celebre-9f5c9.cloudfunctions.net/obterVitrinePublica?${qs}`).catch(() => null);
+                      }
+                      if (resp && resp.ok) {
+                          const payload = await resp.json();
+                          if (payload?.empresa?.assinatura) setAssinaturaGlobal(payload.empresa.assinatura);
+                          if (payload?.empresa?.nome) setNomeEmpresa(payload.empresa.nome);
+                      }
+                  } catch (_) {}
+              };
+
+              if (isExternal || !usuarioLogado) {
+                  await carregarAssinaturaPublica();
+              } else {
+                  try {
+                      const configRef = doc(db, "configuracoes_empresa", donoId);
+                      const configSnap = await getDoc(configRef);
+                      if (configSnap.exists()) {
+                          const dadosConfig = configSnap.data();
+                          if (dadosConfig.assinatura) setAssinaturaGlobal(dadosConfig.assinatura);
+                          if (dadosConfig.nomeEmpresa || dadosConfig.nome) setNomeEmpresa(dadosConfig.nomeEmpresa || dadosConfig.nome);
+                      }
+                  } catch (_) {
+                      await carregarAssinaturaPublica();
+                  }
               }
           }
         } else {
@@ -119,7 +141,7 @@ const AssinaturaContrato = () => {
         urlZap = `https://api.whatsapp.com/send?text=${mensagem}`;
     }
 
-    window.open(urlZap, "_blank");
+    window.open(urlZap, "_blank", "noopener,noreferrer");
   };
 
   const limparCliente = () => { 

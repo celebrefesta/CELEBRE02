@@ -80,7 +80,7 @@ service firebase.storage {
 
     match /assinaturas/{tenantId}/{allPaths=**} {
       allow read: if isSuperAdmin() || pertenceAoTenant(tenantId);
-      allow write: if arquivoValidoImagem();
+      allow create, update: if (isSuperAdmin() || pertenceAoTenant(tenantId)) && arquivoValidoImagem();
       allow delete: if isSuperAdmin() || pertenceAoTenant(tenantId);
     }
 

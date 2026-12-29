@@ -30,6 +30,8 @@ dist-ssr
 *.jks
 *.p12
 *.pem
+*.apk
+*.aab
 *signing-key-info.txt
 scratch/
 

@@ -133,6 +133,7 @@ service cloud.firestore {
                     || isSuperAdmin()
                     || (
                       request.resource.data.origem == 'catalogo_publico'
+                      && request.resource.data.status == 'orcamento'
                       && request.resource.data.userId is string
                       && request.resource.data.userId.size() > 0
                       && request.resource.data.keys().size() <= 45
@@ -207,7 +208,8 @@ service cloud.firestore {
       allow create: if isSuperAdmin()
                     || souDonoOuFuncionario(request.resource.data.userId)
                     || (
-                      request.resource.data.origem == 'Auto-Cadastro (Site)'
+                      request.resource.data.origem in ['Auto-Cadastro (Site)', 'Auto-Cadastro (Link Público)']
+                      && (!('statusAprovacao' in request.resource.data) || request.resource.data.statusAprovacao == 'pendente')
                       && request.resource.data.userId is string
                       && request.resource.data.userId.size() > 0
                       && request.resource.data.keys().size() <= 45
@@ -302,15 +304,19 @@ service cloud.firestore {
                     || (
                       resource.data.assinadoDigitalmente != true
                       && resource.data.status != 'assinado'
+                      && resource.data.status != 'Assinado'
                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                         'status',
                         'dataAssinatura',
                         'assinaturaUrl',
                         'assinaturaClienteUrl',
+                        'assinaturaCliente',
+                        'assinaturaAgape',
                         'termoAssinado',
                         'ipAssinatura',
                         'assinadoDigitalmente'
                       ])
+                      && (!('status' in request.resource.data) || request.resource.data.status in ['assinado', 'Assinado'])
                     );
       allow delete: if isSuperAdmin() || souDonoOuFuncionario(resource.data.userId);
     }

@@ -22,7 +22,7 @@
 
 **Data de Conclusão:** 29/12/2026  
 **Status dos Módulos:** 🔒 PUBLICADO & BLINDADO EM PRODUÇÃO (Compliance AGENTS.md — 0 arquivos CSS congelados alterados)  
-**Validação Técnica:** `node --check functions/index.js` ✅ (16 funções) · `npm run build` ✅ (0 erros) · `npm audit fix` (0 críticas frontend/backend, 0 altas backend) · **Verificação ao Vivo (`https://celebrefesta.com.br`) 100% Aprovada!**
+**Validação Técnica:** `node --check functions/index.js` ✅ (17 funções) · `npm run build` ✅ (0 erros) · `npm audit fix` (0 críticas frontend/backend, 0 altas backend) · **Dupla Varredura (Lagune + Antigravity) & Deploy Completo Publicados!**
 
 ---
 
@@ -69,6 +69,11 @@
 * **`npm audit fix` Cloud Functions (`functions/package-lock.json`)**: 19 pacotes atualizados sem quebra de API (`--force` evitado para preservar `mercadopago`); **0 vulnerabilidades críticas e 0 altas** (de 19 para 12 moderadas transitivas).
 * **Auditoria de `postinstall` (`lagune dependency`)**: Os 5 pacotes com scripts de instalação (`@firebase/util`, `core-js`, `esbuild`, `fsevents`, `protobufjs`) foram revisados e confirmados como dependências oficiais do ecossistema Firebase/Vite.
 * **Remoção Completa do Banner "Instale o App Celebre" / APK (`App.jsx`, `InstallAppPrompt.jsx`)**: Removido o banner flutuante `<InstallAppPrompt />` (e o botão legado `/celebre.apk`) de todo o sistema, preparando a interface limpa para o lançamento do aplicativo oficial na Google Play Store (`br.com.celebre.app`).
+* **Dupla Varredura de Segurança (Lagune 10/10 + Antigravity) & 5 Blindagens Extras (29/12/2026)**:
+  - **Assinatura Digital Pública (`/assinatura/:id`)**: Corrigida [firestore.rules](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/firestore.rules) para liberar os campos reais `assinaturaCliente`/`assinaturaAgape` e travar imutabilidade tanto para `'assinado'` quanto para `'Assinado'` (maiúsculo), além de carregar dados públicos da empresa via `obterVitrinePublica` sem expor tokens.
+  - **Auto-Cadastro Público (`/autocadastro/:idEmpresa`)**: Corrigida [firestore.rules](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/firestore.rules) para aceitar `'Auto-Cadastro (Link Público)'` (com trava `statusAprovacao == 'pendente'`) e carregar aparência da loja via `obterVitrinePublica`.
+  - **Catálogo Online Público Seguro (`obterVitrinePublica` + `/api/vitrine-publica`)**: Criada Cloud Function somente-leitura com rate limiting em [functions/index.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/functions/index.js) que entrega exclusivamente branding público, acervo visível (sem custos de compra) e bloqueios de data anonimizados (**ZERO tokens de WhatsApp/Twilio, ZERO CPFs/PII de clientes**), mantendo `configuracoes_empresa` e `locacoes` 100% fechadas no Firestore.
+  - **Storage, Locações, CSP & Higiene**: Restringido `/assinaturas/{tenantId}` em [storage.rules](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/storage.rules) apenas ao tenant autenticado; travado `status == 'orcamento'` na criação pública de `locacoes`; adicionado cabeçalho `Content-Security-Policy` (`frame-ancestors 'self'; base-uri 'self'; object-src 'none';`) em [firebase.json](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/firebase.json); adicionado `noopener,noreferrer` nas aberturas de WhatsApp e removidos 8 binários legados `.apk`/`.aab` do rastreamento Git (`.gitignore` atualizado, arquivos locais preservados).
 * **Verificação ao Vivo em Produção (`https://celebrefesta.com.br`)**:
   - `200 OK` com todos os 5 cabeçalhos de segurança ativos (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`).
   - `/.well-known/assetlinks.json` validado ao vivo com todas as 4 impressões digitais SHA-256 oficiais de `br.com.celebre.app`.

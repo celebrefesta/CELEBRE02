@@ -98,9 +98,45 @@ const AutoCadastro = () => {
     };
   });
 
-  // 📡 SINCRONIZAÇÃO EM TEMPO REAL COM A APARÊNCIA DO CATÁLOGO (configuracoes_empresa)
+  // 📡 SINCRONIZAÇÃO COM A APARÊNCIA DO CATÁLOGO (Endpoint público seguro para visitantes / onSnapshot para gestor)
   useEffect(() => {
     if (!tenantIdAlvo) return;
+
+    const carregarEmpresaPublica = async () => {
+      try {
+        const qs = `tenantId=${encodeURIComponent(tenantIdAlvo)}&modo=empresa`;
+        let resp = await fetch(`/api/vitrine-publica?${qs}`).catch(() => null);
+        if (!resp || !resp.ok) {
+          resp = await fetch(`https://us-central1-celebre-9f5c9.cloudfunctions.net/obterVitrinePublica?${qs}`).catch(() => null);
+        }
+        if (resp && resp.ok) {
+          const payload = await resp.json();
+          if (payload?.empresa) {
+            const emp = payload.empresa;
+            if (emp.corMarca) localStorage.setItem('corMarcaCatalogo', emp.corMarca);
+            setEmpresa(prev => ({
+              ...prev,
+              nome: emp.nome || prev.nome,
+              logo: emp.logo || prev.logo,
+              whats: emp.whats || prev.whats,
+              corMarca: emp.corMarca || prev.corMarca,
+              capa: emp.capa || prev.capa,
+              descricao: emp.descricao || prev.descricao,
+              endereco: emp.endereco || prev.endereco,
+              insta: emp.insta || prev.insta
+            }));
+          }
+        }
+      } catch (e) {
+        console.warn("Aviso ao carregar dados públicos da loja:", e);
+      }
+    };
+
+    const userAtual = getAuth().currentUser;
+    if (!userAtual) {
+      carregarEmpresaPublica();
+      return undefined;
+    }
 
     const refDoc = doc(db, "configuracoes_empresa", tenantIdAlvo);
     const unsub = onSnapshot(refDoc, async (docSnap) => {
@@ -120,24 +156,10 @@ const AutoCadastro = () => {
           insta: d.instagram || prev.insta
         }));
       } else {
-        // Fallback caso a loja ainda não tenha configuracoes_empresa específica
-        try {
-          const userDoc = await getDoc(doc(db, "usuarios", tenantIdAlvo));
-          if (userDoc.exists()) {
-            const ud = userDoc.data();
-            setEmpresa(prev => ({
-              ...prev,
-              nome: ud.nomeFantasia || ud.nomeEmpresa || ud.nome || prev.nome,
-              logo: ud.fotoUrl || ud.logo || prev.logo,
-              whats: ud.telefone || ud.whatsapp || prev.whats
-            }));
-          }
-        } catch (e) {
-          console.warn("Aviso ao buscar dados de fallback da loja:", e);
-        }
+        carregarEmpresaPublica();
       }
-    }, (err) => {
-      console.warn("Aviso ao sincronizar vitrine com auto-cadastro:", err);
+    }, () => {
+      carregarEmpresaPublica();
     });
 
     return () => unsub();
