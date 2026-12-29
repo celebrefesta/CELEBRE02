@@ -12,6 +12,7 @@
   "dependencies": {
     "@imgly/background-removal": "^1.7.0",
     "@mercadopago/sdk-react": "^1.0.7",
+    "@sentry/react": "^11.30.0",
     "chart.js": "^4.5.1",
     "firebase": "^12.9.0",
     "html2canvas": "^1.4.1",

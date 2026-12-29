@@ -881,6 +881,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
   - **Site 1 — MDN HTTP Observatory (`A+` / `120/100` — `12/12`) & SecurityHeaders (`A+` — `6/6` verdes):** Extraídos todos os scripts inline de `index.html` para `public/boot-init.js` e `public/sw-register.js` (`sw.js` `v6`), ativado `Content-Security-Policy` estrito sem `'unsafe-inline'` em `script-src` + `Cross-Origin-Opener-Policy: same-origin-allow-popups` em `firebase.json`.
   - **Site 2 — Google PageSpeed Insights (Desktop 99/95→100/96/100 + Navegação Agêntica 4/4):** Viewport acessível, carregamento assíncrono CSP-safe de fontes, imagens otimizadas (`-213 KB`), `<link rel="preload">` do hero LCP + `LandingPage` imediata em `App.jsx`, `public/robots.txt`, `public/sitemap.xml`, `public/llms.txt`, `public/.well-known/ard.json`, `public/favicon.ico` válido, `height: auto` em `.dashboard-img`, avatares `&size=128` HD, contraste WCAG AA total (inclusive card Popular e estrelas) e áreas de toque `28×28` no mobile.
   - **Site 3 — Qualys SSL Labs & GitHub CI/Dependabot Contínuo:** SSL Labs validado (TLS 1.3 + Forward Secrecy ROBUST + HSTS preload + 0 CVEs); criados `.github/workflows/ci-seguranca.yml` (CI automático de build, 17 Functions, anti-vazamento de segredos, `npm audit`, 7 cabeçalhos HTTP e regras Firebase), `.github/dependabot.yml` (frontend, functions e actions) e `.github/SECURITY.md`.
+  - **Monitoramento 24h Sentry (LGPD-Safe):** Instalado `@sentry/react`, criado `src/instrument.js` ativo apenas em `celebrefesta.com.br` com `sendDefaultPii: false`, `tracesSampleRate: 0.2` e sanitização `beforeSend` (bloqueia CPFs/CNPJs/tokens/Authorization), além de `Sentry.reactErrorHandler()` (React 19) e `<Sentry.ErrorBoundary>` com tela de recuperação em `src/main.jsx`.
   - Novo deploy completo (`firestore:rules`, `storage`, 17 `functions` Gen 2, `hosting`) publicado em produção.
 
 ### 🗓️ Sessão: 11/08/2026 — 13h56 às 14h20 (BRT)
@@ -937,5 +938,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 29/12/2026 — 11h12 (BRT)  
+> **⏱️ Última atualização:** 29/12/2026 — 11h32 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
