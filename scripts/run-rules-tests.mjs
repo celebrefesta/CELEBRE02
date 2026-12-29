@@ -35,12 +35,12 @@ if (isWin && !hasJavaInPath()) {
 const innerCmd = 'npx vitest run --config vitest.rules.config.js';
 const result = isWin
   ? spawnSync(
-      `firebase.cmd emulators:exec --project celebre-rules-test --only firestore,storage "${innerCmd}"`,
+      `firebase.cmd emulators:exec --project demo-celebre-rules-test --only firestore,storage "${innerCmd}"`,
       { stdio: 'inherit', env, shell: true }
     )
   : spawnSync(
       'firebase',
-      ['emulators:exec', '--project', 'celebre-rules-test', '--only', 'firestore,storage', innerCmd],
+      ['emulators:exec', '--project', 'demo-celebre-rules-test', '--only', 'firestore,storage', innerCmd],
       { stdio: 'inherit', env }
     );
 

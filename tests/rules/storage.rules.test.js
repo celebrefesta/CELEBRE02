@@ -8,7 +8,7 @@ import { ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PROJECT_ID = 'celebre-storage-test';
+const PROJECT_ID = 'demo-celebre-rules-test';
 const TENANT_A = 'empresa_alpha_uid';
 const TENANT_B = 'empresa_beta_uid';
 
