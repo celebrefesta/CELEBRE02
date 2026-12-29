@@ -93,6 +93,8 @@
   - Renovadas credenciais de produção no **Mercado Pago** (`MERCADOPAGO_ACCESS_TOKEN` v2 no Secret Manager + nova `Public Key` `APP_USR-ba2463ce-...` atualizada em `Checkout.jsx`, `AbaAssinaturaUso.jsx` e `GerenciarPagamento.jsx`).
   - Cadastrado `MERCADOPAGO_WEBHOOK_SECRET` v1 no Secret Manager e vinculado via `defineSecret` em `webhookMercadoPago` ([functions/index.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/functions/index.js)) em modo **fail-closed** (`crypto.timingSafeEqual`).
   - **Placar Lagune:** **19 de 20** achados oficialmente encerrados e arquivados em [.lagune/memory/history.md](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.lagune/memory/history.md) (restando apenas o aviso informativo de `postinstall` dos 5 pacotes oficiais Firebase/Vite).
+* **Extensões de Qualidade & Segurança no Editor (29/12/2026)**:
+  - Instaladas no **Antigravity** e **VS Code** e registradas em [.vscode/extensions.json](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.vscode/extensions.json): **SonarQube for IDE** (`sonarsource.sonarlint-vscode` — análise local sem limite de linhas) e **Snyk Security** (`snyk-security.snyk-vulnerability-scanner`).
 * **Verificação ao Vivo em Produção (`https://celebrefesta.com.br`)**:
   - `200 OK` com todos os 5 cabeçalhos de segurança ativos (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`).
   - `/.well-known/assetlinks.json` validado ao vivo com todas as 4 impressões digitais SHA-256 oficiais de `br.com.celebre.app`.

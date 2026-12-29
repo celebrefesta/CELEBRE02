@@ -1,0 +1,6 @@
+{
+  "recommendations": [
+    "sonarsource.sonarlint-vscode",
+    "snyk-security.snyk-vulnerability-scanner"
+  ]
+}
