@@ -950,5 +950,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
   - **Diferenciais Pré-Lançamento Web & App Android (16h52 BRT):** Criados **Banner Inteligente de Conexão (`BannerStatusConexao`)** para avisar quedas de internet/reconexão no galpão e app TWA Android + **Guia Interativo de Onboarding "Primeiros 5 Passos" (`CardOnboardingPassos`)** no Dashboard para acelerar ativação de novas contas no trial de 7 dias (zero consultas extras ao Firestore, CSS 100% escopado, zero arquivos CSS congelados alterados), validado com **44/44 testes automatizados** (`25` Vitest + `12` Firebase Rules + `7` Playwright E2E incluindo simulação real offline/online) e publicado em produção (`firebase deploy --only hosting`).
 
-> **⏱️ Última atualização:** 29/12/2026 — 16h52 (BRT)  
+  - **Central de Ajuda Interativa na Topbar (17h03 BRT):** Criado modal `CentralAjudaModal` (100% escopado, Light/Dark Mode e `createPortal`) acoplado ao botão `? Ajuda` em `Topbar.jsx` com busca instantânea, filtros por categoria, 8 guias práticos passo a passo com navegação direta para os módulos e canal oficial de suporte (`suporte@celebrefesta.com.br`), publicado em produção (`firebase deploy --only hosting`) com **44/44 testes automatizados** verdes.
+
+> **⏱️ Última atualização:** 29/12/2026 — 17h03 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

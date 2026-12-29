@@ -6,6 +6,7 @@ import { auth, db } from '../firebaseConfig';
 import { aplicarCorDestaqueGlobal } from '../utils/themeUtils';
 import { calcularPeriodoTeste, verificarAssinaturaAtiva } from '../utils/periodoTesteUtils';
 import SininhoNotificacoes from './SininhoNotificacoes';
+import CentralAjudaModal from './CentralAjuda/CentralAjudaModal';
 import './Topbar.css';
 
 const Topbar = () => {
@@ -334,6 +335,7 @@ const Topbar = () => {
           )}
         </div>
 
+        <CentralAjudaModal />
         <SininhoNotificacoes />
         
         <div className="topbar-divisor"></div>
