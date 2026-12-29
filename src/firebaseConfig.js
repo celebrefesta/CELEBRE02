@@ -1,4 +1,5 @@
 import { initializeApp } from "firebase/app";
+import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { getAuth, setPersistence, browserLocalPersistence, GoogleAuthProvider } from "firebase/auth";
 import { getStorage } from "firebase/storage";
@@ -13,6 +14,23 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+// 🛡️ Firebase App Check (reCAPTCHA v3) — protege Firestore e Storage contra bots em produção
+if (
+  import.meta.env.PROD &&
+  typeof window !== "undefined" &&
+  (window.location.hostname === "celebrefesta.com.br" ||
+    window.location.hostname === "www.celebrefesta.com.br")
+) {
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider("6LeCHFQuAAAAAE6ERRrMtGdhnK8gpOayF8vaYPuH"),
+      isTokenAutoRefreshEnabled: true
+    });
+  } catch (err) {
+    console.warn("Aviso ao inicializar Firebase App Check:", err);
+  }
+}
 
 // Inicializa Firestore com persistência de cache moderna multi-abas e auto-detecção resiliente de rede
 export const db = initializeFirestore(app, {

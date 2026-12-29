@@ -884,6 +884,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
   - **Monitoramento 24h Sentry (LGPD-Safe):** Instalado `@sentry/react`, criado `src/instrument.js` ativo apenas em `celebrefesta.com.br` com `sendDefaultPii: false`, `tracesSampleRate: 0.2` e sanitização `beforeSend` (bloqueia CPFs/CNPJs/tokens/Authorization), além de `Sentry.reactErrorHandler()` (React 19) e `<Sentry.ErrorBoundary>` com tela de recuperação em `src/main.jsx`.
   - **Rotação Completa de Chaves & Lagune `19/20` (12h25 BRT):** Criadas versões rotacionadas no Firebase Secret Manager (`RESEND_API_KEY` v2, `MERCADOPAGO_ACCESS_TOKEN` v2 e `MERCADOPAGO_WEBHOOK_SECRET` v1), atualizada a nova `Public Key` do Mercado Pago no frontend (`Checkout.jsx`, `AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx`), ativada validação fail-closed HMAC-SHA256 com `defineSecret` no `webhookMercadoPago`, dado baixa oficial em 3 achados no Lagune (**19/20 fechados**) e publicado deploy completo (`hosting` + 17 `functions` Gen 2).
   - **Qualidade Contínua no Editor (13h14 BRT):** Instaladas as extensões **SonarQube for IDE** e **Snyk Security** no Antigravity e VS Code + registradas em `.vscode/extensions.json`.
+  - **UptimeRobot 24h & Firebase App Check (13h48 BRT):** Monitoramento externo UptimeRobot ativado em `celebrefesta.com.br` (100% UP) e `initializeAppCheck` (`ReCaptchaV3Provider`) integrado em `src/firebaseConfig.js` com publicação em produção.
   - Novo deploy completo (`firestore:rules`, `storage`, 17 `functions` Gen 2, `hosting`) publicado em produção.
 
 ### 🗓️ Sessão: 11/08/2026 — 13h56 às 14h20 (BRT)
@@ -940,5 +941,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 29/12/2026 — 13h14 (BRT)  
+> **⏱️ Última atualização:** 29/12/2026 — 13h48 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
