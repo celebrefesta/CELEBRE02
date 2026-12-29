@@ -1,5 +1,10 @@
 # 🛡️ Resumo Executivo & Técnico: Auditoria Completa de Segurança, Instalação do Lagune & Blindagem Geral (Firestore, Functions, Frontend e Git)
 
+> [!IMPORTANT]
+> **⏰ LEMBRETE AGENDADO (A PARTIR DE 31/12/2026 — 14h30 BRT / 48h após registro do App Check em 29/12/2026):**
+> **AVISAR A USUÁRIA ASSIM QUE ABRIR A SESSÃO APÓS ESTA DATA:**
+> Acessar o **Firebase Console → App Check → APIs**, confirmar se o tráfego de `celebrefesta.com.br` está aparecendo como **Verificado** e só então clicar em **Aplicar (Enforce)** no **Firestore** e no **Storage** (e depois remover este lembrete!).
+
 **Módulos e Frentes Contemplados:**
 - 🪼 **Instalação Oficial do Plugin Lagune v0.23.1 no Antigravity** (`charter` → `detect` → `plan` → `harden` → `verify`)
 - 🔒 **Blindagem de Regras do Firestore (`firestore.rules`) & Criação de Regras de Storage (`storage.rules`)**
@@ -20,9 +25,9 @@
 - Serviços de e-mail (`emailSegurancaService.js`, `emailInatividadeService.js`, `emailReativacaoService.js`, `emailTrialService.js`, `emailExclusaoService.js`, `planoComunicadoService.js`, `notificacoesDispatchService.js`)
 - Páginas blindadas (`ControleGeral.jsx`, `AbaAuditoriaAntiChurn.jsx`, `AbaFaturamentoAdmin.jsx`, `Moodboard.jsx`, `Checkout.jsx`, `Configuracoes.jsx`, `AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx`, `AbaBackup.jsx`, `AbaCatalogoEstoque.jsx`, `AbaMarketing.jsx`, `Clientes.jsx`, `Financeiro.jsx`, `NovoLancamento.jsx`, `Locacoes.jsx`, `NovaLocacao.jsx`, `Compras.jsx`, `Logistica.jsx`, `GestaoASO.jsx`)
 
-**Data de Conclusão:** 29/12/2026  
-**Status dos Módulos:** 🔒 PUBLICADO & BLINDADO EM PRODUÇÃO (Compliance AGENTS.md — 0 arquivos CSS congelados alterados)  
-**Validação Técnica:** `node --check functions/index.js` ✅ (17 funções) · `npm run build` ✅ (0 erros) · `npm audit fix` (0 críticas frontend/backend, 0 altas backend) · **Dupla Varredura (Lagune + Antigravity) & Deploy Completo Publicados!**
+**Data de Conclusão:** 29/12/2026 — 14h32 (BRT)  
+**Status dos Módulos:** 🔒 PUBLICADO, AUDITADO & BLINDADO EM PRODUÇÃO (Compliance AGENTS.md — 0 arquivos CSS congelados alterados)  
+**Validação Técnica Final:** `Lagune (12/12 + network: safe + no template drift)` ✅ · `Vitest (25/25)` ✅ · `Firebase Rules Emulator (12/12)` ✅ · `Playwright E2E (6/6)` ✅ · `Vite Build (0 erros)` ✅ · `Cloud Functions (17/17)` ✅ · `npm audit` (0 críticas frontend, 0 críticas/altas backend) ✅
 
 ---
 
