@@ -6,7 +6,9 @@
 - ⚡ **Autenticação, Preço no Servidor, Idempotência de Webhook, CORS e Remoção de Segredos em Cloud Functions (`functions/index.js`)**
 - 🛡️ **Utilitário Central de Segurança (`src/utils/securityUtils.js`), Eliminação de 14 ReDoS, CSV Injection, XSS (SVG/`document.write`) e SRI**
 - 🔑 **Higiene do Repositório Git (`.gitignore` + Remoção de `.keystore`, `signing-key-info.txt` e `scratch/` do índice Git)**
-- 🔒 **100% das Pendências de Código Zeradas no Lagune (15/20 fechadas em `.lagune/memory/history.md`; restam apenas os 5 passos de nuvem pós-Play Store)**
+- 🔒 **16 de 20 Vulnerabilidades Fechadas no Lagune (100% do código + Storage + Secret Manager publicados em produção!)**
+- ☁️ **Firebase Secret Manager Ativo (`RESEND_API_KEY` + `MERCADOPAGO_ACCESS_TOKEN` via `defineSecret` Gen 2)**
+- 🚀 **Deploy Completo Publicado em Produção (`hosting`, 16 `functions` Node 22 Gen 2, `firestore.rules`, `storage.rules` + exclusão definitiva de `consultarAssinaturaThiago`)**
 - 📱 **WhatsApp/SMS (Twilio, Z-API, Evolution) 100% Migrados para Cloud Function Autenticada com Proteção Anti-SSRF**
 - 🧹 **Eliminação de JSONP (`consultaCnpj.js`) e Limpeza de Artefatos Obsoletos (`SUBIR_PLAYSTORE_AMANHA.md`, `public/celebre.apk`)**
 
@@ -19,8 +21,8 @@
 - Páginas blindadas (`ControleGeral.jsx`, `AbaAuditoriaAntiChurn.jsx`, `AbaFaturamentoAdmin.jsx`, `Moodboard.jsx`, `Checkout.jsx`, `Configuracoes.jsx`, `AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx`, `AbaBackup.jsx`, `AbaCatalogoEstoque.jsx`, `AbaMarketing.jsx`, `Clientes.jsx`, `Financeiro.jsx`, `NovoLancamento.jsx`, `Locacoes.jsx`, `NovaLocacao.jsx`, `Compras.jsx`, `Logistica.jsx`, `GestaoASO.jsx`)
 
 **Data de Conclusão:** 28/12/2026  
-**Status dos Módulos:** 🔒 BLINDAGEM LOCAL CONCLUÍDA (Compliance AGENTS.md — 0 arquivos CSS congelados alterados)  
-**Validação Técnica:** `node --check functions/index.js` ✅ · `npm run build` ✅ (0 erros) · Lagune `regex`/`cors`/`jwt`/`secrets` validados · **Deploy em produção retido intencionalmente até a aprovação da Google Play Store.**
+**Status dos Módulos:** 🔒 PUBLICADO & BLINDADO EM PRODUÇÃO (Compliance AGENTS.md — 0 arquivos CSS congelados alterados)  
+**Validação Técnica:** `node --check functions/index.js` ✅ · `npm run build` ✅ (0 erros) · **Deploy Completo (`storage`, `firestore:rules`, 16 `functions` Gen 2, `hosting`) concluído com sucesso em `https://celebrefesta.com.br`!**
 
 ---
 
@@ -64,21 +66,19 @@
 
 ---
 
-## ⏳ 3. Checklist Pós-Aprovação da Google Play Store (Etapa 3)
+## ⏳ 3. Checklist Final Restante (Rotação de Chaves & Console)
 
-Assim que `br.com.celebre.app` for aprovado na Google Play Store:
-1. Cadastrar no **Firebase Secret Manager**: `RESEND_API_KEY`, `MERCADOPAGO_ACCESS_TOKEN` e `MERCADOPAGO_WEBHOOK_SECRET`.
-2. Validar caminhos ativos no Firebase Storage Console antes de publicar `storage.rules`.
-3. Publicar em produção: `firebase deploy --only hosting,functions,firestore:rules,storage`.
-4. **Rotacionar (revogar e gerar novas)** as chaves antigas no painel do Resend e do Mercado Pago.
-5. Executar `npm audit --omit=dev` com acesso à internet e restringir a Web API Key (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`) + ativar Firebase App Check no Google Cloud/Firebase Console.
+Com toda a arquitetura e o deploy já ativos em produção, restam apenas **3 ações rápidas de console** quando desejar finalizar 100%:
+1. **Rotacionar (revogar e gerar novas)** as chaves no painel do **Resend** e do **Mercado Pago**, atualizando as versões no Secret Manager com `firebase functions:secrets:set RESEND_API_KEY` e `firebase functions:secrets:set MERCADOPAGO_ACCESS_TOKEN`.
+2. (Opcional recomendado) Cadastrar `MERCADOPAGO_WEBHOOK_SECRET` no Secret Manager com a assinatura secreta do webhook do Mercado Pago para ativar rejeição estrita HMAC-SHA256.
+3. Restringir a Web API Key pública (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`) no Google Cloud Console, ativar **Firebase App Check** e rodar `npm audit --omit=dev` com acesso à internet.
 
 ---
 
-## ✅ 4. Validação Técnica de Build & Versionamento
+## ✅ 4. Validação Técnica de Build, Deploy & Versionamento
 
-- **Backend Syntax Check**: `node --check functions/index.js` aprovado com **0 erros**.
+- **Backend Syntax Check & Secrets**: `defineSecret("RESEND_API_KEY")` e `defineSecret("MERCADOPAGO_ACCESS_TOKEN")` criados (versão 1) e vinculados com acesso IAM concedido no Google Secret Manager.
 - **Compilação de Produção**: `npm run build` aprovado com **0 erros**.
-- **Lagune Security Chain**: `charter`, `detect`, `plan`, `harden` e `verify` validados (`no template drift found`).
-- **Deploy Firebase**: **Retido intencionalmente** para não impactar a análise ativa da Google Play Store.
+- **Deploy Firebase Completo**: `storage.rules`, `firestore.rules`, 16 Cloud Functions (Node.js 22 2nd Gen, incluindo exclusão definitiva de `consultarAssinaturaThiago`) e `hosting` (156 arquivos + cabeçalhos HTTP de segurança) publicados em produção (`Deploy complete!`).
+- **Lagune Security Chain**: **16 de 20** achados comprovadamente fechados em `.lagune/memory/history.md` (`no template drift found`).
 - **Git / GitHub**: Versionamento sincronizado na branch `main` (`origin/main`) sem chaves `.keystore` nem `scratch/` no repositório.

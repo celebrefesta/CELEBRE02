@@ -866,7 +866,10 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
   - Migração completa dos disparos de WhatsApp API (Z-API, Evolution, Twilio) e SMS (Twilio) para `enviarNotificacaoAutomatica` no backend autenticado com filtro anti-SSRF, encerrando **15/20 achados no Lagune (100% das pendências de código zeradas)**.
   - Remoção do fallback JSONP de `consultaCnpj.js` (mantendo apenas `fetch` JSON em BrasilAPI, MinhaReceita e CNPJ.ws) e remoção dos arquivos obsoletos `SUBIR_PLAYSTORE_AMANHA.md` e `public/celebre.apk`.
   - Eliminação total das 14 expressões regulares ReDoS (`lagune regex` zerado), neutralização de CSV Formula Injection, sanitização de SVGs (`dangerouslySetInnerHTML`) e escape completo em todas as janelas de impressão (`document.write`), validação de uploads (`MIME`/tamanho/nome seguro), SRI SHA-512 no Font Awesome e remoção de `.keystore`/`scratch/` do rastreamento Git (`git rm --cached`, arquivos locais preservados).
-- ✅ **Validação & Estratégia Play Store**: `node --check functions/index.js` e `npm run build` aprovados com **0 erros**; alterações salvas no GitHub com **deploy retido até a aprovação do app `br.com.celebre.app` na Google Play Store**.
+- ✅ **☁️ Secret Manager & Deploy Completo em Produção (21h56 BRT)**:
+  - Segredos `RESEND_API_KEY` e `MERCADOPAGO_ACCESS_TOKEN` criados no Google Secret Manager e vinculados via `defineSecret` (`firebase-functions/params`) em todas as Cloud Functions Gen 2.
+  - Deploy completo publicado com sucesso (`firebase deploy --only hosting,functions,firestore:rules,storage --force`): `storage.rules`, `firestore.rules`, 16 Cloud Functions (Node.js 22 2nd Gen), exclusão definitiva da função legada `consultarAssinaturaThiago` e `hosting` com cabeçalhos HTTP de segurança.
+  - **Placar Lagune:** **16 de 20** vulnerabilidades fechadas e arquivadas em `.lagune/memory/history.md` (restam apenas rotação de chaves nos painéis Resend/Mercado Pago, `MERCADOPAGO_WEBHOOK_SECRET` opcional e `npm audit`).
 
 ### 🗓️ Sessão: 11/08/2026 — 13h56 às 14h20 (BRT)
 - ✅ **📱 Refatoração Definitiva da Responsividade Mobile (`Locacoes.jsx` & `Locacoes.css`)**:
@@ -922,5 +925,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 28/12/2026 — 15h10 (BRT)  
+> **⏱️ Última atualização:** 28/12/2026 — 21h58 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  

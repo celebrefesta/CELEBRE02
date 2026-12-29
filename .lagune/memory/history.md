@@ -106,3 +106,10 @@
 - **Category:** Cleartext Exposure of Third-Party API Credentials to Client (CWE-522)
 - **What it is:** O serviço de despacho de notificações no navegador lê credenciais de APIs externas de WhatsApp/SMS (como Account SID e Auth Token do Twilio ou chaves Z-API/Evolution) armazenadas nas configurações da empresa e realiza chamadas HTTP autenticadas diretamente do frontend.
 - **Closed:** 2026-12-28
+
+### Unbounded file uploads with raw filenames and missing versioned Storage rules
+
+- **Classification:** Medium
+- **Category:** Unrestricted Upload of File with Dangerous Type (CWE-434)
+- **What it is:** Várias telas enviam arquivos do usuário diretamente para o Firebase Storage (`whatsapp_anexos`, `comprovantes`, `aso_pdfs` e imagens de acervo/perfil), em parte concatenando o nome original `file.name` sem sanitização uniforme de nome, tipo real ou tamanho, e não existe arquivo `storage.rules` versionado no projeto para garantir restrições no servidor.
+- **Closed:** 2026-12-29
