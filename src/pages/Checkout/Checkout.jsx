@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getAuth } from 'firebase/auth';
-import { collection, addDoc, serverTimestamp, doc, updateDoc, getDoc, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { db } from '../../firebaseConfig';
 import { enviarConfirmacaoReativacaoEmail } from '../../utils/emailReativacaoService';
 import { calcularPeriodoTeste } from '../../utils/periodoTesteUtils';
 import { CUPOM_OFICIAL_PRIMEIRO_ACESSO } from '../../utils/emailTrialService';
@@ -242,69 +243,17 @@ const Checkout = () => {
         
         if (resultado.status === 'authorized' || resultado.status === 'approved' || resultado.status === 'in_process') {
           try {
-            const dataPag = new Date();
-
-            // 🛡️ REGRA CRÍTICA: Se o usuário já possui teste ativo ou dias de cortesia/vigência futura,
-            // a nova vigência PAGA deve somar a partir do término do benefício anterior (NÃO comer dias de cortesia!)
-            let dataBase = new Date(dataPag);
-            const vencimentoAtualRaw = userData?.dataProximaCobranca || userData?.dataFimTeste || infoTeste?.dataFimDate;
-            if (vencimentoAtualRaw) {
-              const dVenc = new Date(vencimentoAtualRaw);
-              if (!isNaN(dVenc.getTime()) && dVenc.getTime() > dataPag.getTime()) {
-                dataBase = new Date(dVenc);
-              }
-            }
-
-            const dataProx = new Date(dataBase);
-            if (String(planoSelecionado.id || '').includes('anual')) {
-              dataProx.setFullYear(dataProx.getFullYear() + 1);
-            } else {
-              dataProx.setMonth(dataProx.getMonth() + 1);
-            }
-
-            const userRef = doc(db, 'usuarios', usuarioLogado.uid);
-            await updateDoc(userRef, {
-              statusConta: 'ativo',
-              dataSuspensao: null,
-              plano: 'pago',
-              statusAssinatura: 'ativa',
-              planoId: planoSelecionado.id,
-              cupomUtilizado: cupomAplicado?.codigo || null,
-              valorAssinatura: valorPlano,
-              dataPagamento: dataPag.toISOString(),
-              dataProximaCobranca: dataProx.toISOString()
-            });
-
-            if (usuarioLogado.email) {
-              const qDup = query(collection(db, 'usuarios'), where('email', '==', usuarioLogado.email.toLowerCase().trim()));
-              const snapDup = await getDocs(qDup).catch(() => ({ docs: [] }));
-              for (const d of snapDup.docs) {
-                if (d.id !== usuarioLogado.uid) {
-                  await updateDoc(doc(db, 'usuarios', d.id), {
-                    statusConta: 'ativo',
-                    dataSuspensao: null,
-                    plano: 'pago',
-                    statusAssinatura: 'ativa',
-                    planoId: planoSelecionado.id,
-                    cupomUtilizado: cupomAplicado?.codigo || null,
-                    valorAssinatura: valorPlano,
-                    dataPagamento: dataPag.toISOString(),
-                    dataProximaCobranca: dataProx.toISOString()
-                  }).catch(() => {});
-                }
-              }
-            }
-
-            // Dispara e-mail de reativação caso a conta estivesse suspensa ou fluxo de reativação
-            if (location.state?.isReativacao || usuarioLogado?.email) {
+            // O backend (processarPagamento via Admin SDK) já grava plano/assinaturaAtiva/dataProximaCobranca
+            // de forma segura e envia e-mail de confirmação. Só disparamos reativação se a conta estava suspensa.
+            if ((location.state?.isReativacao || userData?.statusConta === 'suspenso') && usuarioLogado?.email) {
               enviarConfirmacaoReativacaoEmail({
                 email: usuarioLogado.email,
-                nome: usuarioLogado.displayName || '',
+                nome: usuarioLogado.displayName || userData?.nomeCompleto || '',
                 nomePlano: planoSelecionado?.nome || 'Premium'
               }).catch(e => console.warn("Aviso ao enviar e-mail de reativação pós-checkout:", e));
             }
           } catch (errReativar) {
-            console.warn("Aviso ao reativar conta pós-checkout:", errReativar);
+            console.warn("Aviso pós-checkout:", errReativar);
           }
 
           setMensagem('🎉 Pagamento Aprovado com Sucesso! Sua assinatura já está ativa.');
@@ -335,6 +284,13 @@ const Checkout = () => {
 
   // Processamento do PIX e Boleto
   const gerarPagamentoAlternativo = async (metodo) => {
+    if (jaPossuiAssinaturaAtivaMesmoPlano) {
+      const dVenc = new Date(userData.dataProximaCobranca).toLocaleDateString('pt-BR');
+      setMensagem(`Sua conta já possui a assinatura do ${planoSelecionado.nome || 'Plano'} ativa e quitada com vigência até ${dVenc}. Para sua segurança, pagamentos duplicados no mesmo ciclo estão bloqueados.`);
+      setTipoMensagem('alerta');
+      return;
+    }
+
     const cpfLimpo = cpfCliente.replace(/\D/g, '');
     if (cpfLimpo.length !== 11) {
         setMensagem('⚠️ Por favor, digite um CPF válido com 11 números.');
@@ -357,7 +313,8 @@ const Checkout = () => {
             },
             userId: usuarioLogado.uid,
             planoId: planoSelecionado.id,
-            planoNome: planoSelecionado.nome
+            planoNome: planoSelecionado.nome,
+            cupomUtilizado: cupomAplicado?.codigo || null
         };
         
         const headers = await obterAuthHeaders();
@@ -403,7 +360,7 @@ const Checkout = () => {
     const unsubscribe = onSnapshot(userRef, (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
-        if (data.statusPagamentoVulso === 'aprovado' || (data.statusConta === 'ativo' && data.plano === 'pago' && data.statusAssinatura === 'ativa')) {
+        if (data.statusPagamentoVulso === 'aprovado' || data.assinaturaAtiva === true || (data.statusConta === 'ativo' && data.plano === 'pago' && data.statusAssinatura === 'ativa')) {
           setDadosPix(null);
           setMensagem('🎉 Pagamento PIX Aprovado com Sucesso! Sua assinatura já está ativa.');
           setTipoMensagem('sucesso');

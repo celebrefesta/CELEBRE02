@@ -1041,23 +1041,7 @@ const AbaAssinaturaUso = ({
         const resultado = await resposta.json();
 
         if (resultado.status === 'authorized' || resultado.status === 'approved' || resultado.status === 'in_process') {
-          try {
-            const tenantId = localStorage.getItem('tenantId') || usuarioLogado.uid;
-            const userRef = doc(db, 'usuarios', tenantId);
-            await updateDoc(userRef, {
-              statusConta: 'ativo',
-              dataSuspensao: null,
-              plano: 'pago',
-              statusAssinatura: 'ativa',
-              planoId: idPlano,
-              valorAssinatura: valor,
-              ciclo: modalCiclo,
-              planoNome: `Plano ${planoObj.nome}`
-            });
-          } catch (errAtualizar) {
-            console.warn("Aviso ao atualizar conta após pagamento no modal:", errAtualizar);
-          }
-
+          // O backend (processarPagamento via Admin SDK) já atualiza o plano e envia o e-mail de confirmação.
           setStatusCartaoModal({
             tipo: 'sucesso',
             texto: `🎉 Pagamento Aprovado com Sucesso! Seu plano foi atualizado para ${planoObj.nome} (${modalCiclo === 'anual' ? 'Licença Anual' : 'Assinatura Mensal'}).`

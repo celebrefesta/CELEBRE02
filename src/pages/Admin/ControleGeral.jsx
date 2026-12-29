@@ -771,9 +771,10 @@ const ControleGeral = () => {
           nomePlano = `${nomePlano} (Equipe ${nomePatrao})`;
         }
 
-        const rawDateView = dadosTarget.dataCadastro || data.dataCadastro || dadosTarget.criadoEm || data.criadoEm || dadosTarget.createdAt || data.createdAt;
-        const dataCadastroFormatada = formatarDataExibicao(rawDateView);
-        const infoNovo = calcularSeEhNovo(rawDateView);
+        // 📅 Data real de criação da PRÓPRIA conta (nunca confundida com reativação nem com data de outra conta)
+        const rawDateCriacaoPropria = data.criadoEm || data.createdAt || data.dataCadastro || dadosTarget.criadoEm || dadosTarget.dataCadastro;
+        const dataCadastroFormatada = formatarDataExibicao(rawDateCriacaoPropria);
+        const infoNovo = calcularSeEhNovo(rawDateCriacaoPropria);
 
         const isAssinantePago = !isSuspenso && pagou;
 
@@ -785,18 +786,28 @@ const ControleGeral = () => {
           }).catch(e => console.warn("Aviso ao sincronizar expiração de assinatura:", e));
         }
 
+        const rawExib = String(data.nomeExibicao || '').trim();
+        const rawComp = String(data.nomeCompleto || data.displayName || '').trim();
+        const nomeExibicaoLimpo = (rawExib && !rawExib.includes('@'))
+          ? rawExib
+          : (rawComp && !rawComp.includes('@') ? rawComp : (rawExib || rawComp || '—'));
+        const nomeCompletoLimpo = (rawComp && !rawComp.includes('@'))
+          ? rawComp
+          : (rawExib && !rawExib.includes('@') ? rawExib : (rawComp || rawExib || '—'));
+        const docLimpoExib = data.documento || data.cpf || data.cnpj || dadosTarget.documento || dadosTarget.cpf || dadosTarget.cnpj || '—';
+
         return {
           uid,
           tenantId: data.tenantId || uid,
           rawUserData: data,
           isAssinantePago,
-          nomeCompleto: data.nomeCompleto || data.nomeExibicao || data.displayName || '—',
-          nomeExibicao: data.nomeExibicao || data.nomeCompleto || '—',
+          nomeCompleto: nomeCompletoLimpo,
+          nomeExibicao: nomeExibicaoLimpo,
           email: data.email || '—',
           telefone: data.telefone || dadosTarget.telefone || '',
-          documento: data.documento || '—',
+          documento: docLimpoExib,
           tipoPessoa: data.tipoPessoa || '—',
-          dataCadastro: rawDateView ? (rawDateView.toDate ? rawDateView.toDate().toISOString() : String(rawDateView)) : null,
+          dataCadastro: rawDateCriacaoPropria ? (rawDateCriacaoPropria.toDate ? rawDateCriacaoPropria.toDate().toISOString() : String(rawDateCriacaoPropria)) : null,
           dataCadastroExibida: dataCadastroFormatada,
           isNovo: infoNovo.isNovo,
           rotuloNovo: infoNovo.rotulo,
@@ -1101,11 +1112,10 @@ const ControleGeral = () => {
       const dataFimStr = fimTeste.toISOString();
 
       const userRef = doc(db, 'usuarios', membroEdicao.uid);
-      // 🔥 BUG 7 FIX: Corrigida contradição — quando é reativação como trial (sem plano pago),
-      // statusAssinatura deve ser 'inativa', não 'ativa'. 'ativa' é reservado para assinatura paga.
+      // 🔒 Preserva dataCadastro original da conta; renova apenas dataInicioTeste e dataFimTeste
       const updatePayload = {
         statusConta: 'ativo',
-        dataCadastro: hoje.toISOString(),
+        dataInicioTeste: hoje.toISOString(),
         dataFimTeste: fimTeste.toISOString(),
         assinaturaAtiva: false,
         statusAssinatura: 'inativa'
@@ -1123,7 +1133,7 @@ const ControleGeral = () => {
             if (docDup.id !== membroEdicao.uid) {
               await updateDoc(doc(db, 'usuarios', docDup.id), {
                 statusConta: 'ativo',
-                dataCadastro: hoje.toISOString(),
+                dataInicioTeste: hoje.toISOString(),
                 dataFimTeste: fimTeste.toISOString(),
                 assinaturaAtiva: false,
                 statusAssinatura: 'inativa'
@@ -1139,7 +1149,6 @@ const ControleGeral = () => {
         ...prev,
         status: 'teste',
         statusConta: 'ativo',
-        dataCadastro: hoje.toISOString(),
         dataFimTeste: dataFimStr,
         assinaturaAtiva: false,
         statusAssinatura: 'inativa'

@@ -186,7 +186,7 @@ async function resolverPrecoPlanoOficial(planoIdRaw, cupomRaw, userData) {
   return { planoId, nomeOficial, valorOficial };
 }
 
-exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_ACCESS_TOKEN_SECRET] }, (req, res) => {
+exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_ACCESS_TOKEN_SECRET, RESEND_API_KEY_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     if (req.method === "OPTIONS") {
       res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -309,7 +309,7 @@ exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_A
                   dataProx.setMonth(dataProx.getMonth() + 1);
               }
 
-              await db.collection("usuarios").doc(userId).update({
+              const updatesCartao = {
                   statusConta: "ativo",
                   dataSuspensao: null,
                   plano: "pago",
@@ -322,7 +322,27 @@ exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_A
                   dataPagamento: dataPag.toISOString(),
                   dataProximaCobranca: dataProx.toISOString(),
                   subscriptionId: resultado.id 
-              });
+              };
+
+              await db.collection("usuarios").doc(userId).update(updatesCartao);
+
+              const emailUsuarioPag = String(userData?.email || decoded.email || payer?.email || "").toLowerCase().trim();
+              if (emailUsuarioPag) {
+                  const snapDupCard = await db.collection("usuarios").where("email", "==", emailUsuarioPag).get();
+                  for (const dDup of snapDupCard.docs) {
+                      if (dDup.id !== userId) {
+                          await dDup.ref.update(updatesCartao).catch(() => {});
+                      }
+                  }
+
+                  dispararEmailConfirmacaoPagamento(
+                      emailUsuarioPag,
+                      userData?.nomeCompleto || userData?.nomeExibicao || decoded.name || "Assinante",
+                      nomeOficial,
+                      valorOficial,
+                      "Cartão de Crédito"
+                  ).catch((eMail) => console.warn("Aviso ao enviar confirmação de pagamento cartão:", eMail));
+              }
           }
           return res.status(200).send(resultado);
       }
@@ -1431,12 +1451,15 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
           if (email && docData.email !== email) {
             updates.email = email;
           }
-          // Sincroniza a data real de criação se não estiver preenchida ou se for a conta de teste
-          if (!docData.dataCadastro || uid === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
+          // Restaura a data real imutável de criação do Firebase Auth se ausente OU se foi sobrescrita por uma data posterior (>24h depois da criação real)
+          const dataCadastroAtualMs = docData.dataCadastro ? new Date(docData.dataCadastro).getTime() : NaN;
+          const creationMs = creationDate.getTime();
+          const dataCadastroCorrompida = isNaN(dataCadastroAtualMs) || (dataCadastroAtualMs - creationMs > 24 * 60 * 60 * 1000);
+          if (dataCadastroCorrompida || uid === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
             updates.dataCadastro = creationIso;
-            updates.dataFimTeste = dataFimReal;
-            if (!docData.assinaturaAtiva && !emTeste) {
-              updates.statusConta = 'bloqueado';
+            updates.criadoEm = creationIso;
+            if (!docData.dataFimTeste) {
+              updates.dataFimTeste = dataFimReal;
             }
           }
 

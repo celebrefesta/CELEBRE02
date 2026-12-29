@@ -5,6 +5,7 @@ import { db } from '../../firebaseConfig';
 import { doc, getDoc, updateDoc, collection, query, where, getDocs, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
 import { initMercadoPago, CardPayment, Payment } from '@mercadopago/sdk-react';
 import { obterAuthHeaders } from '../../utils/securityUtils';
+import { verificarAssinaturaAtiva, calcularPeriodoTeste, formatarDataExibicao } from '../../utils/periodoTesteUtils';
 import './GerenciarPagamento.css';
 
 // 🔥 INICIALIZAÇÃO OFICIAL DO MERCADO PAGO 🔥
@@ -117,34 +118,51 @@ const GerenciarPagamento = () => {
           setUserData(uData);
         }
 
-        // Identificar Plano
-        const rawPlanoId = String(uData.planoId || '').toLowerCase();
-        let chavePlano = 'premium';
-        let isAnual = rawPlanoId.includes('anual') || String(uData.cicloAssinatura || '').toLowerCase() === 'anual';
+        // Identificar estado real da assinatura (usando motor oficial único)
+        const infoAssReal = verificarAssinaturaAtiva(uData);
+        const assinaturaPagaAtiva = superAdminCheck || infoAssReal.ativa;
+        const infoTesteReal = calcularPeriodoTeste(uData);
+        const emTesteGratuito = !superAdminCheck && !assinaturaPagaAtiva && infoTesteReal.emTeste;
 
-        if (rawPlanoId.includes('basico')) chavePlano = 'basico';
-        else if (rawPlanoId.includes('plus')) chavePlano = 'plus';
-        else chavePlano = 'premium';
+        const rawPlanoId = String(uData.planoId || '').toLowerCase();
+        let chavePlano = 'basico';
+        let isAnual = rawPlanoId.includes('anual') || String(uData.cicloAssinatura || uData.ciclo || '').toLowerCase() === 'anual';
+
+        if (rawPlanoId.includes('plus')) chavePlano = 'plus';
+        else if (rawPlanoId.includes('premium')) chavePlano = 'premium';
+        else chavePlano = 'basico';
 
         const infoPlano = PLANOS_INFO[chavePlano];
         const valorCiclo = isAnual ? infoPlano.anual : (parseFloat(uData.valorAssinatura) || infoPlano.mensal);
 
-        // Data de Renovação
-        let dataRenov = uData.dataRenovacao || uData.proximaCobranca || '';
-        if (!dataRenov) {
-          const hoje = new Date();
-          const renov = new Date(hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate());
-          dataRenov = renov.toLocaleDateString('pt-BR');
+        // Data de Renovação ou Fim do Teste real
+        let dataRenov = '';
+        if (superAdminCheck) {
+          dataRenov = 'Vitalício';
+        } else if (emTesteGratuito) {
+          dataRenov = infoTesteReal.dataFimFormatada;
+        } else if (uData.dataProximaCobranca || uData.dataRenovacao || uData.proximaCobranca) {
+          dataRenov = formatarDataExibicao(uData.dataProximaCobranca || uData.dataRenovacao || uData.proximaCobranca);
+        } else {
+          dataRenov = '—';
         }
 
         setPlanoAtual({
           chave: chavePlano,
-          nome: infoPlano.nome,
-          valor: valorCiclo,
+          nome: emTesteGratuito ? 'Degustação Gratuita VIP (7 dias)' : infoPlano.nome,
+          valor: emTesteGratuito ? 0 : valorCiclo,
           ciclo: isAnual ? 'anual' : 'mensal',
-          status: uData.statusAssinatura || (uData.assinaturaAtiva ? 'ativa' : 'ativa'),
+          status: superAdminCheck
+            ? 'ativa'
+            : emTesteGratuito
+              ? 'teste'
+              : assinaturaPagaAtiva
+                ? 'ativa'
+                : (uData.statusAssinatura || 'pendente'),
           dataRenovacao: dataRenov,
-          subscriptionId: uData.subscriptionId || `SUB-${idTenant.substring(0, 8).toUpperCase()}`
+          subscriptionId: emTesteGratuito
+            ? 'TESTE-7DIAS'
+            : (uData.subscriptionId || `SUB-${idTenant.substring(0, 8).toUpperCase()}`)
         });
 
         // Método de Pagamento / Recorrência
@@ -155,24 +173,22 @@ const GerenciarPagamento = () => {
           setModalidadeRecorrente('cartao');
         }
 
-        // Cartão Salvo
-        if (uData.cartaoRecorrente) {
+        // Cartão Salvo — NUNCA simular cartão falso 4242 para contas em teste ou PIX
+        if (uData.cartaoRecorrente && uData.cartaoRecorrente.ultimosDigitos) {
           setCartaoSalvo({
             possuiCartao: true,
-            ultimosDigitos: uData.cartaoRecorrente.ultimosDigitos || '4242',
+            ultimosDigitos: uData.cartaoRecorrente.ultimosDigitos,
             bandeira: uData.cartaoRecorrente.bandeira || 'visa',
             titular: uData.cartaoRecorrente.titular || usuarioLogado.displayName || 'TITULAR CADASTRADO',
-            validade: uData.cartaoRecorrente.validade || '12/28'
+            validade: uData.cartaoRecorrente.validade || '—'
           });
         } else {
-          // Se já assinou por cartão, simula o cartão principal cadastrado
-          const jaAssinante = uData.assinaturaAtiva === true || uData.statusAssinatura === 'ativa' || uData.plano === 'pago';
           setCartaoSalvo({
-            possuiCartao: jaAssinante,
-            ultimosDigitos: '4242',
-            bandeira: 'visa',
-            titular: (usuarioLogado.displayName || 'EMPRESA ASSINANTE').toUpperCase(),
-            validade: '12/28'
+            possuiCartao: false,
+            ultimosDigitos: '',
+            bandeira: '',
+            titular: '',
+            validade: ''
           });
         }
 
@@ -225,15 +241,15 @@ const GerenciarPagamento = () => {
             }
           });
 
-          // Se não houver logs anteriores, cria linha inicial da fatura ativa
-          if (faturas.length === 0) {
+          // Somente cria linha sintética se a conta REALMENTE tem pagamento aprovado registrado (nunca para contas em teste!)
+          if (faturas.length === 0 && assinaturaPagaAtiva && !superAdminCheck && uData.dataPagamento) {
             faturas.push({
               id: 'fat-inicial',
-              data: new Date().toLocaleDateString('pt-BR'),
+              data: formatarDataExibicao(uData.dataPagamento),
               hora: '10:00',
               descricao: `${infoPlano.nome} • ${isAnual ? 'Licença Anual' : 'Ciclo Mensal Atual'}`,
               valor: valorCiclo,
-              metodo: metodoDb.includes('boleto') ? 'Boleto Bancário' : 'Cartão de Crédito',
+              metodo: metodoDb.includes('boleto') ? 'Boleto Bancário' : metodoDb.includes('pix') ? 'PIX' : 'Cartão de Crédito',
               status: 'Pago & Aprovado',
               detalhes: 'Assinatura confirmada e ativa no Mercado Pago.',
               comprovanteNum: `FAT-${idTenant.substring(0, 8).toUpperCase()}`
@@ -243,17 +259,7 @@ const GerenciarPagamento = () => {
           setHistoricoFaturas(faturas);
         } catch (errLogs) {
           console.warn("Aviso ao buscar logs de faturas:", errLogs);
-          setHistoricoFaturas([{
-            id: 'fat-fallback',
-            data: new Date().toLocaleDateString('pt-BR'),
-            hora: '12:00',
-            descricao: `${infoPlano.nome} • Ciclo Ativo`,
-            valor: valorCiclo,
-            metodo: 'Cartão de Crédito',
-            status: 'Pago & Aprovado',
-            detalhes: 'Assinatura ativa e em dia.',
-            comprovanteNum: `FAT-${idTenant.substring(0, 8).toUpperCase()}`
-          }]);
+          setHistoricoFaturas([]);
         }
       } catch (err) {
         console.error("Erro ao carregar dados da página de gestão de pagamento:", err);
