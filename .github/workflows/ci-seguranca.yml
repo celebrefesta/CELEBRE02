@@ -1,4 +1,4 @@
-name: 🛡️ Celebre CI — Integridade & Segurança
+name: 🛡️ Celebre CI — Integridade, Regras & Testes E2E
 
 on:
   push:
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   frontend-build-e-seguranca:
-    name: Frontend Build, Segredos & Audit
+    name: Frontend Build, Vitest, Segredos & Audit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout do código
@@ -30,6 +30,9 @@ jobs:
       - name: Instalar dependências do Frontend
         run: npm ci
 
+      - name: Testes Unitários de Segurança, Validadores & Assinatura (Vitest)
+        run: npm test
+
       - name: Build de Produção (Vite)
         run: npm run build
 
@@ -37,7 +40,6 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            const path = require("path");
             const execSync = require("child_process").execSync;
 
             const tracked = execSync("git ls-files", { encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
@@ -94,7 +96,7 @@ jobs:
       - name: Validar sintaxe e carregamento das Cloud Functions
         run: |
           node --check functions/index.js
-          node -e "const fn = require('./functions/index.js'); const total = Object.keys(fn).length; console.log('Cloud Functions carregadas:', total); if (total < 16) process.exit(1);"
+          node -e "const fn = require('./functions/index.js'); const total = Object.keys(fn).length; console.log('Cloud Functions carregadas:', total); if (total < 17) process.exit(1);"
 
       - name: Auditoria de dependências das Cloud Functions (Bloqueia Altas e Críticas)
         run: npm --prefix functions audit --omit=dev --audit-level=high
@@ -144,3 +146,56 @@ jobs:
             }
             console.log("✅ Regras Firebase, 7 cabeçalhos HTTP de segurança e manifestos públicos 100% íntegros.");
           '
+
+  testes-regras-firebase:
+    name: Firebase Emulator Suite — Regras Multi-Tenant (Firestore & Storage)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Configurar Java 21 (para Firebase Emulator Suite)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Instalar dependências do projeto
+        run: npm ci
+
+      - name: Instalar Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Executar testes de invasão contra firestore.rules e storage.rules
+        run: npm run test:rules
+
+  testes-e2e-playwright:
+    name: Playwright — Smoke Tests E2E de Navegador
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependências do projeto
+        run: npm ci
+
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Build de Produção (Vite)
+        run: npm run build
+
+      - name: Executar Smoke Tests E2E no Chromium
+        run: npm run test:e2e

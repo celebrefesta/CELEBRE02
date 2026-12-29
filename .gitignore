@@ -35,6 +35,12 @@ dist-ssr
 *signing-key-info.txt
 scratch/
 
+# Relatórios de testes automatizados e logs de emuladores
+playwright-report/
+test-results/
+firestore-debug.log
+ui-debug.log
+
 # Memória local de achados abertos do Lagune
 /.lagune/memory/detect.md
 /.lagune/memory/plan.md
