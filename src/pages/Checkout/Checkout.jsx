@@ -9,7 +9,7 @@ import { CUPOM_OFICIAL_PRIMEIRO_ACESSO } from '../../utils/emailTrialService';
 import { obterAuthHeaders } from '../../utils/securityUtils';
 
 // 🔥 CONFIGURAÇÃO DE PRODUÇÃO MERCADO PAGO 🔥
-initMercadoPago('APP_USR-4c525755-f2c1-4e28-8c9e-020787a172a1', { locale: 'pt-BR' });
+initMercadoPago('APP_USR-ba2463ce-6f7e-4bb2-95f8-079890958277', { locale: 'pt-BR' });
 
 const Checkout = () => {
   const navigate = useNavigate();

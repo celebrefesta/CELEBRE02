@@ -6,8 +6,8 @@
 - ⚡ **Autenticação, Preço no Servidor, Idempotência de Webhook, CORS e Remoção de Segredos em Cloud Functions (`functions/index.js`)**
 - 🛡️ **Utilitário Central de Segurança (`src/utils/securityUtils.js`), Eliminação de 14 ReDoS, CSV Injection, XSS (SVG/`document.write`) e SRI**
 - 🔑 **Higiene do Repositório Git (`.gitignore` + Remoção de `.keystore`, `signing-key-info.txt` e `scratch/` do índice Git)**
-- 🔒 **16 de 20 Vulnerabilidades Fechadas no Lagune (100% do código + Storage + Secret Manager publicados em produção!)**
-- ☁️ **Firebase Secret Manager Ativo (`RESEND_API_KEY` + `MERCADOPAGO_ACCESS_TOKEN` via `defineSecret` Gen 2)**
+- 🔒 **19 de 20 Vulnerabilidades Fechadas no Lagune (Chaves Rotacionadas + HMAC-SHA256 Estrito Ativo em Produção!)**
+- ☁️ **Firebase Secret Manager Rotacionado (`RESEND_API_KEY` v2 + `MERCADOPAGO_ACCESS_TOKEN` v2 + `MERCADOPAGO_WEBHOOK_SECRET` v1 via `defineSecret` Gen 2)**
 - 🚀 **Deploy Completo Publicado em Produção (`hosting`, 16 `functions` Node 22 Gen 2, `firestore.rules`, `storage.rules` + exclusão definitiva de `consultarAssinaturaThiago`)**
 - 📱 **WhatsApp/SMS (Twilio, Z-API, Evolution) 100% Migrados para Cloud Function Autenticada com Proteção Anti-SSRF**
 - 🧹 **Eliminação de JSONP (`consultaCnpj.js`) e Limpeza de Artefatos Obsoletos (`SUBIR_PLAYSTORE_AMANHA.md`, `public/celebre.apk`)**
@@ -88,6 +88,11 @@
 * **Monitoramento 24h em Produção — Sentry React SDK com Proteção LGPD (29/12/2026)**:
   - Instalado `@sentry/react` e criado [src/instrument.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/instrument.js) ativo exclusivamente em produção (`celebrefesta.com.br`), com `sendDefaultPii: false`, amostragem leve de tracing (`tracesSampleRate: 0.2`) e filtro `beforeSend` removendo cabeçalhos `Authorization`/`Cookie`, CPFs, CNPJs e tokens antes do envio (LGPD).
   - Atualizado [src/main.jsx](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/main.jsx) com hooks nativos React 19 (`Sentry.reactErrorHandler()`) e `<Sentry.ErrorBoundary>` com tela de recuperação visual Celebre (evitando tela branca para clientes).
+* **Rotação Completa de Chaves & HMAC-SHA256 Estrito no Webhook Mercado Pago (29/12/2026)**:
+  - Gerada nova chave de produção no **Resend** (`RESEND_API_KEY` v2 no Firebase Secret Manager).
+  - Renovadas credenciais de produção no **Mercado Pago** (`MERCADOPAGO_ACCESS_TOKEN` v2 no Secret Manager + nova `Public Key` `APP_USR-ba2463ce-...` atualizada em `Checkout.jsx`, `AbaAssinaturaUso.jsx` e `GerenciarPagamento.jsx`).
+  - Cadastrado `MERCADOPAGO_WEBHOOK_SECRET` v1 no Secret Manager e vinculado via `defineSecret` em `webhookMercadoPago` ([functions/index.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/functions/index.js)) em modo **fail-closed** (`crypto.timingSafeEqual`).
+  - **Placar Lagune:** **19 de 20** achados oficialmente encerrados e arquivados em [.lagune/memory/history.md](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.lagune/memory/history.md) (restando apenas o aviso informativo de `postinstall` dos 5 pacotes oficiais Firebase/Vite).
 * **Verificação ao Vivo em Produção (`https://celebrefesta.com.br`)**:
   - `200 OK` com todos os 5 cabeçalhos de segurança ativos (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`).
   - `/.well-known/assetlinks.json` validado ao vivo com todas as 4 impressões digitais SHA-256 oficiais de `br.com.celebre.app`.
@@ -95,11 +100,11 @@
 
 ---
 
-## ⏳ 3. Checklist Final Restante (Ações Exclusivas nos Painéis Web Externos)
+## ⏳ 3. Checklist Final Restante (Apenas Painel Google Cloud / Resend)
 
-Com todo o código, dependências, Storage, Secret Manager e deploy já blindados e testados ao vivo em produção, restam apenas **2 ações que exigem seu login nos painéis externos**:
-1. **Rotação de Chaves + Webhook Secret (Resend & Mercado Pago)**: Gerar nova chave no painel do **Resend** e novo token + copiar Assinatura Secreta do Webhook no **Mercado Pago** para atualizarmos no Firebase Secret Manager (`RESEND_API_KEY`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`) e ativarmos rejeição estrita HMAC-SHA256.
-2. **Restrição da Web API Key + App Check (Google Cloud & Firebase Console)**: Restringir a Web API Key pública (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`) no Google Cloud Console e ativar o **Firebase App Check** (reCAPTCHA v3 em modo monitoramento inicial).
+Com **100% do código, rotação de chaves, HMAC-SHA256, Storage, Secret Manager, GitHub CI e Sentry** publicados e validados ao vivo em produção:
+1. **Resend**: Excluir as 3 chaves antigas no painel (agora que a versão 2 já está ativa em todas as Cloud Functions).
+2. **Google Cloud Console**: Restringir a Web API Key pública (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`) e, opcionalmente, ativar Firebase App Check.
 
 ---
 

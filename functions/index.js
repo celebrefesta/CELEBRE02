@@ -25,6 +25,7 @@ const { getAuth } = require("firebase-admin/auth");
 
 const RESEND_API_KEY_SECRET = defineSecret("RESEND_API_KEY");
 const MERCADOPAGO_ACCESS_TOKEN_SECRET = defineSecret("MERCADOPAGO_ACCESS_TOKEN");
+const MERCADOPAGO_WEBHOOK_SECRET_SECRET = defineSecret("MERCADOPAGO_WEBHOOK_SECRET");
 
 if (getApps().length === 0) {
     initializeApp();
@@ -106,9 +107,9 @@ function checarRateLimit(chave, maxReq = 10, janelaMs = 15 * 60 * 1000) {
 }
 
 function validarAssinaturaWebhookMP(req) {
-  const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+  const secret = MERCADOPAGO_WEBHOOK_SECRET_SECRET.value() || process.env.MERCADOPAGO_WEBHOOK_SECRET;
   if (!secret) {
-    return { valid: true, mode: "secret_unconfigured" };
+    return { valid: false, reason: "MERCADOPAGO_WEBHOOK_SECRET não configurado no Secret Manager" };
   }
   const xSignature = req.headers["x-signature"] || "";
   const xRequestId = req.headers["x-request-id"] || "";
@@ -834,7 +835,7 @@ async function deletarDadosDoUsuario(uid) {
 // 🔔 FUNÇÃO 3: WEBHOOK - ESCUTA PAGAMENTOS E ASSINATURAS DO MERCADO PAGO
 // ============================================================================
 
-exports.webhookMercadoPago = functions.https.onRequest({ secrets: [MERCADOPAGO_ACCESS_TOKEN_SECRET, RESEND_API_KEY_SECRET] }, (req, res) => {
+exports.webhookMercadoPago = functions.https.onRequest({ secrets: [MERCADOPAGO_ACCESS_TOKEN_SECRET, RESEND_API_KEY_SECRET, MERCADOPAGO_WEBHOOK_SECRET_SECRET] }, (req, res) => {
   cors(req, res, async () => {
     try {
       const action = req.body?.action || req.body?.type;

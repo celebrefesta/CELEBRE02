@@ -113,3 +113,24 @@
 - **Category:** Unrestricted Upload of File with Dangerous Type (CWE-434)
 - **What it is:** Várias telas enviam arquivos do usuário diretamente para o Firebase Storage (`whatsapp_anexos`, `comprovantes`, `aso_pdfs` e imagens de acervo/perfil), em parte concatenando o nome original `file.name` sem sanitização uniforme de nome, tipo real ou tamanho, e não existe arquivo `storage.rules` versionado no projeto para garantir restrições no servidor.
 - **Closed:** 2026-12-29
+
+### Hardcoded Resend API key exposed in frontend bundle and backend fallbacks
+
+- **Classification:** Critical
+- **Category:** Use of Hard-coded Credentials (CWE-798)
+- **What it is:** A chave de produção da API do Resend está codificada diretamente em seis serviços do frontend (reconstruída em tempo de execução e enviada no cabeçalho `Authorization` pelo navegador, inclusive via proxy local de desenvolvimento) e repetida como fallback fixo em múltiplos blocos do backend serverless.
+- **Closed:** 2026-12-29
+
+### Hardcoded Mercado Pago production token in backend and legacy frontend script
+
+- **Classification:** Critical
+- **Category:** Use of Hard-coded Credentials (CWE-798)
+- **What it is:** O Access Token de produção do Mercado Pago (`APP_USR-...`) está gravado em texto puro diretamente na inicialização do cliente de pagamento no backend e também em um script auxiliar deixado dentro da pasta de código-fonte do frontend.
+- **Closed:** 2026-12-29
+
+### Unverified and non-idempotent Mercado Pago webhook processing
+
+- **Classification:** High
+- **Category:** Insufficient Verification of Data Authenticity and Replay Abuse (CWE-345)
+- **What it is:** O endpoint de webhook do Mercado Pago não verifica a assinatura criptográfica `x-signature`, aceita a ação pública `sincronizar_manual` sem autenticação e não registra quais IDs de pagamento já foram processados; ao receber novamente um pagamento já aprovado cuja data de vencimento atual já esteja no futuro, o cálculo soma mais um mês ou ano sobre o vencimento existente.
+- **Closed:** 2026-12-29
