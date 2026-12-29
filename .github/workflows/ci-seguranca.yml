@@ -160,20 +160,23 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Configurar Java 25 (para Firebase Emulator Suite)
+      - name: Configurar Java 21 LTS (para Firebase Emulator Suite)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '25'
+          java-version: '21'
 
       - name: Instalar dependências do projeto
         run: npm ci
 
-      - name: Instalar Firebase CLI
-        run: npm install -g firebase-tools
+      - name: Instalar Firebase CLI (v15 compatível com Java 21 LTS)
+        run: npm install -g firebase-tools@15
 
       - name: Executar testes de invasão contra firestore.rules e storage.rules
-        run: npm run test:rules
+        run: |
+          java -version
+          firebase --version
+          npm run test:rules
 
   testes-e2e-playwright:
     name: Playwright — Smoke Tests E2E de Navegador
