@@ -1,6 +1,12 @@
 # 🛡️ Resumo Executivo & Técnico: Auditoria Completa de Segurança, Instalação do Lagune & Blindagem Geral (Firestore, Functions, Frontend e Git)
 
 > [!IMPORTANT]
+> **📍 PONTO DE RETOMADA DA PRÓXIMA SESSÃO — CONTINUAR POR ESTA PÁGINA:**
+> - **Página ativa de trabalho:** **Controle Geral & Moderação Master** ([ControleGeral.jsx](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/pages/Admin/ControleGeral.jsx)) + **Faturas & Auditoria** ([AbaFaturamentoAdmin.jsx](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/pages/Admin/AbaFaturamentoAdmin.jsx)) + ciclo completo de **Assinaturas** (`AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx`, `Checkout.jsx`, `periodoTesteUtils.js`, `functions/index.js`).
+> - **Onde paramos (29/12/2026 — 19h15 BRT):** Acabamos de separar oficialmente **🎁 Cortesia VIP (Presente Admin · R$ 0,00)** de **💳 Pagante Real (Mercado Pago)** e corrigir a restauração da data real de cadastro (`Thiago` → `14/05/2026`, `Teste Celebre` via equipe/config/Auth). **Ainda há melhorias/ajustes pendentes nesta página do Controle Geral** para continuar assim que retomarmos!
+> - **Também na fila após concluir o Controle Geral:** teste real ponta a ponta de criação de conta nova (confirmar chegada do e-mail de boas-vindas Resend) + pagamento real PIX/Cartão Mercado Pago + e-mail de confirmação.
+
+> [!IMPORTANT]
 > **⏰ LEMBRETE AGENDADO (A PARTIR DE 31/12/2026 — 14h30 BRT / 48h após registro do App Check em 29/12/2026):**
 > **AVISAR A USUÁRIA ASSIM QUE ABRIR A SESSÃO APÓS ESTA DATA:**
 > Acessar o **Firebase Console → App Check → APIs**, confirmar se o tráfego de `celebrefesta.com.br` está aparecendo como **Verificado** e só então clicar em **Aplicar (Enforce)** no **Firestore** e no **Storage** (e depois remover este lembrete!).
@@ -25,9 +31,9 @@
 - Serviços de e-mail (`emailSegurancaService.js`, `emailInatividadeService.js`, `emailReativacaoService.js`, `emailTrialService.js`, `emailExclusaoService.js`, `planoComunicadoService.js`, `notificacoesDispatchService.js`)
 - Páginas blindadas (`ControleGeral.jsx`, `AbaAuditoriaAntiChurn.jsx`, `AbaFaturamentoAdmin.jsx`, `Moodboard.jsx`, `Checkout.jsx`, `Configuracoes.jsx`, `AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx`, `AbaBackup.jsx`, `AbaCatalogoEstoque.jsx`, `AbaMarketing.jsx`, `Clientes.jsx`, `Financeiro.jsx`, `NovoLancamento.jsx`, `Locacoes.jsx`, `NovaLocacao.jsx`, `Compras.jsx`, `Logistica.jsx`, `GestaoASO.jsx`)
 
-**Data de Conclusão:** 29/12/2026 — 14h38 (BRT)  
-**Status dos Módulos:** 🔒 PUBLICADO, AUDITADO & BLINDADO EM PRODUÇÃO (Compliance AGENTS.md — 0 arquivos CSS congelados alterados)  
-**Validação Técnica Final:** `Lagune (20/20 fechados · 0 achados abertos · dependency: no risks · network: safe · no template drift)` ✅ · `Vitest (25/25)` ✅ · `Firebase Rules Emulator (12/12)` ✅ · `Playwright E2E (6/6)` ✅ · `Vite Build (0 erros)` ✅ · `Cloud Functions (17/17)` ✅ · `npm audit` (0 críticas frontend, 0 críticas/altas backend) ✅
+**Data de Conclusão:** 29/12/2026 — 19h15 (BRT)  
+**Status dos Módulos:** 🔒 PUBLICADO, AUDITADO & BLINDADO EM PRODUÇÃO (Compliance AGENTS.md — 0 arquivos CSS congelados alterados · Retomar por **Controle Geral & Assinaturas**)  
+**Validação Técnica Final:** `Lagune (20/20 fechados · 0 achados abertos · dependency: no risks · network: safe · no template drift)` ✅ · `Vitest (27/27)` ✅ · `Firebase Rules Emulator (12/12)` ✅ · `Playwright E2E (7/7)` ✅ · `Vite Build (0 erros)` ✅ · `Cloud Functions (17/17)` ✅ · `npm audit` (0 críticas frontend, 0 críticas/altas backend) ✅
 
 ---
 
@@ -120,17 +126,19 @@
 
 ---
 
-## ⏳ 3. Checklist Final Restante (Apenas 1 Item — Daqui 48h)
+## ⏳ 3. Pontos de Continuidade & Checklist Restante
 
-Com **100% do código, rotação de chaves, HMAC-SHA256, Storage, Secret Manager, GitHub CI (4/4 🟢), Vitest (25/25), Firebase Emulator Suite (12/12), Playwright E2E (6/6), Lagune (20/20), Snyk (0 Critical), Sentry, UptimeRobot, Firebase App Check (Fraud Defense ✓ Registrado), Web API Key restrita (6 domínios + 26 APIs), Alerta de Orçamento Google Cloud (R$ 100 / 50-90-100%) e Backup Diário + PITR do Firestore (14 dias + 7 dias minuto a minuto)** concluídos:
-1. **Firebase App Check Console (a partir de 31/12/2026 — 48h de monitoramento):** Verificar no painel **App Check → APIs** que o tráfego de `celebrefesta.com.br` está 100% verificado e ativar **Aplicar (Enforce)** em Firestore e Storage.
+1. **📍 Próxima Sessão — Continuar pela página Controle Geral & Moderação Master (`ControleGeral.jsx`):** Revisar e concluir os demais ajustes desejados pela usuária nesta tela (gestão de contas, cortesias, filtros, ações e auditoria de assinaturas).
+2. **💳 Teste Real Ponta a Ponta (Pós-Ajustes):** Criar conta nova de teste para validar entrega do e-mail de boas-vindas Resend + gerar PIX/Cartão real no Mercado Pago para validar aprovação e e-mail de confirmação.
+3. **⏰ Firebase App Check Console (a partir de 31/12/2026 — 48h de monitoramento):** Verificar no painel **App Check → APIs** que o tráfego de `celebrefesta.com.br` está 100% verificado e ativar **Aplicar (Enforce)** em Firestore e Storage.
 
 ---
 
 ## ✅ 4. Validação Técnica de Build, Deploy & Versionamento
 
-- **Backend Syntax Check & Secrets**: `defineSecret("RESEND_API_KEY")` e `defineSecret("MERCADOPAGO_ACCESS_TOKEN")` criados (versão 1) e vinculados com acesso IAM concedido no Google Secret Manager.
+- **Backend Syntax Check & Secrets**: `defineSecret("RESEND_API_KEY")`, `defineSecret("MERCADOPAGO_ACCESS_TOKEN")` e `defineSecret("MERCADOPAGO_WEBHOOK_SECRET")` ativos no Google Secret Manager (17/17 Cloud Functions Node.js 22 Gen 2).
+- **Testes Automatizados (46/46 verdes)**: `Vitest` (`27/27`), `Firebase Rules Emulator` (`12/12`) e `Playwright E2E` (`7/7`).
 - **Compilação de Produção**: `npm run build` aprovado com **0 erros**.
-- **Deploy Firebase Completo**: `storage.rules`, `firestore.rules`, 16 Cloud Functions (Node.js 22 2nd Gen, incluindo exclusão definitiva de `consultarAssinaturaThiago`) e `hosting` (156 arquivos + cabeçalhos HTTP de segurança) publicados em produção (`Deploy complete!`).
-- **Lagune Security Chain**: **16 de 20** achados comprovadamente fechados em `.lagune/memory/history.md` (`no template drift found`).
-- **Git / GitHub**: Versionamento sincronizado na branch `main` (`origin/main`) sem chaves `.keystore` nem `scratch/` no repositório.
+- **Deploy Firebase Completo**: `hosting`, `firestore.rules`, `storage.rules` e todas as 17 Cloud Functions publicadas em produção (`https://celebrefesta.com.br` — `Deploy complete!`).
+- **Lagune Security Chain**: **20 de 20** achados comprovadamente fechados em `.lagune/memory/history.md` (`no template drift found`).
+- **Git / GitHub**: Todo o sistema salvo e sincronizado na branch `main` (`origin/main`) com `working tree clean`.

@@ -958,7 +958,14 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
   - **Correção Aba Assinatura e Uso (Período de Teste) & Autofill Cadastro (18h02 BRT):** Corrigido bug de desestruturação de `obterMelhorContaPorEmail` em `AbaAssinaturaUso.jsx` que fazia contas em teste gratuito exibirem fallback de "Plano Premium R$ 99,90 — Cobrança automática no cartão" e e-mail "-"; agora exibe **Degustação Gratuita VIP (7 dias) — R$ 0,00**, `Nenhum método cadastrado`, `TESTE-7DIAS` e aviso transparente de zero cobrança automática; removidos os 4 cards de consumo do topo da aba a pedido da usuária; blindados `Cadastro.jsx` (`autoComplete` + filtro anti-e-mail em `nomeExibicao`) e `Topbar.jsx`, com deploy em produção (`firebase deploy --only hosting`).
 
-  - **Auditoria & Reconstrução Completa do Ciclo de Assinaturas + Separação Oficial Cortesia VIP vs Pagante Real (19h08 BRT):** Implementada diferenciação completa ponta a ponta entre **🎁 Cortesia VIP / Presente (Admin)** (`R$ 0,00`, sem cobrança automática, sem cartão fictício, excluído do KPI `PAGANTES` e do MRR) e **💳 Assinatura Paga Real (Mercado Pago)** (`idPagamento`/`subscriptionId` + `isCortesia: false, origemAssinatura: 'mercadopago'`) em `periodoTesteUtils.js` (`verificarSeEhCortesia` — **27/27 testes Vitest**), `ControleGeral.jsx`, `AbaFaturamentoAdmin.jsx`, `AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx` e `functions/index.js`; além de restauração automática de datas antigas cruzando Firebase Auth + `configuracoes_empresa` + equipe vinculada em `sincronizarContasAuth` e `ControleGeral.jsx`.
+  - **Auditoria & Reconstrução Completa do Ciclo de Assinaturas + Separação Oficial Cortesia VIP vs Pagante Real (19h15 BRT):** Implementada diferenciação completa ponta a ponta entre **🎁 Cortesia VIP / Presente (Admin)** (`R$ 0,00`, sem cobrança automática, sem cartão fictício, excluído do KPI `PAGANTES` e do MRR) e **💳 Assinatura Paga Real (Mercado Pago)** (`idPagamento`/`subscriptionId` + `isCortesia: false, origemAssinatura: 'mercadopago'`) em `periodoTesteUtils.js` (`verificarSeEhCortesia` — **27/27 testes Vitest**), `ControleGeral.jsx`, `AbaFaturamentoAdmin.jsx`, `AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx` e `functions/index.js`; além de restauração automática de datas antigas cruzando Firebase Auth + `configuracoes_empresa` + equipe vinculada em `sincronizarContasAuth` e `ControleGeral.jsx`.
 
-> **⏱️ Última atualização:** 29/12/2026 — 19h08 (BRT)  
+### 📍 Ponto de Retomada para a Próxima Sessão
+- **Página para continuar trabalhando:** **Controle Geral & Moderação Master** (`src/pages/Admin/ControleGeral.jsx`) — ainda existem ajustes e melhorias pendentes para finalizarmos nesta tela e no fluxo de assinaturas/cortesias.
+- **Próximos passos na sequência:**
+  1. Concluir os ajustes pendentes na página **Controle Geral** junto com a usuária.
+  2. Executar o **teste real ponta a ponta** de criação de nova conta (validar chegada do e-mail de boas-vindas Resend) + pagamento PIX/Cartão Mercado Pago + e-mail de confirmação.
+  3. **A partir de 31/12/2026 (48h):** Conferir tráfego verificado em **Firebase Console → App Check → APIs** e ativar **Aplicar (Enforce)** no Firestore e Storage.
+
+> **⏱️ Última atualização:** 29/12/2026 — 19h15 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
