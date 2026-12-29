@@ -211,8 +211,9 @@ const TravaSeguranca = ({ children, modulo, recursoExigido }) => {
             }
         } else {
             if (!isFuncionarioReal) {
-                // Auto-cura instantânea para novas contas do Google ou e-mail
-                const dataAtual = new Date();
+                // Auto-cura instantânea preservando a data real de criação no Firebase Auth
+                const dataCriacaoAuth = user.metadata?.creationTime ? new Date(user.metadata.creationTime) : new Date();
+                const dataAtual = isNaN(dataCriacaoAuth.getTime()) ? new Date() : dataCriacaoAuth;
                 const dataFimTeste = new Date(dataAtual);
                 dataFimTeste.setDate(dataFimTeste.getDate() + 7);
                 const nomePadrao = user.displayName || (emailLimpo ? emailLimpo.split('@')[0] : 'Usuário');
@@ -234,6 +235,8 @@ const TravaSeguranca = ({ children, modulo, recursoExigido }) => {
 
                 ownDocSnap = await getDoc(doc(db, "usuarios", user.uid));
             } else {
+                const dataCriacaoFunc = user.metadata?.creationTime ? new Date(user.metadata.creationTime) : new Date();
+                const isoCriacaoFunc = isNaN(dataCriacaoFunc.getTime()) ? new Date().toISOString() : dataCriacaoFunc.toISOString();
                 await setDoc(doc(db, "usuarios", user.uid), {
                   email: emailLimpo,
                   nomeCompleto: user.displayName || emailLimpo,
@@ -241,7 +244,8 @@ const TravaSeguranca = ({ children, modulo, recursoExigido }) => {
                   role: 'funcionario',
                   tenantId: tenantId,
                   statusConta: 'ativo',
-                  criadoEm: new Date().toISOString()
+                  dataCadastro: isoCriacaoFunc,
+                  criadoEm: isoCriacaoFunc
                 }, { merge: true });
             }
         }
@@ -541,8 +545,9 @@ const AppContent = () => {
                 await setDoc(userDocRef, updates, { merge: true });
               }
             } else {
-              // Se não existe, cria um perfil de owner padrão com 7 dias VIP
-              const dataAtual = new Date();
+              // Se não existe, cria um perfil de owner preservando a data real de criação no Firebase Auth
+              const dataCriacaoAuth = user.metadata?.creationTime ? new Date(user.metadata.creationTime) : new Date();
+              const dataAtual = isNaN(dataCriacaoAuth.getTime()) ? new Date() : dataCriacaoAuth;
               const dataFimTeste = new Date(dataAtual);
               dataFimTeste.setDate(dataFimTeste.getDate() + 7);
               const emailLimpo = user.email ? user.email.toLowerCase().trim() : '';

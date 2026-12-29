@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../../firebaseConfig';
-import { collection, getDocs, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, query, where } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, updateDoc, deleteDoc, setDoc, addDoc, query, where, serverTimestamp } from 'firebase/firestore';
 import { getAuth, sendPasswordResetEmail } from 'firebase/auth';
 import { ORNAMENTOS_FESTA } from '../Moodboard/Moodboard';
 import { 
@@ -599,25 +599,26 @@ const ControleGeral = () => {
   const sincronizarContas = async () => {
     setSincronizando(true);
     try {
-      let cloudMsg = '';
-      try {
-        const headers = await obterAuthHeaders();
-        const resp = await fetch('https://us-central1-celebre-9f5c9.cloudfunctions.net/sincronizarContasAuth', {
-          method: 'POST',
-          headers
-        });
-        if (resp.ok) {
-          const dados = await resp.json();
-          cloudMsg = `• Contas no Firebase Auth: ${dados.totalAuthUsers || 0}\n• Novas contas adicionadas: ${dados.sincronizados || 0}\n• Contas atualizadas: ${dados.atualizados || 0}`;
-        }
-      } catch (errCloud) {
-        console.warn("Função na nuvem ainda em implantação ou offline, executando sincronização direta:", errCloud);
+      const headers = await obterAuthHeaders();
+      const resp = await fetch('https://us-central1-celebre-9f5c9.cloudfunctions.net/sincronizarContasAuth', {
+        method: 'POST',
+        headers
+      });
+      const dados = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(dados.error || dados.details || `Erro HTTP ${resp.status}`);
       }
-      alert(`✅ Sincronização de contas do Google/Auth concluída com sucesso!\n\n${cloudMsg ? cloudMsg + '\n\n' : ''}Todas as contas foram atualizadas na tabela.`);
+      const cloudMsg = [
+        `• Contas no Firebase Auth: ${dados.totalAuthUsers || 0}`,
+        `• Novas contas adicionadas: ${dados.sincronizados || 0}`,
+        `• Contas atualizadas: ${dados.atualizados || 0}`,
+        `• Datas de cadastro restauradas: ${dados.datasRestauradas || 0}`
+      ].join('\n');
+      alert(`✅ Sincronização de contas do Google/Auth concluída com sucesso!\n\n${cloudMsg}\n\nTodas as contas foram atualizadas na tabela.`);
       await carregarDados();
     } catch (err) {
       console.error("Erro ao sincronizar contas:", err);
-      alert(`Erro ao sincronizar contas: ${err.message}`);
+      alert(`❌ Erro ao sincronizar contas: ${err.message}`);
     } finally {
       setSincronizando(false);
     }
@@ -771,10 +772,28 @@ const ControleGeral = () => {
           nomePlano = `${nomePlano} (Equipe ${nomePatrao})`;
         }
 
-        // 📅 Data real de criação da PRÓPRIA conta (nunca confundida com reativação nem com data de outra conta)
-        const rawDateCriacaoPropria = data.criadoEm || data.createdAt || data.dataCadastro || dadosTarget.criadoEm || dadosTarget.dataCadastro;
+        // 📅 Data real de criação da PRÓPRIA conta: escolhe sempre a data MAIS ANTIGA válida do próprio documento
+        // (evita que uma reativação ou gravação posterior de criadoEm/dataCadastro faça uma conta antiga parecer NOVA)
+        const candidatasProprias = [data.dataCadastro, data.criadoEm, data.createdAt]
+          .map(v => ({ raw: v, dt: parseDataGenerica(v) }))
+          .filter(item => item.dt && !isNaN(item.dt.getTime()))
+          .sort((a, b) => a.dt.getTime() - b.dt.getTime());
+
+        const candidatasFallback = candidatasProprias.length > 0
+          ? candidatasProprias
+          : [dadosTarget.dataCadastro, dadosTarget.criadoEm, dadosTarget.createdAt]
+              .map(v => ({ raw: v, dt: parseDataGenerica(v) }))
+              .filter(item => item.dt && !isNaN(item.dt.getTime()))
+              .sort((a, b) => a.dt.getTime() - b.dt.getTime());
+
+        const rawDateCriacaoPropria = candidatasFallback[0]?.raw || null;
         const dataCadastroFormatada = formatarDataExibicao(rawDateCriacaoPropria);
-        const infoNovo = calcularSeEhNovo(rawDateCriacaoPropria);
+        const infoNovoBruto = calcularSeEhNovo(rawDateCriacaoPropria);
+        // Funcionários vinculados à equipe de uma empresa existente, Admin ou contas suspensas NUNCA são "Novo Cliente"
+        const isNovoReal = infoNovoBruto.isNovo && !isFuncionarioVinculado && status !== 'admin' && !isSuspenso;
+        const infoNovo = isNovoReal
+          ? infoNovoBruto
+          : { isNovo: false, rotulo: '', diffDias: infoNovoBruto.diffDias };
 
         const isAssinantePago = !isSuspenso && pagou;
 
@@ -986,6 +1005,7 @@ const ControleGeral = () => {
         statusAssinatura: isPagoOuVip ? (membroEdicao.statusAssinatura || 'ativa') : (membroEdicao.statusAssinatura || 'inativa'),
         statusConta: isPagoOuVip ? 'ativo' : (membroEdicao.statusConta || 'ativo'),
         dataCadastro: dataCadastroIso,
+        ...(dataCadastroIso ? { criadoEm: dataCadastroIso } : {}),
         dataFimTeste: dataFimIso,
         dataPagamento: membroEdicao.dataPagamento || (isPagoOuVip ? agoraIso : null),
         dataProximaCobranca: dataProxIso

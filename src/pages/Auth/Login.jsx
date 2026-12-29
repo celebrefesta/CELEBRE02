@@ -184,7 +184,8 @@ const Login = () => {
             // Consulta global restrita pelas regras de segurança
           }
 
-          const dataAtual = new Date();
+          const dataCriacaoAuth = user.metadata?.creationTime ? new Date(user.metadata.creationTime) : new Date();
+          const dataAtual = isNaN(dataCriacaoAuth.getTime()) ? new Date() : dataCriacaoAuth;
           const dataFimTeste = new Date(dataAtual);
           dataFimTeste.setDate(dataFimTeste.getDate() + 7);
 
@@ -199,7 +200,7 @@ const Login = () => {
             planoId: 'plano_basico',
             statusConta: 'ativo',
             assinaturaAtiva: false,
-            criadoEm: serverTimestamp()
+            criadoEm: dataAtual.toISOString()
           };
 
           if (isAlias) {
@@ -489,7 +490,8 @@ const Login = () => {
       const userDocRef = doc(db, 'usuarios', user.uid);
       const userDocSnap = await getDoc(userDocRef);
 
-      const dataAtual = new Date();
+      const dataCriacaoAuthGoogle = user.metadata?.creationTime ? new Date(user.metadata.creationTime) : new Date();
+      const dataAtual = isNaN(dataCriacaoAuthGoogle.getTime()) ? new Date() : dataCriacaoAuthGoogle;
       const dataFimTeste = new Date(dataAtual);
       dataFimTeste.setDate(dataFimTeste.getDate() + 7);
 
@@ -508,7 +510,7 @@ const Login = () => {
           statusConta: docPrincipalExistente?.statusConta || 'ativo',
           assinaturaAtiva: docPrincipalExistente?.assinaturaAtiva || false,
           authProvider: 'google.com',
-          criadoEm: serverTimestamp()
+          criadoEm: docPrincipalExistente?.dataCadastro || dataAtual.toISOString()
         };
 
         if (isAlias) {

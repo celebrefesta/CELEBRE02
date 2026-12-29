@@ -1388,15 +1388,32 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
 
       const usersSnap = await db.collection("usuarios").get();
       const existingDocsMap = new Map();
+      const existingDocsByEmail = new Map();
       usersSnap.docs.forEach(d => {
-        existingDocsMap.set(d.id, d.data());
+        const dData = d.data();
+        existingDocsMap.set(d.id, dData);
+        const em = dData.email ? String(dData.email).toLowerCase().trim() : '';
+        if (em) {
+          if (!existingDocsByEmail.has(em)) existingDocsByEmail.set(em, []);
+          existingDocsByEmail.get(em).push({ id: d.id, data: dData });
+        }
       });
+
+      const parseMsSeguro = (val) => {
+        if (!val) return NaN;
+        if (typeof val.toDate === 'function') return val.toDate().getTime();
+        if (typeof val._seconds === 'number') return val._seconds * 1000;
+        const parsed = new Date(val);
+        return isNaN(parsed.getTime()) ? NaN : parsed.getTime();
+      };
 
       let sincronizados = 0;
       let atualizados = 0;
+      let datasRestauradas = 0;
       const registros = [];
 
       const dataAtual = new Date();
+      const UMA_HORA_MS = 60 * 60 * 1000;
 
       for (const authUser of authUsers) {
         const uid = authUser.uid;
@@ -1404,12 +1421,15 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
         const nome = authUser.displayName || (email ? email.split('@')[0] : 'Usuário Google');
         const provider = authUser.providerData?.[0]?.providerId || 'google.com';
 
-        const creationIso = authUser.metadata.creationTime 
-          ? new Date(authUser.metadata.creationTime).toISOString() 
-          : (authUser.createdAt ? new Date(Number(authUser.createdAt)).toISOString() : dataAtual.toISOString());
+        const creationDateRaw = authUser.metadata.creationTime
+          ? new Date(authUser.metadata.creationTime)
+          : (authUser.createdAt ? new Date(Number(authUser.createdAt)) : dataAtual);
+        const creationDate = isNaN(creationDateRaw.getTime()) ? dataAtual : creationDateRaw;
+        const creationIso = creationDate.toISOString();
+        const creationMs = creationDate.getTime();
 
-        const dataFimReal = new Date(new Date(creationIso).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
-        const emTeste = new Date(dataAtual) < new Date(dataFimReal);
+        const dataFimReal = new Date(creationMs + 7 * 24 * 60 * 60 * 1000).toISOString();
+        const emTeste = dataAtual.getTime() < new Date(dataFimReal).getTime();
 
         if (!existingDocsMap.has(uid)) {
           // Cria o documento do usuário com data real da autenticação
@@ -1445,38 +1465,56 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
           sincronizados++;
           registros.push({ uid, email, acao: 'criado' });
         } else {
-          // Já existe, verifica se precisa de ajustes
-          const docData = existingDocsMap.get(uid);
-          const updates = {};
-          if (email && docData.email !== email) {
-            updates.email = email;
-          }
-          // Restaura a data real imutável de criação do Firebase Auth se ausente OU se foi sobrescrita por uma data posterior (>24h depois da criação real)
-          const dataCadastroAtualMs = docData.dataCadastro ? new Date(docData.dataCadastro).getTime() : NaN;
-          const creationMs = creationDate.getTime();
-          const dataCadastroCorrompida = isNaN(dataCadastroAtualMs) || (dataCadastroAtualMs - creationMs > 24 * 60 * 60 * 1000);
-          if (dataCadastroCorrompida || uid === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
-            updates.dataCadastro = creationIso;
-            updates.criadoEm = creationIso;
-            if (!docData.dataFimTeste) {
-              updates.dataFimTeste = dataFimReal;
+          // Já existe, verifica se precisa de ajustes (UID direto + eventuais docs legados do mesmo e-mail)
+          const docsParaVerificar = [{ id: uid, data: existingDocsMap.get(uid) }];
+          if (email && existingDocsByEmail.has(email)) {
+            for (const itemEmail of existingDocsByEmail.get(email)) {
+              if (itemEmail.id !== uid) docsParaVerificar.push(itemEmail);
             }
           }
 
-          if (Object.keys(updates).length > 0) {
-            await db.collection("usuarios").doc(uid).update(updates);
-            atualizados++;
-            registros.push({ uid, email, acao: 'atualizado', updates });
+          for (const alvo of docsParaVerificar) {
+            const docData = alvo.data || {};
+            const updates = {};
+            if (alvo.id === uid && email && docData.email !== email) {
+              updates.email = email;
+            }
+
+            // Restaura a data real imutável de criação do Firebase Auth se ausente OU se foi sobrescrita por uma data posterior (>1h depois da criação real)
+            const dataCadastroAtualMs = parseMsSeguro(docData.dataCadastro);
+            const criadoEmAtualMs = parseMsSeguro(docData.criadoEm);
+            const dataCadastroCorrompida = isNaN(dataCadastroAtualMs) || (dataCadastroAtualMs - creationMs > UMA_HORA_MS);
+            const criadoEmCorrompido = isNaN(criadoEmAtualMs) || (criadoEmAtualMs - creationMs > UMA_HORA_MS);
+
+            if (dataCadastroCorrompida || criadoEmCorrompido || alvo.id === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
+              if (dataCadastroCorrompida || alvo.id === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
+                updates.dataCadastro = creationIso;
+              }
+              if (criadoEmCorrompido || alvo.id === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
+                updates.criadoEm = creationIso;
+              }
+              if (!docData.dataFimTeste) {
+                updates.dataFimTeste = dataFimReal;
+              }
+              datasRestauradas++;
+            }
+
+            if (Object.keys(updates).length > 0) {
+              await db.collection("usuarios").doc(alvo.id).update(updates);
+              atualizados++;
+              registros.push({ uid: alvo.id, email, acao: 'atualizado', updates });
+            }
           }
         }
       }
 
-      console.log(`Sincronização finalizada: ${sincronizados} criados, ${atualizados} atualizados.`);
+      console.log(`Sincronização finalizada: ${sincronizados} criados, ${atualizados} atualizados, ${datasRestauradas} datas restauradas.`);
       return res.status(200).send({
         success: true,
         totalAuthUsers: authUsers.length,
         sincronizados,
         atualizados,
+        datasRestauradas,
         registros
       });
 
