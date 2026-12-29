@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAuth } from 'firebase/auth';
 import { doc, getDoc, updateDoc, collection, query, where, getDocs, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebaseConfig';
-import { calcularPeriodoTeste, verificarAssinaturaAtiva, parseDataGenerica, obterMelhorContaPorEmail } from '../../utils/periodoTesteUtils';
+import { calcularPeriodoTeste, verificarAssinaturaAtiva, verificarSeEhCortesia, parseDataGenerica, obterMelhorContaPorEmail } from '../../utils/periodoTesteUtils';
 import { aplicarCorDestaqueGlobal } from '../../utils/themeUtils';
 import { formatCPF } from '../../utils/mascaras';
 import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
@@ -747,15 +747,18 @@ const AbaAssinaturaUso = ({
   const infoPlanoAtual = resolverPlanoInfo(dadosUsuario, assinatura);
   const infoAssinaturaReal = verificarAssinaturaAtiva(dadosUsuario || assinatura);
   const temAssinaturaPagaAtiva = isSuperAdmin || infoAssinaturaReal.ativa;
+  const emCortesiaVip = !isSuperAdmin && temAssinaturaPagaAtiva && verificarSeEhCortesia(dadosUsuario || assinatura);
   const infoTesteAtual = dadosUsuario ? calcularPeriodoTeste(dadosUsuario) : null;
   const emPeriodoTeste = !isSuperAdmin && !temAssinaturaPagaAtiva && Boolean(infoTesteAtual?.emTeste);
 
   const planoNomeAtual = emPeriodoTeste
     ? 'Degustação Gratuita VIP (7 dias)'
-    : infoPlanoAtual.nome;
-  const precoMensalAtual = emPeriodoTeste ? '0,00' : infoPlanoAtual.preco;
+    : emCortesiaVip
+      ? `${infoPlanoAtual.nome} (Cortesia VIP)`
+      : infoPlanoAtual.nome;
+  const precoMensalAtual = (emPeriodoTeste || emCortesiaVip) ? '0,00' : infoPlanoAtual.preco;
   const planoAtualKey = infoPlanoAtual.key;
-  const isUsuarioAnualAtual = !emPeriodoTeste && infoPlanoAtual.isAnual;
+  const isUsuarioAnualAtual = !emPeriodoTeste && !emCortesiaVip && infoPlanoAtual.isAnual;
   const emailFaturaExibicao = (novoEmail && novoEmail !== '-' ? novoEmail : '')
     || dadosUsuario?.emailCobranca
     || dadosUsuario?.email
@@ -763,7 +766,9 @@ const AbaAssinaturaUso = ({
     || '—';
   const metodoPagamentoExibicao = emPeriodoTeste
     ? 'Nenhum método cadastrado'
-    : (dadosUsuario?.metodoPagamento || assinatura?.metodoPagamento || 'Mercado Pago (Cartão / PIX)');
+    : emCortesiaVip
+      ? 'Cortesia VIP (Presente)'
+      : (dadosUsuario?.metodoPagamento || assinatura?.metodoPagamento || 'Mercado Pago (Cartão / PIX)');
 
   // 📅 Cálculo dinâmico das datas do recibo de pagamento e histórico
   const obterDatasRecibo = (faturaCustom = {}) => {
@@ -1198,18 +1203,22 @@ const AbaAssinaturaUso = ({
                     ? 'Plano Master Ativo'
                     : emPeriodoTeste
                       ? 'Período de Teste Ativo'
-                      : temAssinaturaPagaAtiva
-                        ? 'Assinatura Ativa'
-                        : (assinatura?.status && assinatura.status !== 'Carregando...' ? assinatura.status : 'Assinatura Pendente')}
+                      : emCortesiaVip
+                        ? 'Cortesia VIP Ativa'
+                        : temAssinaturaPagaAtiva
+                          ? 'Assinatura Ativa'
+                          : (assinatura?.status && assinatura.status !== 'Carregando...' ? assinatura.status : 'Assinatura Pendente')}
                 </span>
                 <span className="plano-tipo-badge">
                   {isSuperAdmin
                     ? 'PAINEL MASTER VITALÍCIO'
                     : emPeriodoTeste
                       ? 'TESTE GRATUITO · 7 DIAS'
-                      : isUsuarioAnualAtual
-                        ? 'LICENÇA ANUAL'
-                        : 'ASSINATURA MENSAL'}
+                      : emCortesiaVip
+                        ? 'CORTESIA VIP · SEM COBRANÇA'
+                        : isUsuarioAnualAtual
+                          ? 'LICENÇA ANUAL'
+                          : 'ASSINATURA MENSAL'}
                 </span>
                 {dataCriacaoConta && (
                   <span className="plano-criacao-tag">
@@ -1223,11 +1232,11 @@ const AbaAssinaturaUso = ({
                 {!isSuperAdmin ? (
                   <div className="plano-hero-preco">
                     <span className="preco-rotulo">
-                      {emPeriodoTeste ? 'Valor no teste:' : 'Valor da assinatura:'}
+                      {emPeriodoTeste ? 'Valor no teste:' : emCortesiaVip ? 'Valor da cortesia:' : 'Valor da assinatura:'}
                     </span>
                     <strong className="preco-valor">R$ {precoMensalAtual}</strong>
                     <span className="preco-ciclo">
-                      {emPeriodoTeste ? '(sem cobrança)' : (isUsuarioAnualAtual ? '/ano' : '/mês')}
+                      {emPeriodoTeste || emCortesiaVip ? '(sem cobrança)' : (isUsuarioAnualAtual ? '/ano' : '/mês')}
                     </span>
                   </div>
                 ) : (
@@ -1270,7 +1279,9 @@ const AbaAssinaturaUso = ({
                   ? 'Licença Celebre:'
                   : emPeriodoTeste
                     ? 'Término do Teste Gratuito:'
-                    : 'Data de Renovação / Vencimento:'}
+                    : emCortesiaVip
+                      ? 'Vigência da Cortesia VIP:'
+                      : 'Data de Renovação / Vencimento:'}
               </span>
               <span className="vencimento-data-destaque">
                 {estatisticasReais.dataRenovacao || '—'}
@@ -1291,7 +1302,9 @@ const AbaAssinaturaUso = ({
                   <i className="fas fa-clock"></i>{' '}
                   {emPeriodoTeste
                     ? `${infoTesteAtual.diasRestantes} ${infoTesteAtual.diasRestantes === 1 ? 'dia restante grátis' : 'dias restantes grátis'}`
-                    : (isUsuarioAnualAtual ? 'Ciclo anual ativo' : 'Ciclo de 30 dias ativo')}
+                    : emCortesiaVip
+                      ? 'Cortesia ativa (sem cobrança)'
+                      : (isUsuarioAnualAtual ? 'Ciclo anual ativo' : 'Ciclo de 30 dias ativo')}
                 </span>
               )}
             </div>
@@ -1300,6 +1313,8 @@ const AbaAssinaturaUso = ({
                 'Sua conta é Master Vitalícia e não possui cobranças ou renovações recorrentes.'
               ) : emPeriodoTeste ? (
                 <>Sem cartão cadastrado e <strong>nenhuma cobrança automática</strong> · Aproveite todos os recursos gratuitamente até <strong>{estatisticasReais.dataRenovacao || '—'}</strong> e assine um plano apenas se decidir continuar.</>
+              ) : emCortesiaVip ? (
+                <>Acesso cortesia liberado pela equipe Celebre até <strong>{estatisticasReais.dataRenovacao || '—'}</strong> · Sem cartão cadastrado e <strong>nenhuma cobrança automática</strong>.</>
               ) : (
                 <>Próxima renovação prevista em <strong>{estatisticasReais.dataRenovacao || '—'}</strong> ({metodoPagamentoExibicao}) · Acesso aos recursos do plano ativo e sem interrupções.</>
               )}
@@ -1324,7 +1339,7 @@ const AbaAssinaturaUso = ({
           <div className="billing-info-box destaque-vencimento">
             <div>
               <span className="billing-box-label">
-                {isSuperAdmin ? 'Status da Licença' : emPeriodoTeste ? 'Fim do Teste Gratuito' : 'Próxima Cobrança / Vencimento'}
+                {isSuperAdmin ? 'Status da Licença' : emPeriodoTeste ? 'Fim do Teste Gratuito' : emCortesiaVip ? 'Fim da Cortesia VIP' : 'Próxima Cobrança / Vencimento'}
               </span>
               <strong className="billing-box-val data-destaque">
                 {estatisticasReais.dataRenovacao || '—'}
@@ -1332,12 +1347,12 @@ const AbaAssinaturaUso = ({
               <small className="billing-box-sub">
                 {isSuperAdmin
                   ? '✓ Acesso Master permanente'
-                  : emPeriodoTeste
+                  : (emPeriodoTeste || emCortesiaVip)
                     ? '✓ Nenhuma cobrança automática'
                     : (metodoPagamentoExibicao.toLowerCase().includes('cart') ? '✓ Cobrança automática no cartão' : '✓ Renovação avulsa via PIX/Boleto')}
               </small>
             </div>
-            <i className={`fas ${isSuperAdmin ? 'fa-award' : 'fa-calendar-check'} billing-box-icon`} style={{ color: 'var(--dourado)' }}></i>
+            <i className={`fas ${isSuperAdmin ? 'fa-award' : emCortesiaVip ? 'fa-gift' : 'fa-calendar-check'} billing-box-icon`} style={{ color: 'var(--dourado)' }}></i>
           </div>
 
           <div className="billing-info-box">
@@ -1347,7 +1362,9 @@ const AbaAssinaturaUso = ({
               <small className="billing-box-sub">
                 {emPeriodoTeste
                   ? '✓ Nenhum cartão cadastrado no teste'
-                  : (metodoPagamentoExibicao.toLowerCase().includes('cart') ? '✓ Cobrança Automática no Cartão' : '✓ Pagamento via Mercado Pago')}
+                  : emCortesiaVip
+                    ? '✓ Presente VIP liberado sem cobrança'
+                    : (metodoPagamentoExibicao.toLowerCase().includes('cart') ? '✓ Cobrança Automática no Cartão' : '✓ Pagamento via Mercado Pago')}
               </small>
             </div>
             <i className="fas fa-credit-card billing-box-icon"></i>
@@ -1374,7 +1391,9 @@ const AbaAssinaturaUso = ({
               <strong className="billing-box-val mono">
                 {emPeriodoTeste
                   ? 'TESTE-7DIAS'
-                  : (dadosUsuario?.subscriptionId || assinatura?.subscriptionId || 'SUB-' + (usuarioLogado?.uid?.substring(0, 10) || 'CELEBRE').toUpperCase())}
+                  : emCortesiaVip
+                    ? 'VIP-CORTESIA'
+                    : (dadosUsuario?.subscriptionId || assinatura?.subscriptionId || 'SUB-' + (usuarioLogado?.uid?.substring(0, 10) || 'CELEBRE').toUpperCase())}
               </strong>
             </div>
             <i className="fas fa-fingerprint billing-box-icon"></i>
@@ -1395,7 +1414,7 @@ const AbaAssinaturaUso = ({
             <i className="fas fa-credit-card"></i> Gerenciar Pagamento, Cartões & Recorrência
           </button>
 
-          {assinatura?.isActive && !isSuperAdmin && (
+          {assinatura?.isActive && !isSuperAdmin && !emCortesiaVip && !emPeriodoTeste && (
             <button 
               type="button" 
               onClick={handleCancelarAssinatura} 

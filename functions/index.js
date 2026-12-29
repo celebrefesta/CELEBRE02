@@ -316,6 +316,8 @@ exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_A
                   planoId: idPlanoOficial,
                   nomePlano: nomeOficial,
                   assinaturaAtiva: true,
+                  isCortesia: false,
+                  origemAssinatura: "mercadopago",
                   statusAssinatura: "ativa",
                   valorAssinatura: valorOficial,
                   metodoPagamento: "Cartão de Crédito",
@@ -983,6 +985,8 @@ exports.webhookMercadoPago = functions.https.onRequest({ secrets: [MERCADOPAGO_A
                           dataSuspensao: null,
                           plano: "pago",
                           assinaturaAtiva: true,
+                          isCortesia: false,
+                          origemAssinatura: "mercadopago",
                           statusAssinatura: "ativa",
                           planoId: idPlano,
                           nomePlano: nomePlano,
@@ -1386,7 +1390,12 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
       const listUsersResult = await getAuth().listUsers(1000);
       const authUsers = listUsersResult.users;
 
-      const usersSnap = await db.collection("usuarios").get();
+      const [usersSnap, cfgSnapAll, equipeSnapAll] = await Promise.all([
+        db.collection("usuarios").get(),
+        db.collection("configuracoes_empresa").get().catch(() => ({ docs: [] })),
+        db.collection("equipe").get().catch(() => ({ docs: [] }))
+      ]);
+
       const existingDocsMap = new Map();
       const existingDocsByEmail = new Map();
       usersSnap.docs.forEach(d => {
@@ -1407,6 +1416,59 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
         return isNaN(parsed.getTime()) ? NaN : parsed.getTime();
       };
 
+      // Mapa de datas mais antigas conhecidas por empresa (configurações da empresa + equipe vinculada + Auth)
+      const earliestEvidenceByCompany = new Map();
+      const registrarEvidenciaAntiga = (companyId, ms) => {
+        if (!companyId || isNaN(ms) || ms <= 0) return;
+        const atual = earliestEvidenceByCompany.get(companyId);
+        if (!atual || ms < atual) {
+          earliestEvidenceByCompany.set(companyId, ms);
+        }
+      };
+
+      // Evidência 1: configuracoes_empresa
+      cfgSnapAll.docs.forEach(d => {
+        const cData = d.data() || {};
+        registrarEvidenciaAntiga(d.id, parseMsSeguro(cData.criadoEm));
+        registrarEvidenciaAntiga(d.id, parseMsSeguro(cData.createdAt));
+        registrarEvidenciaAntiga(d.id, parseMsSeguro(cData.dataCadastro));
+      });
+
+      // Evidência 2: equipe vinculada e usuários vinculados (uma empresa nunca nasceu DEPOIS de seus funcionários)
+      const authCreationByUid = new Map();
+      const authCreationByEmail = new Map();
+      for (const au of authUsers) {
+        const cDate = au.metadata.creationTime
+          ? new Date(au.metadata.creationTime)
+          : (au.createdAt ? new Date(Number(au.createdAt)) : null);
+        if (cDate && !isNaN(cDate.getTime())) {
+          authCreationByUid.set(au.uid, cDate.getTime());
+          if (au.email) authCreationByEmail.set(au.email.toLowerCase().trim(), cDate.getTime());
+        }
+      }
+
+      equipeSnapAll.docs.forEach(d => {
+        const eq = d.data() || {};
+        const empId = eq.empresaId || eq.tenantId;
+        if (!empId) return;
+        registrarEvidenciaAntiga(empId, parseMsSeguro(eq.criadoEm));
+        registrarEvidenciaAntiga(empId, parseMsSeguro(eq.dataCadastro));
+        if (eq.email) {
+          const emMs = authCreationByEmail.get(String(eq.email).toLowerCase().trim());
+          if (emMs) registrarEvidenciaAntiga(empId, emMs);
+        }
+      });
+
+      usersSnap.docs.forEach(d => {
+        const uData = d.data() || {};
+        const empId = uData.tenantId && uData.tenantId !== d.id ? uData.tenantId : null;
+        if (!empId) return;
+        registrarEvidenciaAntiga(empId, parseMsSeguro(uData.dataCadastro));
+        registrarEvidenciaAntiga(empId, parseMsSeguro(uData.criadoEm));
+        const auMs = authCreationByUid.get(d.id) || (uData.email ? authCreationByEmail.get(String(uData.email).toLowerCase().trim()) : NaN);
+        if (auMs) registrarEvidenciaAntiga(empId, auMs);
+      });
+
       let sincronizados = 0;
       let atualizados = 0;
       let datasRestauradas = 0;
@@ -1425,8 +1487,12 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
           ? new Date(authUser.metadata.creationTime)
           : (authUser.createdAt ? new Date(Number(authUser.createdAt)) : dataAtual);
         const creationDate = isNaN(creationDateRaw.getTime()) ? dataAtual : creationDateRaw;
-        const creationIso = creationDate.toISOString();
-        const creationMs = creationDate.getTime();
+        const evidenciaEmpresaMs = earliestEvidenceByCompany.get(uid);
+        const bestMs = (evidenciaEmpresaMs && evidenciaEmpresaMs < creationDate.getTime())
+          ? evidenciaEmpresaMs
+          : creationDate.getTime();
+        const creationIso = new Date(bestMs).toISOString();
+        const creationMs = bestMs;
 
         const dataFimReal = new Date(creationMs + 7 * 24 * 60 * 60 * 1000).toISOString();
         const emTeste = dataAtual.getTime() < new Date(dataFimReal).getTime();
@@ -1480,18 +1546,22 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
               updates.email = email;
             }
 
-            // Restaura a data real imutável de criação do Firebase Auth se ausente OU se foi sobrescrita por uma data posterior (>1h depois da criação real)
+            const evidenciaAlvoMs = earliestEvidenceByCompany.get(alvo.id);
+            const targetCreationMs = (evidenciaAlvoMs && evidenciaAlvoMs < creationMs) ? evidenciaAlvoMs : creationMs;
+            const targetCreationIso = new Date(targetCreationMs).toISOString();
+
+            // Restaura a data real mais antiga (Firebase Auth / config / equipe) se ausente OU se foi sobrescrita por uma data posterior (>1h)
             const dataCadastroAtualMs = parseMsSeguro(docData.dataCadastro);
             const criadoEmAtualMs = parseMsSeguro(docData.criadoEm);
-            const dataCadastroCorrompida = isNaN(dataCadastroAtualMs) || (dataCadastroAtualMs - creationMs > UMA_HORA_MS);
-            const criadoEmCorrompido = isNaN(criadoEmAtualMs) || (criadoEmAtualMs - creationMs > UMA_HORA_MS);
+            const dataCadastroCorrompida = isNaN(dataCadastroAtualMs) || (dataCadastroAtualMs - targetCreationMs > UMA_HORA_MS);
+            const criadoEmCorrompido = isNaN(criadoEmAtualMs) || (criadoEmAtualMs - targetCreationMs > UMA_HORA_MS);
 
             if (dataCadastroCorrompida || criadoEmCorrompido || alvo.id === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
               if (dataCadastroCorrompida || alvo.id === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
-                updates.dataCadastro = creationIso;
+                updates.dataCadastro = targetCreationIso;
               }
               if (criadoEmCorrompido || alvo.id === 'sPY7kcl63WPGyOnJr6n6CjAsV5F2') {
-                updates.criadoEm = creationIso;
+                updates.criadoEm = targetCreationIso;
               }
               if (!docData.dataFimTeste) {
                 updates.dataFimTeste = dataFimReal;
@@ -1505,6 +1575,28 @@ exports.sincronizarContasAuth = functions.https.onRequest((req, res) => {
               registros.push({ uid: alvo.id, email, acao: 'atualizado', updates });
             }
           }
+        }
+      }
+
+      // Passada extra: restaura também docs existentes em `usuarios` cujo UID não estava na lista do Auth mas possuem evidência mais antiga (equipe/config)
+      for (const [docId, docData] of existingDocsMap.entries()) {
+        if (authCreationByUid.has(docId)) continue;
+        const evMs = earliestEvidenceByCompany.get(docId);
+        if (!evMs) continue;
+        const dataCadastroAtualMs = parseMsSeguro(docData.dataCadastro);
+        const criadoEmAtualMs = parseMsSeguro(docData.criadoEm);
+        const updatesExtra = {};
+        if (isNaN(dataCadastroAtualMs) || (dataCadastroAtualMs - evMs > UMA_HORA_MS)) {
+          updatesExtra.dataCadastro = new Date(evMs).toISOString();
+        }
+        if (isNaN(criadoEmAtualMs) || (criadoEmAtualMs - evMs > UMA_HORA_MS)) {
+          updatesExtra.criadoEm = new Date(evMs).toISOString();
+        }
+        if (Object.keys(updatesExtra).length > 0) {
+          await db.collection("usuarios").doc(docId).update(updatesExtra);
+          atualizados++;
+          datasRestauradas++;
+          registros.push({ uid: docId, email: docData.email || '', acao: 'restaurado_evidencia', updates: updatesExtra });
         }
       }
 

@@ -118,7 +118,11 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
           let statusItem = 'pendente';
           let tipoEvento = 'pendente';
 
-          if (acaoUpper.includes('APROVAD') || acaoUpper.includes('PAGAMENTO CONFIRMADO') || acaoUpper.includes('PAGAMENTO PROCESSADO') || detLower.includes('processado com sucesso') || acaoUpper === 'ASSINATURA ATIVA') {
+          // 🎁 Cortesia VIP / Presente liberado pelo Super Admin SEMPRE é classificado como cortesia (R$ 0,00) — nunca como receita paga!
+          if (acaoUpper.includes('VIP') || acaoUpper.includes('CORTESIA') || detLower.includes('ativada pelo super admin') || detLower.includes('liberação vip') || detLower.includes('cortesia vip')) {
+            statusItem = 'cortesia';
+            tipoEvento = 'cortesia';
+          } else if (acaoUpper.includes('APROVAD') || acaoUpper.includes('PAGAMENTO CONFIRMADO') || acaoUpper.includes('PAGAMENTO PROCESSADO') || detLower.includes('processado com sucesso') || acaoUpper === 'ASSINATURA ATIVA') {
             statusItem = 'concluido';
             tipoEvento = 'pagamento';
           } else if (acaoUpper.includes('TENTATIVA') || detLower.includes('tentativa')) {
@@ -138,9 +142,6 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
           } else if (acaoUpper.includes('UPGRADE') || acaoUpper.includes('MIGRACAO')) {
             statusItem = 'mudanca';
             tipoEvento = 'upgrade';
-          } else if (acaoUpper.includes('VIP') || acaoUpper.includes('CORTESIA') || detLower.includes('ativada pelo super admin') || detLower.includes('liberação vip')) {
-            statusItem = 'cortesia';
-            tipoEvento = 'cortesia';
           } else if (acaoUpper.includes('GERAÇÃO DE PIX') || acaoUpper.includes('GERAÇÃO DE BOLETO') || acaoUpper.includes('PENDENTE') || detLower.includes('aguardando')) {
             if (userJaQuitou) {
               statusItem = 'concluido';
@@ -153,23 +154,28 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
 
           // Identificação do Método
           let metodo = 'Cartão de Crédito';
-          if (detLower.includes('pix')) metodo = 'PIX';
+          if (statusItem === 'cortesia') metodo = 'Cortesia VIP';
+          else if (detLower.includes('pix')) metodo = 'PIX';
           else if (detLower.includes('boleto')) metodo = 'Boleto Bancário';
           else if (targetUser.metodoPagamento) metodo = targetUser.metodoPagamento;
           else if (statusItem === 'tentativa') metodo = 'Pendente';
 
-          // Extração do Valor com verificação no detalhe do plano
-          let valorNum = 99.90;
-          const matchValor = detalhes.match(/R\$\s?([\d.,]+)/i);
-          if (matchValor && matchValor[1]) {
-            valorNum = parseFloat(matchValor[1].replace('.', '').replace(',', '.'));
-          } else if (targetUser.valorAssinatura) {
-            valorNum = parseFloat(String(targetUser.valorAssinatura).replace(',', '.'));
+          // Extração do Valor com verificação no detalhe do plano (Cortesia VIP = R$ 0,00)
+          let valorNum = 0;
+          if (statusItem === 'cortesia') {
+            valorNum = 0;
           } else {
-            const rawP = (String(targetUser.planoId || targetUser.plano || '') + ' ' + detalhes).toLowerCase();
-            if (rawP.includes('plus')) valorNum = 159.90;
-            else if (rawP.includes('basic') || rawP.includes('básic')) valorNum = 49.90;
-            else valorNum = 99.90;
+            const matchValor = detalhes.match(/R\$\s?([\d.,]+)/i);
+            if (matchValor && matchValor[1]) {
+              valorNum = parseFloat(matchValor[1].replace('.', '').replace(',', '.'));
+            } else if (targetUser.valorAssinatura) {
+              valorNum = parseFloat(String(targetUser.valorAssinatura).replace(',', '.'));
+            } else {
+              const rawP = (String(targetUser.planoId || targetUser.plano || '') + ' ' + detalhes).toLowerCase();
+              if (rawP.includes('plus')) valorNum = 159.90;
+              else if (rawP.includes('basic') || rawP.includes('básic')) valorNum = 49.90;
+              else valorNum = 99.90;
+            }
           }
 
           // Se a tentativa foi convertida pela quitação do usuário, ajustar a exibição visual da linha
@@ -284,7 +290,7 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
             email: cli.email || '—',
             telefone: cli.telefone || '',
             clienteObj: cli,
-            metodo: cli.metodoPagamento || 'Cortesia',
+            metodo: 'Cortesia VIP',
             valor: 0.00,
             status: 'cortesia',
             tipoEvento: 'cortesia',

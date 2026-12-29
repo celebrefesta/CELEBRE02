@@ -219,6 +219,58 @@ export const verificarAssinaturaAtiva = (usuarioOuDados) => {
   };
 };
 
+/**
+ * 🎁 Identifica se uma conta com acesso ativo está em CORTESIA VIP / PRESENTE
+ * (liberada manualmente pelo Super Admin sem cobrança real), diferenciando de
+ * Assinaturas Pagas Reais (Mercado Pago ou pagamento manual explicitamente confirmado).
+ */
+export const verificarSeEhCortesia = (usuarioOuDados) => {
+  if (!usuarioOuDados) return false;
+  if (usuarioOuDados.email === 'celebrefesta25@gmail.com' || usuarioOuDados.status === 'admin') {
+    return false;
+  }
+
+  const metodo = String(usuarioOuDados.metodoPagamento || '').toLowerCase().trim();
+  const origem = String(usuarioOuDados.origemAssinatura || '').toLowerCase().trim();
+  const plano = String(usuarioOuDados.plano || '').toLowerCase().trim();
+  const statusPag = String(usuarioOuDados.statusPagamentoVulso || '').toLowerCase().trim();
+
+  // 1. Marcação explícita de cortesia / presente
+  if (
+    usuarioOuDados.isCortesia === true ||
+    origem === 'cortesia' ||
+    origem === 'cortesia_admin' ||
+    origem === 'presente' ||
+    metodo.includes('cortesia') ||
+    metodo.includes('presente') ||
+    metodo.includes('brinde') ||
+    plano === 'cortesia' ||
+    statusPag === 'cortesia'
+  ) {
+    return true;
+  }
+
+  // 2. Comprovante inequívoco de pagamento real no gateway ou pagamento manual confirmado
+  const temComprovantePagamentoReal = Boolean(
+    usuarioOuDados.idPagamento ||
+    usuarioOuDados.subscriptionId ||
+    origem === 'mercadopago' ||
+    origem === 'pagamento_manual_confirmado'
+  );
+  if (temComprovantePagamentoReal) {
+    return false;
+  }
+
+  // 3. Conta ativa sem nenhum ID de pagamento do Mercado Pago e sem confirmação manual de pagamento
+  //    => trata-se de liberação cortesia / presente concedida para testes ou parceria
+  const infoAss = verificarAssinaturaAtiva(usuarioOuDados);
+  if (infoAss.ativa) {
+    return true;
+  }
+
+  return false;
+};
+
 export const calcularPeriodoTeste = (usuarioOuDados) => {
   if (!usuarioOuDados) {
     return {

@@ -8,6 +8,7 @@ import { ORNAMENTOS_FESTA } from '../Moodboard/Moodboard';
 import { 
   calcularPeriodoTeste, 
   verificarAssinaturaAtiva, 
+  verificarSeEhCortesia,
   parseDataGenerica, 
   formatarDataExibicao, 
   formatarDataParaInput, 
@@ -560,10 +561,14 @@ const ControleGeral = () => {
     setMembroEdicao({
       ...membroEdicao,
       assinaturaAtiva: true,
-      plano: 'pago',
+      isCortesia: true,
+      origemAssinatura: 'cortesia_admin',
+      metodoPagamento: 'Cortesia',
+      valorAssinatura: 0,
+      plano: 'cortesia',
       statusAssinatura: 'ativa',
-      statusPagamentoVulso: 'pago',
-      dataPagamento: agora.toISOString(),
+      statusPagamentoVulso: 'cortesia',
+      dataPagamento: null,
       dataProximaCobranca: prox.toISOString(),
       planoId: membroEdicao.planoId || 'plano_basico'
     });
@@ -664,6 +669,40 @@ const ControleGeral = () => {
         userDocsMap[docSnap.id] = docSnap.data();
       });
 
+      // 📅 Data mais antiga entre funcionários vinculados de cada empresa (a empresa nunca nasceu DEPOIS de seus funcionários)
+      const earliestEmployeeDateByCompany = {};
+      const registrarDataMaisAntigaEmpresa = (companyId, rawVal) => {
+        if (!companyId || !rawVal) return;
+        const dt = parseDataGenerica(rawVal);
+        if (!dt || isNaN(dt.getTime())) return;
+        const atual = earliestEmployeeDateByCompany[companyId];
+        if (!atual || dt.getTime() < atual.dt.getTime()) {
+          earliestEmployeeDateByCompany[companyId] = { raw: rawVal, dt };
+        }
+      };
+
+      usersSnap.docs.forEach(docSnap => {
+        const d = docSnap.data();
+        const uidDoc = docSnap.id;
+        const regEq = equipeMap[d.email ? d.email.toLowerCase().trim() : ''];
+        const empId = (d.role && d.role !== 'owner' && d.tenantId && d.tenantId !== uidDoc)
+          ? d.tenantId
+          : (regEq ? regEq.empresaId : null);
+        if (empId && empId !== uidDoc) {
+          registrarDataMaisAntigaEmpresa(empId, d.dataCadastro);
+          registrarDataMaisAntigaEmpresa(empId, d.criadoEm);
+          registrarDataMaisAntigaEmpresa(empId, d.createdAt);
+        }
+      });
+
+      equipeSnap.docs.forEach(docSnap => {
+        const eq = docSnap.data();
+        if (eq.empresaId) {
+          registrarDataMaisAntigaEmpresa(eq.empresaId, eq.criadoEm);
+          registrarDataMaisAntigaEmpresa(eq.empresaId, eq.dataCadastro);
+        }
+      });
+
       // 🔍 Mapeamento de contagem de e-mails para identificar duplicidades
       const emailCountMap = {};
       usersSnap.docs.forEach(docSnap => {
@@ -729,6 +768,8 @@ const ControleGeral = () => {
                            (!infoAssinatura.ativa && diasSemAtividade > 180);
 
         const pagou = !isSuspenso && infoAssinatura.ativa;
+        const isCortesia = pagou && verificarSeEhCortesia(dadosTarget);
+        const isPaganteReal = pagou && !isCortesia;
 
         let status = 'bloqueado';
         let diasRestantes = 0;
@@ -738,7 +779,9 @@ const ControleGeral = () => {
           status = 'suspenso';
           diasRestantes = 0;
           diasTeste = infoTeste.diasTranscorridos;
-        } else if (pagou) {
+        } else if (isCortesia) {
+          status = 'cortesia';
+        } else if (isPaganteReal) {
           status = 'ativo';
         } else if (infoTeste.emTeste && dadosTarget.statusConta !== 'bloqueado') {
           status = 'teste';
@@ -756,12 +799,17 @@ const ControleGeral = () => {
         let nomePlano = 'Sem plano';
         if (status === 'suspenso') {
           nomePlano = 'Suspenso (Inatividade)';
+        } else if (isCortesia) {
+          const basePlano = (dadosTarget.planoId && planosMap[dadosTarget.planoId])
+            ? planosMap[dadosTarget.planoId].nome
+            : 'Acesso VIP';
+          nomePlano = `🎁 Cortesia VIP (${basePlano})`;
         } else if (dadosTarget.planoId && planosMap[dadosTarget.planoId]) {
           nomePlano = planosMap[dadosTarget.planoId].nome;
           if (status === 'teste') {
             nomePlano = `${nomePlano} (Teste)`;
           }
-        } else if (pagou) {
+        } else if (isPaganteReal) {
           nomePlano = 'Plano Pago';
         } else if (status === 'teste') {
           nomePlano = `Teste VIP (${infoTeste.totalDiasTeste || 7} dias)`;
@@ -772,9 +820,14 @@ const ControleGeral = () => {
           nomePlano = `${nomePlano} (Equipe ${nomePatrao})`;
         }
 
-        // 📅 Data real de criação da PRÓPRIA conta: escolhe sempre a data MAIS ANTIGA válida do próprio documento
-        // (evita que uma reativação ou gravação posterior de criadoEm/dataCadastro faça uma conta antiga parecer NOVA)
-        const candidatasProprias = [data.dataCadastro, data.criadoEm, data.createdAt]
+        // 📅 Data real de criação da PRÓPRIA conta: escolhe sempre a data MAIS ANTIGA válida
+        // (considera também funcionários vinculados à própria empresa, pois uma empresa nunca nasceu depois da equipe)
+        const candidatasProprias = [
+          data.dataCadastro,
+          data.criadoEm,
+          data.createdAt,
+          !isFuncionarioVinculado ? earliestEmployeeDateByCompany[uid]?.raw : null
+        ]
           .map(v => ({ raw: v, dt: parseDataGenerica(v) }))
           .filter(item => item.dt && !isNaN(item.dt.getTime()))
           .sort((a, b) => a.dt.getTime() - b.dt.getTime());
@@ -795,7 +848,7 @@ const ControleGeral = () => {
           ? infoNovoBruto
           : { isNovo: false, rotulo: '', diffDias: infoNovoBruto.diffDias };
 
-        const isAssinantePago = !isSuspenso && pagou;
+        const isAssinantePago = isPaganteReal;
 
         // 🛡️ Se a assinatura ou cortesia VIP expirou no horário programado, sincroniza o banco
         if (dadosTarget.assinaturaAtiva === true && infoAssinatura.expirada && !isFuncionarioVinculado) {
@@ -820,6 +873,7 @@ const ControleGeral = () => {
           tenantId: data.tenantId || uid,
           rawUserData: data,
           isAssinantePago,
+          isCortesia,
           nomeCompleto: nomeCompletoLimpo,
           nomeExibicao: nomeExibicaoLimpo,
           email: data.email || '—',
@@ -840,23 +894,23 @@ const ControleGeral = () => {
           role: data.role || (isFuncionarioVinculado ? 'funcionario' : 'owner'),
           isFuncionarioVinculado,
           idEmpresaPatrao,
-          assinaturaAtiva: isAssinantePago,
-          statusPagamentoVulso: isSuspenso ? '' : (isAssinantePago ? (dadosTarget.statusPagamentoVulso || 'aprovado') : ''),
-          plano: isSuspenso ? '' : (isAssinantePago ? (dadosTarget.plano || 'pago') : ''),
-          statusAssinatura: isSuspenso ? 'inativa' : (isAssinantePago ? (dadosTarget.statusAssinatura || 'ativa') : (infoAssinatura.expirada ? 'vencida' : 'inativa')),
+          assinaturaAtiva: pagou,
+          statusPagamentoVulso: isSuspenso ? '' : (isCortesia ? 'cortesia' : (isAssinantePago ? (dadosTarget.statusPagamentoVulso || 'aprovado') : '')),
+          plano: isSuspenso ? '' : (isCortesia ? 'cortesia' : (isAssinantePago ? (dadosTarget.plano || 'pago') : '')),
+          statusAssinatura: isSuspenso ? 'inativa' : (pagou ? (dadosTarget.statusAssinatura || 'ativa') : (infoAssinatura.expirada ? 'vencida' : 'inativa')),
           totalDiasTeste: infoTeste.totalDiasTeste || 7,
           isDuplicado,
           diasSemAtividade,
           timestampMaisRecente: timestampMaisRecente > 0 ? timestampMaisRecente : null,
           ultimoAcesso: dadosTarget.ultimoAcesso || data.ultimoAcesso || null,
-          dataPagamento: dadosTarget.dataPagamento || data.dataPagamento || null,
+          dataPagamento: isCortesia ? null : (dadosTarget.dataPagamento || data.dataPagamento || null),
           dataProximaCobranca: dadosTarget.dataProximaCobranca || data.dataProximaCobranca || null,
-          metodoPagamento: dadosTarget.metodoPagamento || data.metodoPagamento || 'PIX',
-          valorAssinatura: dadosTarget.valorAssinatura || data.valorAssinatura || 49.90
+          metodoPagamento: isCortesia ? 'Cortesia' : (dadosTarget.metodoPagamento || data.metodoPagamento || 'PIX'),
+          valorAssinatura: isCortesia ? 0 : (dadosTarget.valorAssinatura || data.valorAssinatura || 49.90)
         };
       });
 
-      const ordemStatus = { admin: 0, teste: 1, ativo: 2, bloqueado: 3, suspenso: 4, excluido: 4 };
+      const ordemStatus = { admin: 0, teste: 1, ativo: 2, cortesia: 3, bloqueado: 4, suspenso: 5, excluido: 5 };
       listaClientes.sort((a, b) => (ordemStatus[a.status] || 5) - (ordemStatus[b.status] || 5));
 
       setClientes(listaClientes);
@@ -933,13 +987,21 @@ const ControleGeral = () => {
     setSalvando(true);
     try {
       const userRef = doc(db, 'usuarios', membroEdicao.uid);
+      const isCortesiaManual = Boolean(
+        membroEdicao.isCortesia === true ||
+        membroEdicao.plano === 'cortesia' ||
+        membroEdicao.statusPagamentoVulso === 'cortesia' ||
+        String(membroEdicao.metodoPagamento || '').toLowerCase().includes('cortesia')
+      );
       const isPagoOuVip = Boolean(
         membroEdicao.assinaturaAtiva === true || 
         membroEdicao.assinaturaAtiva === 'true' ||
         membroEdicao.plano === 'pago' ||
+        membroEdicao.plano === 'cortesia' ||
         membroEdicao.statusAssinatura === 'ativa' ||
         membroEdicao.statusPagamentoVulso === 'aprovado' ||
-        membroEdicao.statusPagamentoVulso === 'pago'
+        membroEdicao.statusPagamentoVulso === 'pago' ||
+        membroEdicao.statusPagamentoVulso === 'cortesia'
       );
 
       let dataFimIso = null;
@@ -999,15 +1061,19 @@ const ControleGeral = () => {
         telefone: membroEdicao.telefone || '',
         documento: membroEdicao.documento || '',
         planoId: isPagoOuVip ? (membroEdicao.planoId || 'plano_basico') : (membroEdicao.planoId || ''),
-        plano: isPagoOuVip ? (membroEdicao.plano || 'pago') : '',
-        statusPagamentoVulso: isPagoOuVip ? (membroEdicao.statusPagamentoVulso || 'aprovado') : '',
+        plano: isPagoOuVip ? (isCortesiaManual ? 'cortesia' : 'pago') : '',
+        statusPagamentoVulso: isPagoOuVip ? (isCortesiaManual ? 'cortesia' : (membroEdicao.statusPagamentoVulso || 'aprovado')) : '',
         assinaturaAtiva: isPagoOuVip,
+        isCortesia: isPagoOuVip ? isCortesiaManual : false,
+        origemAssinatura: isPagoOuVip ? (isCortesiaManual ? 'cortesia_admin' : 'pagamento_manual_confirmado') : '',
+        metodoPagamento: isPagoOuVip ? (isCortesiaManual ? 'Cortesia' : (membroEdicao.metodoPagamento && membroEdicao.metodoPagamento !== 'Cortesia' ? membroEdicao.metodoPagamento : 'PIX')) : '',
+        valorAssinatura: isPagoOuVip && isCortesiaManual ? 0 : (membroEdicao.valorAssinatura || 0),
         statusAssinatura: isPagoOuVip ? (membroEdicao.statusAssinatura || 'ativa') : (membroEdicao.statusAssinatura || 'inativa'),
         statusConta: isPagoOuVip ? 'ativo' : (membroEdicao.statusConta || 'ativo'),
         dataCadastro: dataCadastroIso,
         ...(dataCadastroIso ? { criadoEm: dataCadastroIso } : {}),
         dataFimTeste: dataFimIso,
-        dataPagamento: membroEdicao.dataPagamento || (isPagoOuVip ? agoraIso : null),
+        dataPagamento: isCortesiaManual ? null : (membroEdicao.dataPagamento || (isPagoOuVip ? agoraIso : null)),
         dataProximaCobranca: dataProxIso
       };
 
@@ -1218,11 +1284,15 @@ const ControleGeral = () => {
         statusConta: 'ativo',
         status: 'ativo',
         assinaturaAtiva: true,
+        isCortesia: true,
+        origemAssinatura: 'cortesia_admin',
         planoId: idPlano,
-        plano: 'pago',
+        plano: 'cortesia',
         statusAssinatura: 'ativa',
-        statusPagamentoVulso: 'pago',
-        dataPagamento: agoraIso,
+        statusPagamentoVulso: 'cortesia',
+        metodoPagamento: 'Cortesia',
+        valorAssinatura: 0,
+        dataPagamento: null,
         dataProximaCobranca: proxIso
       };
 
@@ -1244,15 +1314,15 @@ const ControleGeral = () => {
         }
       }
 
-      // Registra o log oficial de faturamento/assinatura
+      // Registra o log oficial de liberação de cortesia VIP (sem inflar faturamento real)
       await addDoc(collection(db, "logs_atividades"), {
         empresaId: membroEdicao.tenantId || membroEdicao.uid,
         userId: membroEdicao.uid,
         funcionarioId: usuarioLogado?.uid || 'admin',
         nomeFuncionario: 'Super Admin',
         usuarioEmail: membroEdicao.email || "Desconhecido",
-        acao: "ASSINATURA APROVADA",
-        detalhes: `Assinatura de ${infoPlano.nome || 'Plano Premium'} (R$ 99,90) ativada pelo Super Admin no Controle Geral.`,
+        acao: "LIBERAÇÃO VIP (CORTESIA ADMIN)",
+        detalhes: `Cortesia VIP de ${infoPlano.nome || 'Plano'} (R$ 0,00 · 30 dias) concedida pelo Super Admin no Controle Geral.`,
         dataHora: agoraIso,
         criadoEm: serverTimestamp()
       }).catch(eLog => console.warn("Aviso ao registrar log de reativação:", eLog));
@@ -1988,10 +2058,11 @@ const ControleGeral = () => {
     return matchBusca && matchStatus;
   });
 
-  // Contadores
+  // Contadores (Pagantes conta SOMENTE empresas que pagaram de verdade — exclui cortesias VIP e funcionários de equipe)
   const totalClientes = clientes.filter(c => c.status !== 'admin').length;
   const totalTeste = clientes.filter(c => c.status === 'teste').length;
-  const totalAtivos = clientes.filter(c => c.status === 'ativo').length;
+  const totalAtivos = clientes.filter(c => c.status === 'ativo' && !c.isFuncionarioVinculado).length;
+  const totalCortesias = clientes.filter(c => c.status === 'cortesia' && !c.isFuncionarioVinculado).length;
   const totalBloqueados = clientes.filter(c => c.status === 'bloqueado').length;
   const totalSuspensos = clientes.filter(c => c.status === 'suspenso' || c.status === 'excluido').length;
   const totalExcluidos = totalSuspensos;
@@ -2011,13 +2082,14 @@ const ControleGeral = () => {
     const badges = {
       admin: { label: 'MASTER', className: 'badge-admin' },
       teste: { label: 'TESTE', className: 'badge-teste' },
+      cortesia: { label: 'CORTESIA VIP', className: 'badge-teste', style: { background: '#f3e8ff', color: '#7e22ce', border: '1px solid #d8b4fe' } },
       ativo: { label: 'ATIVO', className: 'badge-ativo' },
       bloqueado: { label: 'BLOQUEADO', className: 'badge-bloqueado' },
       suspenso: { label: 'SUSPENSO', className: 'badge-suspenso' },
       excluido: { label: 'SUSPENSO', className: 'badge-suspenso' }
     };
     const b = badges[status] || badges.bloqueado;
-    return <span className={`cg-badge ${b.className}`}>{b.label}</span>;
+    return <span className={`cg-badge ${b.className}`} style={b.style}>{b.label}</span>;
   };
 
   return (
@@ -2816,6 +2888,7 @@ const ControleGeral = () => {
               <option value="risco">🔴 Em Risco ({totalEmRisco})</option>
               <option value="vencendo">⏳ Vencendo ({totalVencendo})</option>
               <option value="teste">🧪 Em Teste ({totalTeste})</option>
+              <option value="cortesia">🎁 Cortesia VIP ({totalCortesias})</option>
               <option value="ativo">💎 Pagantes ({totalAtivos})</option>
               <option value="bloqueado">🔒 Bloqueados ({totalBloqueados})</option>
               <option value="suspenso">⏸️ Suspensos ({totalSuspensos})</option>
@@ -2829,6 +2902,7 @@ const ControleGeral = () => {
                 { id: 'risco', label: `🔴 Em Risco (${totalEmRisco})` },
                 { id: 'vencendo', label: `⏳ Vencendo (${totalVencendo})` },
                 { id: 'teste', label: 'Em Teste' },
+                { id: 'cortesia', label: `🎁 Cortesia (${totalCortesias})` },
                 { id: 'ativo', label: 'Pagantes' },
                 { id: 'bloqueado', label: 'Bloqueados' },
                 { id: 'suspenso', label: 'Suspensos' }
@@ -3026,6 +3100,15 @@ const ControleGeral = () => {
                             </div>
                             <small style={{ color: c.diasRestantes <= 2 ? '#ea580c' : '#64748b', fontWeight: c.diasRestantes <= 2 ? '800' : '600', whiteSpace: 'nowrap' }}>
                               {c.diasRestantes <= 0 ? '⚠️ Vencido' : `${c.diasRestantes}d restantes`}
+                            </small>
+                          </div>
+                        ) : c.isCortesia ? (
+                          <div className="cg-vip-cell">
+                            <span className="cg-vip-tag" style={{ background: '#f3e8ff', color: '#7e22ce', border: '1px solid #d8b4fe' }}>
+                              <i className="fas fa-gift"></i> Cortesia VIP (Presente)
+                            </span>
+                            <small className="cg-vip-ate" style={{ color: '#6b21a8', fontWeight: 700 }}>
+                              Sem cobrança · Até {formatarDataExibicao(c.dataProximaCobranca || c.dataFimTeste)}
                             </small>
                           </div>
                         ) : c.isAssinantePago ? (
@@ -3280,6 +3363,20 @@ const ControleGeral = () => {
                                 }}
                               ></div>
                             </div>
+                          </div>
+                        ) : c.isCortesia ? (
+                          <div className="cg-mcard-payment-box" style={{ background: '#faf5ff', borderColor: '#d8b4fe' }}>
+                            <div className="cg-mcard-payment-top">
+                              <span className="cg-mcard-payment-pago" style={{ color: '#7e22ce' }}>
+                                <i className="fas fa-gift"></i> Cortesia VIP (Presente)
+                              </span>
+                              <span className="cg-metodo-badge-mini" style={{ background: '#f3e8ff', color: '#6b21a8', border: '1px solid #d8b4fe' }}>
+                                R$ 0,00
+                              </span>
+                            </div>
+                            <small className="cg-mcard-payment-renova" style={{ color: '#6b21a8' }}>
+                              <i className="fas fa-calendar-check"></i> Sem cobrança · Válida até {formatarDataExibicao(c.dataProximaCobranca || c.dataFimTeste)}
+                            </small>
                           </div>
                         ) : c.isAssinantePago ? (
                           <div className="cg-mcard-payment-box">
@@ -3713,7 +3810,7 @@ const ControleGeral = () => {
                               onClick={aplicarPresetVip}
                               title="Liberar acesso total irrestrito"
                             >
-                              <i className="fas fa-crown"></i> 🌟 Liberar VIP Total
+                              <i className="fas fa-gift"></i> 🎁 Cortesia VIP (30d)
                             </button>
 
                             <button 
@@ -3752,9 +3849,18 @@ const ControleGeral = () => {
                               <label>Status do Plano</label>
                               <select 
                                 value={membroEdicao.plano || ''} 
-                                onChange={e => setMembroEdicao({ ...membroEdicao, plano: e.target.value })}
+                                onChange={e => {
+                                  const val = e.target.value;
+                                  setMembroEdicao({
+                                    ...membroEdicao,
+                                    plano: val,
+                                    isCortesia: val === 'cortesia',
+                                    ...(val === 'cortesia' ? { statusPagamentoVulso: 'cortesia', metodoPagamento: 'Cortesia', valorAssinatura: 0 } : {})
+                                  });
+                                }}
                               >
-                                <option value="pago">Pago (Assinante Ativo)</option>
+                                <option value="cortesia">🎁 Cortesia VIP / Presente (Sem Cobrança)</option>
+                                <option value="pago">💰 Pago (Assinante Pagante Real)</option>
                                 <option value="gratis">Degustação / Grátis</option>
                                 <option value="">Sem plano</option>
                               </select>
@@ -3764,8 +3870,13 @@ const ControleGeral = () => {
                               <label>Pagamento no Gateway</label>
                               <select 
                                 value={membroEdicao.statusPagamentoVulso || ''} 
-                                onChange={e => setMembroEdicao({ ...membroEdicao, statusPagamentoVulso: e.target.value })}
+                                onChange={e => setMembroEdicao({
+                                  ...membroEdicao,
+                                  statusPagamentoVulso: e.target.value,
+                                  isCortesia: e.target.value === 'cortesia'
+                                })}
                               >
+                                <option value="cortesia">🎁 Cortesia / Presente (Sem Pagamento)</option>
                                 <option value="aprovado">Aprovado (PIX / Boleto)</option>
                                 <option value="pago">Pago</option>
                                 <option value="pendente">Pendente</option>

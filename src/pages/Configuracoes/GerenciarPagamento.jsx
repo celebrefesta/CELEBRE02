@@ -5,7 +5,7 @@ import { db } from '../../firebaseConfig';
 import { doc, getDoc, updateDoc, collection, query, where, getDocs, orderBy, limit, addDoc, serverTimestamp } from 'firebase/firestore';
 import { initMercadoPago, CardPayment, Payment } from '@mercadopago/sdk-react';
 import { obterAuthHeaders } from '../../utils/securityUtils';
-import { verificarAssinaturaAtiva, calcularPeriodoTeste, formatarDataExibicao } from '../../utils/periodoTesteUtils';
+import { verificarAssinaturaAtiva, calcularPeriodoTeste, verificarSeEhCortesia, formatarDataExibicao } from '../../utils/periodoTesteUtils';
 import './GerenciarPagamento.css';
 
 // 🔥 INICIALIZAÇÃO OFICIAL DO MERCADO PAGO 🔥
@@ -121,6 +121,7 @@ const GerenciarPagamento = () => {
         // Identificar estado real da assinatura (usando motor oficial único)
         const infoAssReal = verificarAssinaturaAtiva(uData);
         const assinaturaPagaAtiva = superAdminCheck || infoAssReal.ativa;
+        const emCortesiaVip = !superAdminCheck && assinaturaPagaAtiva && verificarSeEhCortesia(uData);
         const infoTesteReal = calcularPeriodoTeste(uData);
         const emTesteGratuito = !superAdminCheck && !assinaturaPagaAtiva && infoTesteReal.emTeste;
 
@@ -135,7 +136,7 @@ const GerenciarPagamento = () => {
         const infoPlano = PLANOS_INFO[chavePlano];
         const valorCiclo = isAnual ? infoPlano.anual : (parseFloat(uData.valorAssinatura) || infoPlano.mensal);
 
-        // Data de Renovação ou Fim do Teste real
+        // Data de Renovação, Fim da Cortesia ou Fim do Teste real
         let dataRenov = '';
         if (superAdminCheck) {
           dataRenov = 'Vitalício';
@@ -149,20 +150,28 @@ const GerenciarPagamento = () => {
 
         setPlanoAtual({
           chave: chavePlano,
-          nome: emTesteGratuito ? 'Degustação Gratuita VIP (7 dias)' : infoPlano.nome,
-          valor: emTesteGratuito ? 0 : valorCiclo,
+          nome: emTesteGratuito
+            ? 'Degustação Gratuita VIP (7 dias)'
+            : emCortesiaVip
+              ? `${infoPlano.nome} (Cortesia VIP)`
+              : infoPlano.nome,
+          valor: (emTesteGratuito || emCortesiaVip) ? 0 : valorCiclo,
           ciclo: isAnual ? 'anual' : 'mensal',
           status: superAdminCheck
             ? 'ativa'
             : emTesteGratuito
               ? 'teste'
-              : assinaturaPagaAtiva
-                ? 'ativa'
-                : (uData.statusAssinatura || 'pendente'),
+              : emCortesiaVip
+                ? 'cortesia'
+                : assinaturaPagaAtiva
+                  ? 'ativa'
+                  : (uData.statusAssinatura || 'pendente'),
           dataRenovacao: dataRenov,
           subscriptionId: emTesteGratuito
             ? 'TESTE-7DIAS'
-            : (uData.subscriptionId || `SUB-${idTenant.substring(0, 8).toUpperCase()}`)
+            : emCortesiaVip
+              ? 'VIP-CORTESIA'
+              : (uData.subscriptionId || `SUB-${idTenant.substring(0, 8).toUpperCase()}`)
         });
 
         // Método de Pagamento / Recorrência
@@ -241,8 +250,8 @@ const GerenciarPagamento = () => {
             }
           });
 
-          // Somente cria linha sintética se a conta REALMENTE tem pagamento aprovado registrado (nunca para contas em teste!)
-          if (faturas.length === 0 && assinaturaPagaAtiva && !superAdminCheck && uData.dataPagamento) {
+          // Somente cria linha sintética se a conta REALMENTE tem pagamento aprovado (nunca para contas em teste ou cortesia!)
+          if (faturas.length === 0 && assinaturaPagaAtiva && !emCortesiaVip && !superAdminCheck && uData.dataPagamento) {
             faturas.push({
               id: 'fat-inicial',
               data: formatarDataExibicao(uData.dataPagamento),

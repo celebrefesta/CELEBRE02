@@ -3,6 +3,7 @@ import {
   formatarDataExibicao,
   formatarDataParaInput,
   verificarAssinaturaAtiva,
+  verificarSeEhCortesia,
   calcularPeriodoTeste,
   obterMelhorContaPorEmail
 } from '../../src/utils/periodoTesteUtils';
@@ -66,6 +67,50 @@ describe('periodoTesteUtils — Assinatura, Período de Teste e Datas', () => {
       const expirado = calcularPeriodoTeste({ dataCadastro: dezDiasAtras.toISOString() });
       expect(expirado.emTeste).toBe(false);
       expect(expirado.diasRestantes).toBe(0);
+    });
+  });
+
+  describe('verificarSeEhCortesia', () => {
+    it('identifica conta liberada pelo admin sem ID de pagamento como Cortesia VIP', () => {
+      const futuro = new Date(Date.now() + 20 * 86400000).toISOString();
+      expect(
+        verificarSeEhCortesia({
+          assinaturaAtiva: true,
+          plano: 'pago',
+          dataProximaCobranca: futuro
+        })
+      ).toBe(true);
+
+      expect(
+        verificarSeEhCortesia({
+          assinaturaAtiva: true,
+          isCortesia: true,
+          metodoPagamento: 'Cortesia',
+          dataProximaCobranca: futuro
+        })
+      ).toBe(true);
+    });
+
+    it('identifica conta paga via Mercado Pago (idPagamento ou subscriptionId) como pagante real', () => {
+      const futuro = new Date(Date.now() + 20 * 86400000).toISOString();
+      expect(
+        verificarSeEhCortesia({
+          assinaturaAtiva: true,
+          plano: 'pago',
+          idPagamento: 123456789,
+          origemAssinatura: 'mercadopago',
+          dataProximaCobranca: futuro
+        })
+      ).toBe(false);
+
+      expect(
+        verificarSeEhCortesia({
+          assinaturaAtiva: true,
+          plano: 'pago',
+          subscriptionId: 'preapproval_abc123',
+          dataProximaCobranca: futuro
+        })
+      ).toBe(false);
     });
   });
 
