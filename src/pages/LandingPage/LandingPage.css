@@ -258,7 +258,7 @@ html { scroll-behavior: smooth; }
 }
 
 .testimonial-stars {
-  color: #f59e0b;
+  color: #b45309;
   font-size: 0.95rem;
   letter-spacing: 2px;
   margin-bottom: 10px;
@@ -419,15 +419,15 @@ html { scroll-behavior: smooth; }
 .pricing-features { list-style: none; padding: 0; margin: 0 0 24px 0; flex: 1; display: flex; flex-direction: column; gap: 10px;}
 .pricing-features li { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; color: #475569; font-weight: 500;}
 .pricing-features li strong { color: var(--azul-naval); font-weight: 800; }
-.landing-container .pricing-card.popular { background: linear-gradient(135deg, #c5a059 0%, #a18042 100%) !important; transform: scale(1.04); box-shadow: 0 20px 45px rgba(0,0,0,0.4); z-index: 10; border: none;}
+.landing-container .pricing-card.popular { background: linear-gradient(135deg, #8c6b28 0%, #6d5119 100%) !important; transform: scale(1.04); box-shadow: 0 20px 45px rgba(0,0,0,0.4); z-index: 10; border: none;}
 .landing-container .pricing-card.popular .card-header h3 { color: white; }
-.landing-container .pricing-card.popular .card-header .pricing-desc { color: #fdf8eb; }
-.landing-container .pricing-card.popular .price { border-color: rgba(255,255,255,0.2); color: white; }
-.landing-container .pricing-card.popular .price span { color: #fdf8eb; }
+.landing-container .pricing-card.popular .card-header .pricing-desc { color: #fef9c3; }
+.landing-container .pricing-card.popular .price { border-color: rgba(255,255,255,0.25); color: white; }
+.landing-container .pricing-card.popular .price span { color: #fef9c3; }
 .landing-container .pricing-card.popular .pricing-features li { color: white; }
 .landing-container .pricing-card.popular .pricing-features li strong { color: white; }
-.landing-container .pricing-card.popular .check-icon { background: white !important; color: #c5a059 !important; }
-.landing-container .popular-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: white !important; color: #c5a059 !important; padding: 5px 16px; border-radius: 20px; font-size: 0.74rem; font-weight: 900; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0,0,0,0.15) !important; }
+.landing-container .pricing-card.popular .check-icon { background: white !important; color: #6d5119 !important; }
+.landing-container .popular-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: white !important; color: #6d5119 !important; padding: 5px 16px; border-radius: 20px; font-size: 0.74rem; font-weight: 900; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0,0,0,0.15) !important; }
 .btn-pricing-outline { display: block; text-align: center; padding: 13px 18px; border-radius: 10px; border: 2px solid var(--azul-naval); color: var(--azul-naval); font-weight: 800; text-decoration: none; transition: all 0.2s; font-size: 0.92rem; }
 .btn-pricing-outline:hover { background: var(--azul-naval); color: white; }
 .btn-pricing-solid { display: block; text-align: center; padding: 13px 18px; border-radius: 10px; background: white; color: var(--azul-naval); font-weight: 900; text-decoration: none; transition: all 0.2s; font-size: 0.92rem; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }

@@ -1,0 +1,21 @@
+# Celebre — Gestão de Festas & Locação de Acervo
+
+> Plataforma SaaS multi-tenant para locadoras de acervo de festas, decoradoras e empresas no modelo Pegue & Monte ou Eventos Completos. Centraliza controle de estoque com bloqueio automático contra overbooking, catálogo online interativo, contratos com assinatura digital via WhatsApp, logística de galpão, financeiro/DRE e estúdio de cenografia Moodboard.
+
+## Páginas Públicas
+
+- [Página Inicial e Planos](https://celebrefesta.com.br/): Apresentação completa do sistema Celebre, recursos principais, planos e dúvidas frequentes.
+- [Criar Conta (Teste Grátis 7 Dias)](https://celebrefesta.com.br/cadastro): Cadastro de novas locadoras com 7 dias gratuitos sem necessidade de cartão de crédito.
+- [Acesso ao Sistema (Login)](https://celebrefesta.com.br/login): Portal autenticado para gestores e equipe de galpão.
+
+## Políticas e Conformidade (LGPD)
+
+- [Política de Privacidade](https://celebrefesta.com.br/privacidade): Detalhes sobre tratamento de dados pessoais, segurança e direitos do titular conforme a LGPD.
+- [Termos de Uso](https://celebrefesta.com.br/termos): Condições comerciais, licenciamento de software e responsabilidades da plataforma.
+- [Solicitar Exclusão de Conta e Dados](https://celebrefesta.com.br/excluir-conta): Fluxo público oficial de exclusão de conta conforme requisitos da LGPD e Google Play.
+
+## Contato Institucional
+
+- Razão Social: Celebre Tecnologia e Sistemas LTDA (CNPJ 29.385.979/0001-45)
+- Sede: Vargem Grande do Sul - SP, Brasil
+- Suporte: celebrefesta25+suporte@gmail.com

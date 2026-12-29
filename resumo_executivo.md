@@ -879,7 +879,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
   - **Vitrine Pública Zero-Vazamento (`obterVitrinePublica` / `/api/vitrine-publica`)**: Nova Cloud Function somente-leitura com rate limiting que alimenta `Catalago.jsx`, `AutoCadastro.jsx` e `AssinaturaContrato.jsx` para visitantes sem login retornando apenas dados públicos e bloqueios anonimizados de datas (sem jamais expor tokens de `configuracoes_empresa` nem PII de `locacoes`).
   - **Storage, CSP & Git**: Fechada escrita anônima em `/assinaturas/` no `storage.rules`; adicionado `Content-Security-Policy` em `firebase.json`; adicionado `noopener,noreferrer` nas aberturas externas e removidos 8 binários `.apk`/`.aab` legados do índice Git (`git rm --cached`, arquivos locais preservados).
   - **Site 1 — MDN HTTP Observatory (`A+` / `120/100` — `12/12`) & SecurityHeaders (`A+` — `6/6` verdes):** Extraídos todos os scripts inline de `index.html` para `public/boot-init.js` e `public/sw-register.js` (`sw.js` `v6`), ativado `Content-Security-Policy` estrito sem `'unsafe-inline'` em `script-src` + `Cross-Origin-Opener-Policy: same-origin-allow-popups` em `firebase.json`.
-  - **Site 2 — Google PageSpeed Insights (Desktop 99/95/92/92 + Acabamento SEO 100 / Mobile LCP / Contraste / Proporção):** Viewport acessível, carregamento assíncrono CSP-safe de fontes, imagens otimizadas (`-213 KB`), `<link rel="preload">` do hero LCP + `LandingPage` imediata em `App.jsx`, `public/robots.txt` + `public/sitemap.xml`, `public/favicon.ico` válido, `height: auto` em `.dashboard-img`, avatares `&size=128` HD, contraste WCAG AA total e áreas de toque `28×28` no mobile.
+  - **Site 2 — Google PageSpeed Insights (Desktop 99/95→100/96/100 + Navegação Agêntica 4/4):** Viewport acessível, carregamento assíncrono CSP-safe de fontes, imagens otimizadas (`-213 KB`), `<link rel="preload">` do hero LCP + `LandingPage` imediata em `App.jsx`, `public/robots.txt`, `public/sitemap.xml`, `public/llms.txt`, `public/.well-known/ard.json`, `public/favicon.ico` válido, `height: auto` em `.dashboard-img`, avatares `&size=128` HD, contraste WCAG AA total (inclusive card Popular e estrelas) e áreas de toque `28×28` no mobile.
   - Novo deploy completo (`firestore:rules`, `storage`, 17 `functions` Gen 2, `hosting`) publicado em produção.
 
 ### 🗓️ Sessão: 11/08/2026 — 13h56 às 14h20 (BRT)
@@ -936,5 +936,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 29/12/2026 — 10h48 (BRT)  
+> **⏱️ Última atualização:** 29/12/2026 — 10h56 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
