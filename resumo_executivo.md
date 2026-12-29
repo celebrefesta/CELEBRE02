@@ -939,5 +939,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 29/12/2026 — 12h25 (BRT)  
+> **⏱️ Última atualização:** 29/12/2026 — 12h59 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
