@@ -115,11 +115,10 @@
 
 ---
 
-## ⏳ 3. Checklist Final Restante (Apenas Painel Google Cloud / Firebase)
+## ⏳ 3. Checklist Final Restante (Apenas 1 Item — Daqui 48h)
 
-Com **100% do código, rotação de chaves, HMAC-SHA256, Storage, Secret Manager, GitHub CI (4 jobs), Vitest (25/25), Firebase Emulator Suite (12/12), Playwright E2E (6/6), Sentry, UptimeRobot e Firebase App Check (Fraud Defense ✓ Registrado)** publicados e validados:
-1. **Firebase App Check Console (após 24–48h de monitoramento)**: Verificar no painel **App Check → APIs** que o tráfego legítimo está 100% verificado e só então ativar **Aplicar (Enforce)** em Firestore e Storage.
-2. **Google Cloud Console**: Restringir a Web API Key pública (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`).
+Com **100% do código, rotação de chaves, HMAC-SHA256, Storage, Secret Manager, GitHub CI (4/4 🟢), Vitest (25/25), Firebase Emulator Suite (12/12), Playwright E2E (6/6), Lagune (20/20), Snyk (0 Critical), Sentry, UptimeRobot, Firebase App Check (Fraud Defense ✓ Registrado), Web API Key restrita (6 domínios + 26 APIs), Alerta de Orçamento Google Cloud (R$ 100 / 50-90-100%) e Backup Diário + PITR do Firestore (14 dias + 7 dias minuto a minuto)** concluídos:
+1. **Firebase App Check Console (a partir de 31/12/2026 — 48h de monitoramento):** Verificar no painel **App Check → APIs** que o tráfego de `celebrefesta.com.br` está 100% verificado e ativar **Aplicar (Enforce)** em Firestore e Storage.
 
 ---
 
