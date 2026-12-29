@@ -288,6 +288,7 @@ html { scroll-behavior: smooth; }
   border: 1.5px solid var(--dourado); 
 }
 
+.author-info h3,
 .author-info h4 { 
   color: var(--azul-naval); 
   font-size: 0.92rem; 
@@ -580,6 +581,7 @@ html { scroll-behavior: smooth; }
   gap: 10px;
 }
 
+.footer-col-compact h3,
 .footer-col-compact h4 { 
   color: #ffffff; 
   font-size: 0.98rem; 
@@ -588,9 +590,10 @@ html { scroll-behavior: smooth; }
 }
 
 .footer-link { 
-  color: #94a3b8; 
+  color: #cbd5e1; 
   text-decoration: none; 
   font-size: 0.88rem; 
+  padding: 4px 0;
   transition: color 0.2s, transform 0.2s; 
   display: inline-flex; 
   align-items: center; 
@@ -1090,6 +1093,7 @@ html { scroll-behavior: smooth; }
     width: 36px !important;
     height: 36px !important;
   }
+  .author-info h3,
   .author-info h4 {
     font-size: 0.84rem !important;
   }
@@ -1314,6 +1318,7 @@ html { scroll-behavior: smooth; }
   .footer-col-compact {
     gap: 6px !important;
   }
+  .footer-col-compact h3,
   .footer-col-compact h4 {
     font-size: 0.82rem !important;
     margin-bottom: 4px !important;

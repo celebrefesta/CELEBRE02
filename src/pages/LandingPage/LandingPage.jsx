@@ -6,8 +6,8 @@ import { auth, db } from '../../firebaseConfig';
 import { collection, getDocs, query, orderBy, limit, where } from 'firebase/firestore';
 import './LandingPage.css';
 
-import logoImage from '../../assets/LOGO_CELEBRE.png';
-import dashboardReal from '../../assets/landingpage.png'; 
+import logoImage from '../../assets/LOGO_CELEBRE_LP.png';
+import dashboardReal from '../../assets/landingpage_lp.jpg'; 
 
 const LandingPage = () => {
   const navigate = useNavigate();
@@ -102,8 +102,9 @@ const LandingPage = () => {
       }
     };
 
-    // 2. Busca as Empresas (DO MEU PERFIL) dos clientes PAGANTES
+    // 2. Busca as Empresas (apenas se usuário estiver autenticado para evitar 403 em visitantes anônimos)
     const buscarEmpresasParceiras = async () => {
+      if (!auth.currentUser) return;
       try {
         /*
           ========================================================================
@@ -184,7 +185,7 @@ const LandingPage = () => {
       {/* CABEÇALHO */}
       <header className="landing-header">
         <div className="landing-logo">
-          <img src={logoImage} alt="Logotipo Celebre" className="header-logo-img" />
+          <img src={logoImage} alt="Logotipo Celebre" width="42" height="42" decoding="async" className="header-logo-img" />
           <span>Celebre</span>
         </div>
         <nav className="landing-nav">
@@ -225,6 +226,10 @@ const LandingPage = () => {
                 <img 
                   src={dashboardReal} 
                   alt="Painel Real do Celebre" 
+                  width="1200"
+                  height="578"
+                  fetchPriority="high"
+                  decoding="async"
                   className="dashboard-img"
                 />
                 
@@ -321,9 +326,9 @@ const LandingPage = () => {
                 <div className="testimonial-stars">★★★★★</div>
                 <p className="testimonial-text">"{dep.texto}"</p>
                 <div className="testimonial-author">
-                  <img src={dep.foto} alt={dep.nome} className="testimonial-avatar" />
+                  <img src={dep.foto} alt={dep.nome} width="44" height="44" loading="lazy" decoding="async" className="testimonial-avatar" />
                   <div className="author-info">
-                    <h4>{dep.nome}</h4>
+                    <h3>{dep.nome}</h3>
                     <span>{dep.empresa}</span>
                   </div>
                 </div>
@@ -489,7 +494,7 @@ const LandingPage = () => {
         <div className="footer-content">
           <div className="footer-col brand-col">
             <div className="landing-logo footer-logo">
-              <img src={logoImage} alt="Logotipo Celebre" className="footer-logo-img" />
+              <img src={logoImage} alt="Logotipo Celebre" width="36" height="36" loading="lazy" decoding="async" className="footer-logo-img" />
               <span>Celebre</span>
             </div>
             <p className="footer-brand-desc">Gestão inteligente e completa para locadoras de festas e acervos.</p>
@@ -497,21 +502,21 @@ const LandingPage = () => {
           
           <div className="footer-links-group">
             <div className="footer-col-compact">
-              <h4>Produto</h4>
+              <h3>Produto</h3>
               <a href="#recursos" className="footer-link">Recursos</a>
               <a href="#planos" className="footer-link">Planos</a>
               <Link to="/cadastro" className="footer-link">Teste Grátis</Link>
             </div>
             
             <div className="footer-col-compact">
-              <h4>Empresa</h4>
+              <h3>Empresa</h3>
               <button className="footer-link footer-link-btn" onClick={() => setModalContatoAberto(true)}>Fale Conosco</button>
               <Link to="/termos" className="footer-link">Termos</Link>
               <Link to="/privacidade" className="footer-link">Privacidade</Link>
             </div>
 
             <div className="footer-col-compact">
-              <h4>Redes & Contato</h4>
+              <h3>Redes & Contato</h3>
               <a href="https://www.instagram.com/celebre2026/" target="_blank" rel="noreferrer" className="footer-link social-link"><i className="fab fa-instagram"></i> Instagram</a>
               <a href="https://wa.me/5519998564109?text=Olá,%20gostaria%20de%20falar%20com%20o%20Celebre!" target="_blank" rel="noreferrer" className="footer-link social-link"><i className="fab fa-whatsapp"></i> WhatsApp</a>
             </div>

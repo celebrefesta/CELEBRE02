@@ -63,4 +63,27 @@
       ' !important; --primary-color: ' + savedAccent + ' !important; --gold-primary: ' + savedAccent +
       ' !important; --gold-dark: ' + darkerAccent + ' !important; }';
   } catch (e) {}
+
+  // ⚡ Ativação não-bloqueante de folhas de estilo externas (Google Fonts / Font Awesome - 100% CSP A+)
+  try {
+    var ativarEstilosAsync = function () {
+      var links = document.querySelectorAll('link[data-async-style="true"]');
+      for (var i = 0; i < links.length; i++) {
+        (function (link) {
+          if (link.media === 'all') return;
+          if (link.sheet) {
+            link.media = 'all';
+          } else {
+            link.addEventListener('load', function () { link.media = 'all'; }, { once: true });
+            setTimeout(function () { link.media = 'all'; }, 1500);
+          }
+        })(links[i]);
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ativarEstilosAsync, { once: true });
+    } else {
+      ativarEstilosAsync();
+    }
+  } catch (e) {}
 })();
