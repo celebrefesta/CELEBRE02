@@ -97,7 +97,7 @@
   - Instaladas no **Antigravity** e **VS Code** e registradas em [.vscode/extensions.json](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.vscode/extensions.json): **SonarQube for IDE** (`sonarsource.sonarlint-vscode` — análise local sem limite de linhas) e **Snyk Security** (`snyk-security.snyk-vulnerability-scanner`).
 * **Monitoramento 24h & Proteção Anti-Bot — UptimeRobot + Firebase App Check (29/12/2026)**:
   - Ativado monitoramento externo **UptimeRobot** (`celebrefesta.com.br`, checagem a cada 5 min com alerta por e-mail).
-  - Integrado **Firebase App Check (`ReCaptchaV3Provider`)** em [src/firebaseConfig.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/firebaseConfig.js) (ativo exclusivamente em `celebrefesta.com.br`, 100% compatível com o CSP Nota A+ e `isTokenAutoRefreshEnabled: true`).
+  - Integrado **Firebase App Check (`ReCaptchaEnterpriseProvider` / Google Cloud Fraud Defense)** em [src/firebaseConfig.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/firebaseConfig.js) (ativo exclusivamente em `celebrefesta.com.br`, 100% compatível com o CSP Nota A+ e `isTokenAutoRefreshEnabled: true`).
 * **Verificação ao Vivo em Produção (`https://celebrefesta.com.br`)**:
   - `200 OK` com todos os 5 cabeçalhos de segurança ativos (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`).
   - `/.well-known/assetlinks.json` validado ao vivo com todas as 4 impressões digitais SHA-256 oficiais de `br.com.celebre.app`.
@@ -108,7 +108,7 @@
 ## ⏳ 3. Checklist Final Restante (Apenas Painel Google Cloud / Firebase)
 
 Com **100% do código, rotação de chaves, HMAC-SHA256, Storage, Secret Manager, GitHub CI, Sentry, UptimeRobot e SDK do App Check** publicados e validados ao vivo em produção:
-1. **Firebase App Check Console**: Colar a Chave Secreta do reCAPTCHA v3 no app Web (em modo monitoramento por 24–48h antes de clicar em *Aplicar/Enforce*).
+1. **Firebase App Check Console**: Registrar a Chave de site (`6LeCHFQu...`) em **reCAPTCHA Enterprise / Fraud Defense** no app Web (em modo monitoramento por 24–48h antes de clicar em *Aplicar/Enforce*).
 2. **Google Cloud Console**: Restringir a Web API Key pública (`AIza...`) por HTTP Referrer (`celebrefesta.com.br/*`).
 
 ---

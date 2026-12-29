@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { getAuth, setPersistence, browserLocalPersistence, GoogleAuthProvider } from "firebase/auth";
 import { getStorage } from "firebase/storage";
@@ -15,7 +15,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-// 🛡️ Firebase App Check (reCAPTCHA v3) — protege Firestore e Storage contra bots em produção
+// 🛡️ Firebase App Check (reCAPTCHA Enterprise / Google Cloud Fraud Defense) — protege Firestore e Storage contra bots em produção
 if (
   import.meta.env.PROD &&
   typeof window !== "undefined" &&
@@ -24,7 +24,7 @@ if (
 ) {
   try {
     initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider("6LeCHFQuAAAAAE6ERRrMtGdhnK8gpOayF8vaYPuH"),
+      provider: new ReCaptchaEnterpriseProvider("6LeCHFQuAAAAAE6ERRrMtGdhnK8gpOayF8vaYPuH"),
       isTokenAutoRefreshEnabled: true
     });
   } catch (err) {
