@@ -2,21 +2,8 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <!-- 🔒 Canonicalização de Domínio: redireciona Firebase para celebrefesta.com.br -->
-    <script>
-      (function() {
-        var hostname = window.location.hostname;
-        var allowedDomains = ['celebrefesta.com.br', 'www.celebrefesta.com.br', 'localhost', '127.0.0.1'];
-        var isAllowed = allowedDomains.some(function(d) { return hostname === d || hostname.endsWith('.' + d); });
-        if (!isAllowed) {
-          // Preserva path, query string e hash ao redirecionar
-          var path = window.location.pathname || '';
-          var search = window.location.search || '';
-          var hash = window.location.hash || '';
-          window.location.replace('https://celebrefesta.com.br' + path + search + hash);
-        }
-      })();
-    </script>
+    <!-- 🔒 Canonicalização de Domínio & Tema Imediato (externo para CSP estrito sem unsafe-inline) -->
+    <script src="/boot-init.js"></script>
     <link rel="icon" type="image/png" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     
@@ -42,84 +29,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Bebas+Neue&family=Caveat:wght@600;700&family=Cinzel:wght@600;700;800&family=Dancing+Script:wght@400;700&family=Fredoka:wght@500;600;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700&family=Satisfy&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    
-    <!-- 🎨 Sincronização Imediata de Tema e Cor de Destaque antes da renderização -->
-    <script>
-      (function() {
-        try {
-          var pathname = window.location.pathname || '';
-          var isLanding = pathname === '/' || pathname === '';
-          var tenantId = localStorage.getItem('tenantId');
-
-          // 🔒 Se for a Landing Page ou se NÃO houver usuário/tenant logado, SEMPRE utiliza o Dourado Celebre padrão (#c5a059)
-          var savedAccent = (!isLanding && tenantId) ? (localStorage.getItem('accentColor') || '#c5a059') : '#c5a059';
-          var savedTheme = (!isLanding && tenantId) ? (localStorage.getItem('theme') || 'light') : 'light';
-          var savedDarkStyle = (!isLanding && tenantId) ? (localStorage.getItem('darkStyle') || 'gray') : 'none';
-          var isDark = savedTheme.indexOf('dark') !== -1;
-          document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-          document.documentElement.setAttribute('data-dark-style', isDark ? savedDarkStyle : 'none');
-
-          var escurecerHex = function(hex, percent) {
-            try {
-              var c = hex.replace('#', '');
-              if (c.length === 3) c = c.split('').map(function(x) { return x + x; }).join('');
-              var num = parseInt(c, 16);
-              var p = percent || 18;
-              var r = Math.max(0, (num >> 16) - Math.round(255 * (p / 100)));
-              var g = Math.max(0, ((num >> 8) & 0x00FF) - Math.round(255 * (p / 100)));
-              var b = Math.max(0, (num & 0x0000FF) - Math.round(255 * (p / 100)));
-              return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
-            } catch (e) { return hex; }
-          };
-
-          var darkerAccent = escurecerHex(savedAccent, 18);
-          document.documentElement.style.setProperty('--dourado', savedAccent, 'important');
-          document.documentElement.style.setProperty('--cor-destaque', savedAccent, 'important');
-          document.documentElement.style.setProperty('--primary-color', savedAccent, 'important');
-          document.documentElement.style.setProperty('--gold-primary', savedAccent, 'important');
-          document.documentElement.style.setProperty('--gold-dark', darkerAccent, 'important');
-
-          var styleTag = document.getElementById('celebre-dynamic-theme-style');
-          if (!styleTag) {
-            styleTag = document.createElement('style');
-            styleTag.id = 'celebre-dynamic-theme-style';
-            document.head.appendChild(styleTag);
-          }
-          styleTag.textContent = ':root { --dourado: ' + savedAccent + ' !important; --cor-destaque: ' + savedAccent + ' !important; --primary-color: ' + savedAccent + ' !important; --gold-primary: ' + savedAccent + ' !important; --gold-dark: ' + darkerAccent + ' !important; }';
-        } catch (e) {}
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-
-    <!-- Registro Automático do Service Worker PWA (Apenas em Produção) -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-          navigator.serviceWorker.getRegistrations().then((registrations) => {
-            for (const registration of registrations) {
-              registration.unregister();
-            }
-          });
-          if ('caches' in window) {
-            caches.keys().then((names) => {
-              for (const name of names) caches.delete(name);
-            });
-          }
-        } else {
-          window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js')
-              .then((reg) => {
-                console.log('✅ Celebre Service Worker registrado com sucesso:', reg.scope);
-              })
-              .catch((err) => {
-                console.warn('Service Worker não pôde ser registrado:', err);
-              });
-          });
-        }
-      }
-    </script>
+    <script src="/sw-register.js" defer></script>
   </body>
 </html>
