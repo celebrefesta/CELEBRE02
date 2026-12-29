@@ -216,7 +216,15 @@ exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_A
 
       if (payment_method_id === "pix" || payment_method_id === "bolbradesco") {
           const payment = new Payment(client);
-          
+          const nomeCompletoPayer = String(
+              payer?.first_name
+                ? `${payer.first_name} ${payer.last_name || ''}`.trim()
+                : (userData?.nomeCompleto || userData?.nomeExibicao || decoded.name || 'Cliente Celebre')
+          ).trim();
+          const partesNome = nomeCompletoPayer.split(/\s+/).filter(Boolean);
+          const firstName = partesNome[0] || "Cliente";
+          const lastName = partesNome.slice(1).join(" ") || "Celebre";
+
           const result = await payment.create({
               body: {
                   transaction_amount: valorOficial,
@@ -230,19 +238,19 @@ exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_A
                   },
                   payer: { 
                       email: payer?.email || decoded.email,
-                      first_name: "Camila", 
-                      last_name: "Vichinhsk", 
+                      first_name: firstName, 
+                      last_name: lastName, 
                       identification: {
-                          type: "CPF",
+                          type: payer?.identification?.type || "CPF",
                           number: payer?.identification?.number 
                       },
                       address: {
-                        zip_code: "01001000",
-                        street_name: "Praca da Se",
-                        street_number: "1",
-                        neighborhood: "Se",
-                        city: "Sao Paulo",
-                        federal_unit: "SP"
+                        zip_code: payer?.address?.zip_code || "01001000",
+                        street_name: payer?.address?.street_name || "Praca da Se",
+                        street_number: payer?.address?.street_number || "1",
+                        neighborhood: payer?.address?.neighborhood || "Se",
+                        city: payer?.address?.city || "Sao Paulo",
+                        federal_unit: payer?.address?.federal_unit || "SP"
                       }
                   }
               }
@@ -264,13 +272,20 @@ exports.processarPagamento = functions.https.onRequest({ secrets: [MERCADOPAGO_A
       
       else {
           const preApproval = new PreApproval(client);
+          const isAnual = String(idPlanoOficial).toLowerCase().includes("anual");
           const subscriptionData = {
               body: {
-                  preapproval_plan_id: "3ea107b1310c447898e274a0eec43d7f",
                   reason: `Assinatura Celebre - ${nomeOficial}`,
                   external_reference: userId, 
                   payer_email: payer?.email || decoded.email,
-                  card_token_id: token, 
+                  card_token_id: token,
+                  auto_recurring: {
+                      frequency: isAnual ? 12 : 1,
+                      frequency_type: "months",
+                      transaction_amount: valorOficial,
+                      currency_id: "BRL"
+                  },
+                  back_url: "https://celebrefesta.com.br/dashboard",
                   status: "authorized"
               }
           };
@@ -947,6 +962,7 @@ exports.webhookMercadoPago = functions.https.onRequest({ secrets: [MERCADOPAGO_A
                           statusConta: "ativo",
                           dataSuspensao: null,
                           plano: "pago",
+                          assinaturaAtiva: true,
                           statusAssinatura: "ativa",
                           planoId: idPlano,
                           nomePlano: nomePlano,

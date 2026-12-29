@@ -952,5 +952,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
   - **Central de Ajuda Interativa na Topbar (17h03 BRT):** Criado modal `CentralAjudaModal` (100% escopado, Light/Dark Mode e `createPortal`) acoplado ao botão `? Ajuda` em `Topbar.jsx` com busca instantânea, filtros por categoria, 8 guias práticos passo a passo com navegação direta para os módulos e canal oficial de suporte (`suporte@celebrefesta.com.br`), publicado em produção (`firebase deploy --only hosting`) com **44/44 testes automatizados** verdes.
 
-> **⏱️ Última atualização:** 29/12/2026 — 17h03 (BRT)  
+  - **Auditoria & Correção Pré-Teste de Pagamentos (`functions/index.js` — 17h12 BRT):** Encontrados e corrigidos 3 bugs reais antes do teste de produção: removido nome hardcoded em PIX/Boleto (agora envia nome real do pagador), substituído `preapproval_plan_id` fixo por `auto_recurring` dinâmico com o `valorOficial` exato do plano escolhido (mensal/anual) no Cartão de Crédito e adicionado `assinaturaAtiva: true` explícito no `webhookMercadoPago`, com redeploy imediato de `processarPagamento` e `webhookMercadoPago`.
+
+> **⏱️ Última atualização:** 29/12/2026 — 17h12 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
