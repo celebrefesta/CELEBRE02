@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /clientes
+Disallow: /estoque
+Disallow: /locacoes
+Disallow: /financeiro
+Disallow: /compras
+Disallow: /logistica
+Disallow: /agenda
+Disallow: /contratos
+Disallow: /relatorios
+Disallow: /configuracoes
+Disallow: /usuarios
+Disallow: /gestao-usuarios
+Disallow: /admin
+
+Sitemap: https://celebrefesta.com.br/sitemap.xml

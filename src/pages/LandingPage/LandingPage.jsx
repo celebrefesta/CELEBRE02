@@ -7,7 +7,7 @@ import { collection, getDocs, query, orderBy, limit, where } from 'firebase/fire
 import './LandingPage.css';
 
 import logoImage from '../../assets/LOGO_CELEBRE_LP.png';
-import dashboardReal from '../../assets/landingpage_lp.jpg'; 
+const dashboardReal = '/landingpage-hero.jpg';
 
 const LandingPage = () => {
   const navigate = useNavigate();
@@ -161,21 +161,21 @@ const LandingPage = () => {
       id: 1,
       nome: "Juliana Martins",
       empresa: "Ju Festas & Decor",
-      foto: "https://ui-avatars.com/api/?name=Juliana+Martins&background=c5a059&color=fff", 
+      foto: "https://ui-avatars.com/api/?name=Juliana+Martins&background=c5a059&color=fff&size=128", 
       texto: "Antes do Celebre eu tinha pavor de fechar dois eventos no mesmo dia e faltar peça. Agora o sistema bloqueia automático. Salvou a minha operação!"
     },
     {
       id: 2,
       nome: "Roberta Silva",
       empresa: "Locações Criativas",
-      foto: "https://ui-avatars.com/api/?name=Roberta+Silva&background=0f172a&color=fff", 
+      foto: "https://ui-avatars.com/api/?name=Roberta+Silva&background=0f172a&color=fff&size=128", 
       texto: "Gerar o contrato em PDF com um clique e mandar pro WhatsApp da cliente diminuiu a minha burocracia em 80%. Recomendo de olhos fechados."
     },
     {
       id: 3,
       nome: "Camila Barros",
       empresa: "Acervo Festeiro",
-      foto: "https://ui-avatars.com/api/?name=Camila+Barros&background=e2e8f0&color=0f172a", 
+      foto: "https://ui-avatars.com/api/?name=Camila+Barros&background=e2e8f0&color=0f172a&size=128", 
       texto: "O catálogo online deixou o meu atendimento muito mais profissional e prático. As minhas clientes amam poder escolher as peças sozinhas."
     }
   ];
@@ -185,7 +185,7 @@ const LandingPage = () => {
       {/* CABEÇALHO */}
       <header className="landing-header">
         <div className="landing-logo">
-          <img src={logoImage} alt="Logotipo Celebre" width="42" height="42" decoding="async" className="header-logo-img" />
+          <img src={logoImage} alt="Logotipo Celebre" width="45" height="45" decoding="async" className="header-logo-img" />
           <span>Celebre</span>
         </div>
         <nav className="landing-nav">
@@ -415,8 +415,8 @@ const LandingPage = () => {
                          <li><span className="check-icon">✓</span> Agenda</li>
                          
                          {isBasico ? (
-                            <li style={{ color: '#94a3b8', textDecoration: 'line-through' }}>
-                              <span style={{ color: '#ef4444', fontWeight: 'bold', marginRight: '5px' }}>✕</span> Gestão Financeira
+                            <li style={{ color: '#475569', textDecoration: 'line-through' }}>
+                              <span style={{ color: '#dc2626', fontWeight: 'bold', marginRight: '5px' }}>✕</span> Gestão Financeira
                             </li>
                          ) : (
                             <li><span className="check-icon">✓</span> Gestão Financeira</li>
@@ -494,7 +494,7 @@ const LandingPage = () => {
         <div className="footer-content">
           <div className="footer-col brand-col">
             <div className="landing-logo footer-logo">
-              <img src={logoImage} alt="Logotipo Celebre" width="36" height="36" loading="lazy" decoding="async" className="footer-logo-img" />
+              <img src={logoImage} alt="Logotipo Celebre" width="38" height="38" loading="lazy" decoding="async" className="footer-logo-img" />
               <span>Celebre</span>
             </div>
             <p className="footer-brand-desc">Gestão inteligente e completa para locadoras de festas e acervos.</p>

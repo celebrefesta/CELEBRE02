@@ -1,5 +1,5 @@
 // Celebre Service Worker - PWA & Offline Support
-const CACHE_NAME = 'celebre-cache-v6';
+const CACHE_NAME = 'celebre-cache-v7';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

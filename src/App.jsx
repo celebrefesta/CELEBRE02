@@ -17,8 +17,8 @@ import BannerAvisoSistema from './components/BannerAvisoSistema';
 import RotaPrivada from './components/RotaPrivada'; 
 import RotaAdmin from './components/RotaAdmin'; 
 
-// --- AUTENTICAÇÃO E VITRINE (Code-Splitting via React.lazy) ---
-const LandingPage = lazy(() => import('./pages/LandingPage/LandingPage')); 
+// --- AUTENTICAÇÃO E VITRINE (LandingPage eager para LCP instantâneo; demais rotas via React.lazy) ---
+import LandingPage from './pages/LandingPage/LandingPage'; 
 const TermosDeUso = lazy(() => import('./pages/Institucional/TermosDeUso'));
 const PoliticaPrivacidade = lazy(() => import('./pages/Institucional/PoliticaPrivacidade'));
 const ExcluirConta = lazy(() => import('./pages/Institucional/ExcluirConta'));
