@@ -5,7 +5,6 @@ const InstallAppPrompt = () => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
-  const [isAndroid, setIsAndroid] = useState(false);
   const [showIOSTip, setShowIOSTip] = useState(false);
   const [isDismissed, setIsDismissed] = useState(() => {
     return sessionStorage.getItem('celebre_pwa_dismissed') === 'true';
@@ -27,7 +26,6 @@ const InstallAppPrompt = () => {
       setIsIOS(true);
       setIsInstallable(true);
     } else if (isAndroidDevice) {
-      setIsAndroid(true);
       setIsInstallable(true);
     }
 
@@ -63,9 +61,6 @@ const InstallAppPrompt = () => {
         setIsInstallable(false);
       }
       setDeferredPrompt(null);
-    } else if (isAndroid) {
-      // Fallback para download direto do APK no Android
-      window.location.href = '/celebre.apk';
     } else {
       alert("Para instalar no seu dispositivo: abra o menu do navegador (3 pontinhos) e clique em 'Instalar aplicativo' ou 'Adicionar à tela inicial'.");
     }
@@ -96,16 +91,6 @@ const InstallAppPrompt = () => {
           >
             📲 Instalar App
           </button>
-
-          {/* Botão direto de APK para Android */}
-          <a
-            href="/celebre.apk"
-            download="Celebre.apk"
-            className="btn-pwa-apk-download"
-            title="Baixar APK direto para Android"
-          >
-            🤖 Baixar APK
-          </a>
 
           <button 
             type="button" 

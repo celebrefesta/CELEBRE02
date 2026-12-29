@@ -68,6 +68,7 @@
 * **`npm audit fix` Frontend (`package-lock.json`)**: 60 pacotes atualizados sem quebra de API (`--force` evitado para preservar `@imgly/background-removal`, `firebase` e `i18next`); **todas as 3 vulnerabilidades críticas eliminadas (0 críticas)**.
 * **`npm audit fix` Cloud Functions (`functions/package-lock.json`)**: 19 pacotes atualizados sem quebra de API (`--force` evitado para preservar `mercadopago`); **0 vulnerabilidades críticas e 0 altas** (de 19 para 12 moderadas transitivas).
 * **Auditoria de `postinstall` (`lagune dependency`)**: Os 5 pacotes com scripts de instalação (`@firebase/util`, `core-js`, `esbuild`, `fsevents`, `protobufjs`) foram revisados e confirmados como dependências oficiais do ecossistema Firebase/Vite.
+* **Remoção do Botão "🤖 Baixar APK" (`InstallAppPrompt.jsx`)**: Eliminados o botão e o redirecionamento legado para `/celebre.apk` do banner `Instale o App Celebre`, mantendo apenas a instalação PWA nativa (`📲 Instalar App`), alinhado ao lançamento do aplicativo oficial na Google Play Store (`br.com.celebre.app`).
 * **Verificação ao Vivo em Produção (`https://celebrefesta.com.br`)**:
   - `200 OK` com todos os 5 cabeçalhos de segurança ativos (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`).
   - `/.well-known/assetlinks.json` validado ao vivo com todas as 4 impressões digitais SHA-256 oficiais de `br.com.celebre.app`.

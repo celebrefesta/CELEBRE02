@@ -873,6 +873,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 - ✅ **📦 Patch de Dependências (`npm audit fix`) & Verificação Ao Vivo em Produção (29/12/2026 — 09h45 BRT)**:
   - Aplicado `npm audit fix` seguro (sem `--force`) no frontend (60 pacotes atualizados, **0 vulnerabilidades críticas**) e nas Cloud Functions (19 pacotes atualizados, **0 críticas e 0 altas**), com `npm run build` aprovado (`0 erros`) e todas as 16 Cloud Functions validadas.
   - Verificação ao vivo em `https://celebrefesta.com.br` 100% aprovada: `200 OK`, 5 cabeçalhos HTTP de segurança ativos, `/.well-known/assetlinks.json` com as 4 chaves SHA-256 de `br.com.celebre.app`, `consultarAssinaturaThiago` retornando `404` e funções protegidas bloqueando acessos sem token (`401`/`403`).
+  - Removido o botão e o fallback legado `🤖 Baixar APK` (`/celebre.apk`) de `InstallAppPrompt.jsx`, mantendo apenas `📲 Instalar App` (PWA) enquanto o aplicativo oficial `br.com.celebre.app` é publicado na Google Play Store.
   - Novo deploy de `hosting` e `functions` com os lockfiles corrigidos publicado em produção.
 
 ### 🗓️ Sessão: 11/08/2026 — 13h56 às 14h20 (BRT)
@@ -929,5 +930,5 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
 ---
 
-> **⏱️ Última atualização:** 29/12/2026 — 09h45 (BRT)  
+> **⏱️ Última atualização:** 29/12/2026 — 09h53 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
