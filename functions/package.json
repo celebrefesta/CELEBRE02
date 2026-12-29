@@ -19,5 +19,8 @@
     "firebase-functions": "^6.3.2",
     "mercadopago": "^2.12.0"
   },
+  "overrides": {
+    "qs": "^6.17.2"
+  },
   "private": true
 }
