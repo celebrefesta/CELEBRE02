@@ -160,11 +160,11 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Configurar Java 21 (para Firebase Emulator Suite)
+      - name: Configurar Java 25 (para Firebase Emulator Suite)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
 
       - name: Instalar dependências do projeto
         run: npm ci
