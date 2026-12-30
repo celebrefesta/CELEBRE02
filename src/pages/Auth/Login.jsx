@@ -15,7 +15,7 @@ import './Auth.css';
 
 import logoImage from '../../assets/LOGO_CELEBRE.png';
 import { enviarEmailBoasVindasTeste } from '../../utils/emailTrialService';
-import { parseDataGenerica } from '../../utils/periodoTesteUtils';
+import { parseDataGenerica, normalizarChaveEmail } from '../../utils/periodoTesteUtils';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -184,10 +184,21 @@ const Login = () => {
             // Consulta global restrita pelas regras de segurança
           }
 
+          const emailKey = normalizarChaveEmail(emailLimpo);
+          let registroEmailAnterior = null;
+          if (emailKey) {
+            const regEmailSnap = await getDoc(doc(db, 'registros_emails', emailKey)).catch(() => null);
+            if (regEmailSnap && regEmailSnap.exists()) {
+              registroEmailAnterior = regEmailSnap.data();
+            }
+          }
+
           const dataCriacaoAuth = user.metadata?.creationTime ? new Date(user.metadata.creationTime) : new Date();
           const dataAtual = isNaN(dataCriacaoAuth.getTime()) ? new Date() : dataCriacaoAuth;
-          const dataFimTeste = new Date(dataAtual);
-          dataFimTeste.setDate(dataFimTeste.getDate() + 7);
+          const dataCadastroFinalIso = registroEmailAnterior?.dataPrimeiroCadastro || dataAtual.toISOString();
+          const dataFimCalculada = new Date(dataCadastroFinalIso);
+          dataFimCalculada.setDate(dataFimCalculada.getDate() + 7);
+          const dataFimTesteFinalIso = registroEmailAnterior?.dataFimTesteOriginal || dataFimCalculada.toISOString();
 
           const novoUsuarioDoc = {
             email: emailLimpo,
@@ -195,12 +206,12 @@ const Login = () => {
             nomeExibicao: nomePadrao,
             role: roleParaSalvar,
             tenantId: tenantIdParaSalvar,
-            dataCadastro: dataAtual.toISOString(),
-            dataFimTeste: dataFimTeste.toISOString(),
+            dataCadastro: dataCadastroFinalIso,
+            dataFimTeste: dataFimTesteFinalIso,
             planoId: 'plano_basico',
             statusConta: 'ativo',
             assinaturaAtiva: false,
-            criadoEm: dataAtual.toISOString()
+            criadoEm: dataCadastroFinalIso
           };
 
           if (isAlias) {
@@ -209,12 +220,25 @@ const Login = () => {
           }
 
           await setDoc(doc(db, "usuarios", user.uid), novoUsuarioDoc, { merge: true });
+
+          // 🔒 Grava no cartório permanente de e-mails (anti-burla)
+          if (emailKey && !registroEmailAnterior) {
+            await setDoc(doc(db, 'registros_emails', emailKey), {
+              ownerUid: user.uid,
+              email: emailLimpo,
+              dataPrimeiroCadastro: dataCadastroFinalIso,
+              dataFimTesteOriginal: dataFimTesteFinalIso,
+              criadoEm: serverTimestamp()
+            }).catch(() => {});
+          }
           
-          // 🔥 Dispara e-mail oficial de boas-vindas (7 dias VIP) para o novo usuário Google
-          enviarEmailBoasVindasTeste({
-            email: emailLimpo,
-            nome: nomePadrao
-          }).catch(errE => console.warn("Aviso ao enviar e-mail de boas-vindas Google:", errE));
+          // 🔥 Dispara e-mail oficial de boas-vindas (somente para 1º cadastro inédito)
+          if (!registroEmailAnterior) {
+            enviarEmailBoasVindasTeste({
+              email: emailLimpo,
+              nome: nomePadrao
+            }).catch(errE => console.warn("Aviso ao enviar e-mail de boas-vindas Google:", errE));
+          }
 
           localStorage.setItem('tenantId', tenantIdParaSalvar);
           localStorage.setItem('funcName', nomePadrao);

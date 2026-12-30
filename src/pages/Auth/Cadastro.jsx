@@ -4,6 +4,7 @@ import { createUserWithEmailAndPassword, updateProfile, onAuthStateChanged, sign
 import { doc, setDoc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../../firebaseConfig'; 
 import { validarCPF, validarCNPJ } from '../../utils/validadores';
+import { normalizarChaveEmail, formatarDataExibicao } from '../../utils/periodoTesteUtils';
 import './Auth.css'; 
 
 import logoImage from '../../assets/LOGO_CELEBRE.png';
@@ -98,9 +99,21 @@ const Cadastro = () => {
       const userDocRef = doc(db, 'usuarios', user.uid);
       const userDocSnap = await getDoc(userDocRef);
 
-      const dataAtual = new Date();
-      const dataFimTeste = new Date(dataAtual);
-      dataFimTeste.setDate(dataFimTeste.getDate() + 7);
+      const emailKey = normalizarChaveEmail(emailLimpo);
+      let registroEmailAnterior = null;
+      if (emailKey) {
+        const regEmailSnap = await getDoc(doc(db, 'registros_emails', emailKey)).catch(() => null);
+        if (regEmailSnap && regEmailSnap.exists()) {
+          registroEmailAnterior = regEmailSnap.data();
+        }
+      }
+
+      const dataCriacaoAuth = user.metadata?.creationTime ? new Date(user.metadata.creationTime) : new Date();
+      const dataBaseNova = isNaN(dataCriacaoAuth.getTime()) ? new Date() : dataCriacaoAuth;
+      const dataCadastroFinalIso = registroEmailAnterior?.dataPrimeiroCadastro || dataBaseNova.toISOString();
+      const dataFimCalculada = new Date(dataCadastroFinalIso);
+      dataFimCalculada.setDate(dataFimCalculada.getDate() + 7);
+      const dataFimTesteFinalIso = registroEmailAnterior?.dataFimTesteOriginal || dataFimCalculada.toISOString();
 
       let tenantIdFinal = user.uid;
       let nomeFinal = nomeGoogle;
@@ -116,13 +129,13 @@ const Cadastro = () => {
           fotoUrl: fotoGoogle,
           photoURL: fotoGoogle,
           role: 'owner',
-          dataCadastro: dataAtual.toISOString(),
-          dataFimTeste: dataFimTeste.toISOString(),
+          dataCadastro: dataCadastroFinalIso,
+          dataFimTeste: dataFimTesteFinalIso,
           planoId: planoEscolhido || 'plano_basico',
           statusConta: 'ativo',
           assinaturaAtiva: false,
           authProvider: 'google.com',
-          criadoEm: serverTimestamp()
+          criadoEm: dataCadastroFinalIso
         };
 
         await setDoc(userDocRef, dadosNovos, { merge: true });
@@ -133,10 +146,23 @@ const Cadastro = () => {
           criadoEm: serverTimestamp()
         }, { merge: true });
 
-        enviarEmailBoasVindasTeste({
-          email: emailLimpo,
-          nome: nomeGoogle
-        }).catch(errEmail => console.warn("Aviso ao enviar e-mail de boas-vindas do teste:", errEmail));
+        // 🔒 Grava no cartório permanente de e-mails (anti-burla: excluir e recriar nunca reseta os 7 dias)
+        if (emailKey && !registroEmailAnterior) {
+          await setDoc(doc(db, 'registros_emails', emailKey), {
+            ownerUid: user.uid,
+            email: emailLimpo,
+            dataPrimeiroCadastro: dataCadastroFinalIso,
+            dataFimTesteOriginal: dataFimTesteFinalIso,
+            criadoEm: serverTimestamp()
+          }).catch(() => {});
+        }
+
+        if (!registroEmailAnterior) {
+          enviarEmailBoasVindasTeste({
+            email: emailLimpo,
+            nome: nomeGoogle
+          }).catch(errEmail => console.warn("Aviso ao enviar e-mail de boas-vindas do teste:", errEmail));
+        }
       } else {
         const existingData = userDocSnap.data();
         tenantIdFinal = existingData.tenantId || user.uid;
@@ -204,15 +230,24 @@ const Cadastro = () => {
     try {
       setLoading(true);
 
-      // 🔥 PREVENIR DUPLICIDADE DE CONTA PELO DOCUMENTO (CPF/CNPJ)
-      const docRefCheck = doc(db, 'registros_documentos', docLimpo);
-      const docSnapCheck = await getDoc(docRefCheck);
+      // 🔒 ANTI-BURLA PERMANENTE: CPF/CNPJ e E-mail registrados no cartório imutável não podem reiniciar o teste grátis
+      const emailLimpo = (email || '').trim().toLowerCase();
+      const emailKey = normalizarChaveEmail(emailLimpo);
+
+      const [docSnapCheck, emailSnapCheck] = await Promise.all([
+        getDoc(doc(db, 'registros_documentos', docLimpo)),
+        emailKey ? getDoc(doc(db, 'registros_emails', emailKey)).catch(() => null) : Promise.resolve(null)
+      ]);
+
       if (docSnapCheck.exists()) {
+        const dReg = docSnapCheck.data();
+        const dataOrigTxt = dReg?.dataPrimeiroCadastro ? ` (cadastrado em ${formatarDataExibicao(dReg.dataPrimeiroCadastro)})` : '';
         setLoading(false);
-        return setErro('Este CPF/CNPJ já possui uma conta cadastrada no Celebre.');
+        return setErro(`Este CPF/CNPJ já possui registro no Celebre${dataOrigTxt}. O período de teste grátis é único por CPF/CNPJ — faça login na sua conta ou assine um plano para continuar.`);
       }
 
-      const emailLimpo = (email || '').trim().toLowerCase();
+      const registroEmailAnterior = (emailSnapCheck && emailSnapCheck.exists()) ? emailSnapCheck.data() : null;
+
       const userCredential = await createUserWithEmailAndPassword(auth, emailLimpo, senha);
       const user = userCredential.user;
 
@@ -227,8 +262,10 @@ const Cadastro = () => {
       localStorage.setItem('funcName', nomeExibicaoLimpo || nomeLimpo);
 
       const dataAtual = new Date();
-      const dataFimTeste = new Date(dataAtual);
-      dataFimTeste.setDate(dataFimTeste.getDate() + 7);
+      const dataCadastroFinalIso = registroEmailAnterior?.dataPrimeiroCadastro || dataAtual.toISOString();
+      const dataFimCalculada = new Date(dataCadastroFinalIso);
+      dataFimCalculada.setDate(dataFimCalculada.getDate() + 7);
+      const dataFimTesteFinalIso = registroEmailAnterior?.dataFimTesteOriginal || dataFimCalculada.toISOString();
 
       await setDoc(doc(db, 'usuarios', user.uid), {
         uid: user.uid,
@@ -238,30 +275,46 @@ const Cadastro = () => {
         tipoPessoa: tipoPessoa,
         documento: documento,
         email: emailLimpo,
-        dataCadastro: dataAtual.toISOString(),
-        dataFimTeste: dataFimTeste.toISOString(), 
+        dataCadastro: dataCadastroFinalIso,
+        criadoEm: dataCadastroFinalIso,
+        dataFimTeste: dataFimTesteFinalIso,
         role: 'owner',
-        planoId: planoEscolhido || 'plano_basico' 
+        planoId: planoEscolhido || 'plano_basico'
       });
 
       await setDoc(doc(db, "configuracoes_empresa", user.uid), {
-        nomeEmpresa: nomeExibicao || nome,
+        nomeEmpresa: nomeExibicaoLimpo || nomeLimpo,
         documentoEmpresa: documento,
-        emailContato: email,
+        emailContato: emailLimpo,
         criadoEm: serverTimestamp()
       });
 
-      // 🔥 SALVA REGISTRO DE CPF/CNPJ PARA PREVENIR FUTURAS DUPLICATAS
+      // 🔒 SALVA REGISTROS IMUTÁVEIS DE CPF/CNPJ E E-MAIL (ANTI-BURLA DEFINITIVO)
       await setDoc(doc(db, 'registros_documentos', docLimpo), {
         ownerUid: user.uid,
-        criadoEm: serverTimestamp()
-      });
-
-      // 🔥 E-MAIL DE BOAS-VINDAS OFICIAL (7 DIAS VIP VIA RESEND + FIRESTORE)
-      enviarEmailBoasVindasTeste({
         email: emailLimpo,
-        nome: nomeExibicao || nome
-      }).catch(errEmail => console.warn("Aviso ao enviar e-mail de boas-vindas do teste:", errEmail));
+        dataPrimeiroCadastro: dataCadastroFinalIso,
+        dataFimTesteOriginal: dataFimTesteFinalIso,
+        criadoEm: serverTimestamp()
+      }).catch(() => {});
+
+      if (emailKey && !registroEmailAnterior) {
+        await setDoc(doc(db, 'registros_emails', emailKey), {
+          ownerUid: user.uid,
+          documento: docLimpo,
+          dataPrimeiroCadastro: dataCadastroFinalIso,
+          dataFimTesteOriginal: dataFimTesteFinalIso,
+          criadoEm: serverTimestamp()
+        }).catch(() => {});
+      }
+
+      // 🔥 E-MAIL DE BOAS-VINDAS OFICIAL (SOMENTE NO 1º CADASTRO INÉDITO)
+      if (!registroEmailAnterior) {
+        enviarEmailBoasVindasTeste({
+          email: emailLimpo,
+          nome: nomeExibicaoLimpo || nomeLimpo
+        }).catch(errEmail => console.warn("Aviso ao enviar e-mail de boas-vindas do teste:", errEmail));
+      }
 
       navigate('/dashboard'); 
       

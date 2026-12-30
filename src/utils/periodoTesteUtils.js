@@ -408,6 +408,14 @@ export const obterMelhorContaPorEmail = (docs) => {
 };
 
 /**
+ * 🔒 Normaliza um e-mail para chave segura e determinística no cartório imutável registros_emails/{emailKey}
+ */
+export const normalizarChaveEmail = (email) => {
+  if (!email) return '';
+  return String(email).trim().toLowerCase().replace(/\//g, '_');
+};
+
+/**
  * 🌟 Identifica se uma empresa/cliente é NOVO (cadastrado nos últimos 3 dias: hoje, ontem ou anteontem)
  */
 export const calcularSeEhNovo = (rawDate) => {

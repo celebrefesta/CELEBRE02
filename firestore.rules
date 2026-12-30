@@ -49,11 +49,17 @@ service cloud.firestore {
         'dataPagamento',
         'dataProximaCobranca',
         'dataFimTeste',
+        'dataCadastro',
+        'criadoEm',
+        'createdAt',
         'valorAssinatura',
         'idPagamento',
         'subscriptionId',
         'cupomLiberado',
         'cortesiaAtiva',
+        'isCortesia',
+        'origemAssinatura',
+        'dataAtivacaoVip',
         'diasCortesia'
       ]);
     }
@@ -83,8 +89,10 @@ service cloud.firestore {
         && (!('tenantId' in request.resource.data) || request.resource.data.tenantId == request.auth.uid)
         && (!('role' in request.resource.data) || request.resource.data.role == 'owner')
         && (!('assinaturaAtiva' in request.resource.data) || request.resource.data.assinaturaAtiva == false)
-        && (!('plano' in request.resource.data) || request.resource.data.plano != 'pago')
+        && (!('plano' in request.resource.data) || (request.resource.data.plano != 'pago' && request.resource.data.plano != 'cortesia'))
         && (!('statusAssinatura' in request.resource.data) || request.resource.data.statusAssinatura != 'ativa')
+        && (!('isCortesia' in request.resource.data) || request.resource.data.isCortesia == false)
+        && !('origemAssinatura' in request.resource.data)
         && !('valorAssinatura' in request.resource.data)
         && !('idPagamento' in request.resource.data)
         && !('subscriptionId' in request.resource.data)
@@ -273,12 +281,21 @@ service cloud.firestore {
       allow update, delete: if isSuperAdmin() || souDonoOuFuncionario(resource.data.empresaId);
     }
 
-    // registros_documentos/{docId}
+    // registros_documentos/{docId} — Cartório permanente e imutável de CPF/CNPJ (anti-burla do teste grátis)
     match /registros_documentos/{docId} {
       allow get: if true;
       allow create: if logado()
                     && request.resource.data.ownerUid == request.auth.uid
-                    && request.resource.data.keys().size() <= 5;
+                    && request.resource.data.keys().size() <= 6;
+      allow list, update, delete: if false;
+    }
+
+    // registros_emails/{emailKey} — Cartório permanente e imutável de E-mails (anti-burla: excluir/recriar conta nunca zera os 7 dias)
+    match /registros_emails/{emailKey} {
+      allow get: if true;
+      allow create: if logado()
+                    && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.keys().size() <= 6;
       allow list, update, delete: if false;
     }
 

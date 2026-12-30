@@ -1453,17 +1453,8 @@ const ControleGeral = () => {
       }
 
       const userRef = doc(db, 'usuarios', uid);
-      const docSnap = await getDoc(userRef);
-      if (docSnap.exists()) {
-        const docData = docSnap.data();
-        if (docData.documento) {
-          const docLimpo = docData.documento.replace(/\D/g, '');
-          if (docLimpo) {
-            await deleteDoc(doc(db, 'registros_documentos', docLimpo)).catch(() => {});
-          }
-        }
-      }
-
+      // 🔒 Anti-burla: NÃO apagamos registros_documentos nem registros_emails na exclusão,
+      // garantindo que o mesmo CPF/CNPJ ou E-mail nunca consiga reiniciar o teste grátis de 7 dias.
       await deleteDoc(userRef);
       await deleteDoc(doc(db, 'configuracoes_empresa', uid)).catch(() => {});
 
@@ -4665,13 +4656,40 @@ const ControleGeral = () => {
 
                         <div className="cg-form-grid">
                           <div className="cg-form-group">
-                            <label>Data de Cadastro da Empresa</label>
+                            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                              <span>Data de Cadastro da Empresa</span>
+                              <span style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                color: '#475569',
+                                background: '#f1f5f9',
+                                border: '1px solid #cbd5e1',
+                                borderRadius: '999px',
+                                padding: '2px 8px'
+                              }}>
+                                <i className="fas fa-lock" style={{ fontSize: '9px' }}></i> Inalterável
+                              </span>
+                            </label>
                             <input 
                               type="date" 
                               value={formatarDataParaInput(membroEdicao.dataCadastro)} 
-                              onChange={e => setMembroEdicao({ ...membroEdicao, dataCadastro: e.target.value })}
+                              readOnly
+                              disabled
+                              style={{
+                                opacity: 0.78,
+                                cursor: 'not-allowed',
+                                backgroundColor: '#f8fafc',
+                                fontWeight: 700
+                              }}
+                              title="Data permanente do 1º cadastro (vinculada ao E-mail e CPF/CNPJ). Não pode ser alterada."
                             />
-                            <small style={{ color: '#64748b', marginTop: '4px', display: 'block' }}>Início para contagem do teste grátis de 7 dias.</small>
+                            <small style={{ color: '#64748b', marginTop: '4px', display: 'block' }}>
+                              <i className="fas fa-shield-alt" style={{ marginRight: '4px' }}></i>
+                              Registro permanente do 1º cadastro (E-mail + CPF/CNPJ). Inalterável contra burla de período de teste.
+                            </small>
                           </div>
 
                           <div className="cg-form-group">

@@ -334,4 +334,46 @@ describe('🔒 firestore.rules — Prova Matemática de Isolamento Multi-Tenant 
       await assertFails(setDoc(doc(dbA, 'colecao_nao_mapeada', 'doc1'), { hack: true }));
     });
   });
+
+  describe('6. Imutabilidade da Data de Cadastro & Cartório Anti-Burla (E-mail + CPF/CNPJ)', () => {
+    it('BLOQUEIA cliente de alterar dataCadastro, criadoEm ou forjar isCortesia na própria conta', async () => {
+      const dbA = dbComo(TENANT_A, 'dono.alpha@teste.com');
+
+      await assertFails(updateDoc(doc(dbA, 'usuarios', TENANT_A), { dataCadastro: '2027-12-31T12:00:00.000Z' }));
+      await assertFails(updateDoc(doc(dbA, 'usuarios', TENANT_A), { criadoEm: '2027-12-31T12:00:00.000Z' }));
+      await assertFails(updateDoc(doc(dbA, 'usuarios', TENANT_A), { isCortesia: true }));
+      await assertFails(updateDoc(doc(dbA, 'usuarios', TENANT_A), { origemAssinatura: 'cortesia_admin' }));
+    });
+
+    it('PERMITE criar registro único em registros_documentos e registros_emails e BLOQUEIA edição, exclusão ou listagem', async () => {
+      const dbA = dbComo(TENANT_A, 'dono.alpha@teste.com');
+
+      await assertSucceeds(
+        setDoc(doc(dbA, 'registros_documentos', '12345678909'), {
+          ownerUid: TENANT_A,
+          email: 'dono.alpha@teste.com',
+          dataPrimeiroCadastro: '2026-05-14T12:00:00.000Z',
+          dataFimTesteOriginal: '2026-05-21T12:00:00.000Z'
+        })
+      );
+
+      await assertSucceeds(
+        setDoc(doc(dbA, 'registros_emails', 'dono.alpha@teste.com'), {
+          ownerUid: TENANT_A,
+          documento: '12345678909',
+          dataPrimeiroCadastro: '2026-05-14T12:00:00.000Z',
+          dataFimTesteOriginal: '2026-05-21T12:00:00.000Z'
+        })
+      );
+
+      // Tentativa de alterar ou apagar os cartórios para burlar teste grátis é BLOQUEADA
+      await assertFails(updateDoc(doc(dbA, 'registros_documentos', '12345678909'), { dataPrimeiroCadastro: '2027-01-01' }));
+      await assertFails(deleteDoc(doc(dbA, 'registros_documentos', '12345678909')));
+      await assertFails(getDocs(collection(dbA, 'registros_documentos')));
+
+      await assertFails(updateDoc(doc(dbA, 'registros_emails', 'dono.alpha@teste.com'), { dataPrimeiroCadastro: '2027-01-01' }));
+      await assertFails(deleteDoc(doc(dbA, 'registros_emails', 'dono.alpha@teste.com')));
+      await assertFails(getDocs(collection(dbA, 'registros_emails')));
+    });
+  });
 });
