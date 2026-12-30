@@ -17,7 +17,7 @@ import AbaSeguranca from './AbaSeguranca';
 import AbaAparencia from './AbaAparencia';
 import AbaBackup from './AbaBackup';
 import AbaNotificacoes from './AbaNotificacoes';
-import { calcularPeriodoTeste, verificarAssinaturaAtiva, formatarDataExibicao, obterMelhorContaPorEmail } from '../../utils/periodoTesteUtils';
+import { calcularPeriodoTeste, verificarAssinaturaAtiva, verificarSeEhCortesia, formatarDataExibicao, obterMelhorContaPorEmail } from '../../utils/periodoTesteUtils';
 import { obterAuthHeaders } from '../../utils/securityUtils';
 import { aplicarCorDestaqueGlobal } from '../../utils/themeUtils';
 import { obterLimitePlano, buscarDadosPlano } from '../../utils/planoUtils';
@@ -272,8 +272,8 @@ const Configuracoes = () => {
         setConfig(prev => ({ ...prev, ...newState, dataCadastro: dataFormatada }));
 
         if (!isCollaborator) {
-            let statusReal = "Inativa / Sem Plano", corBg = "#fef2f2", corTexto = "#991b1b", textoMetodo = "Cartão de Crédito";
-            let isActive = false, nomeDoPlano = "Plano Premium", precoDoPlano = "99,90", limiteAtual = 3;
+            let statusReal = "Inativa / Sem Plano", corBg = "#fef2f2", corTexto = "#991b1b", textoMetodo = "Nenhum método cadastrado";
+            let isActive = false, ehCortesia = false, nomeDoPlano = "Plano Premium", precoDoPlano = "99,90", limiteAtual = 3;
             let emailCobranca = targetEmail || usuarioLogado.email, subId = null;
 
             let cData = contaAlvoSnap.exists() ? contaAlvoSnap.data() : null;
@@ -288,8 +288,8 @@ const Configuracoes = () => {
                 const qEmail = query(collection(db, 'usuarios'), where('email', '==', emailBuscaConta.toLowerCase().trim()));
                 const snapEmail = await getDocs(qEmail);
                 if (snapEmail.docs.length > 0) {
-                  const melhor = obterMelhorContaPorEmail(snapEmail.docs);
-                  if (melhor) cData = { ...(cData || {}), ...melhor };
+                  const { melhorDoc } = obterMelhorContaPorEmail(snapEmail.docs);
+                  if (melhorDoc) cData = { ...(cData || {}), ...melhorDoc };
                 }
               } catch (eBest) {
                 console.warn('Aviso ao buscar melhor conta por email em Configuracoes:', eBest);
@@ -300,6 +300,7 @@ const Configuracoes = () => {
                 const infoT = calcularPeriodoTeste(cData);
                 const infoAssinatura = verificarAssinaturaAtiva(cData);
                 const assinaturaAtiva = infoAssinatura.ativa;
+                ehCortesia = assinaturaAtiva && verificarSeEhCortesia(cData);
 
                 if (!isSuperAdmin && !testeAtivo && !assinaturaAtiva) {
                     setIsContaExpirada(true);
@@ -307,12 +308,15 @@ const Configuracoes = () => {
                     setIsContaExpirada(false);
                 }
 
-                if (assinaturaAtiva) {
+                if (ehCortesia) {
+                    statusReal = "Cortesia VIP Ativa"; corBg = "#f3e8ff"; corTexto = "#7e22ce";
+                    textoMetodo = "Cortesia VIP (Presente)"; isActive = true;
+                } else if (assinaturaAtiva) {
                     statusReal = "Assinatura Ativa"; corBg = "#f0fdf4"; corTexto = "#166534"; 
-                    textoMetodo = cData.metodoPagamento || "Cartão de Crédito"; isActive = true;
+                    textoMetodo = cData.metodoPagamento || "Mercado Pago (PIX / Cartão)"; isActive = true;
                 } else if (testeAtivo) {
                     statusReal = "Em Período de Teste (VIP)"; corBg = "#fffbeb"; corTexto = "#b45309"; 
-                    textoMetodo = cData.metodoPagamento || "Cartão de Crédito";
+                    textoMetodo = "Nenhum método cadastrado";
                 }
 
                 // Identificação canônica do plano e ciclo
@@ -352,31 +356,41 @@ const Configuracoes = () => {
                     }
                 }
 
-                if (cData.valorAssinatura && cData.valorAssinatura !== '0,00' && cData.valorAssinatura !== 0) {
-                    precoDoPlano = String(cData.valorAssinatura).replace('.', ',');
+                if (ehCortesia) {
+                    precoDoPlano = "0,00";
+                    textoMetodo = "Cortesia VIP (Presente)";
+                } else {
+                    if (cData.valorAssinatura && cData.valorAssinatura !== '0,00' && cData.valorAssinatura !== 0) {
+                        precoDoPlano = String(cData.valorAssinatura).replace('.', ',');
+                    }
+
+                    if (!textoMetodo || textoMetodo === "Nenhum método cadastrado" || textoMetodo === "Nenhum") {
+                        textoMetodo = cData.metodoPagamento || (isActive ? "Mercado Pago (PIX / Cartão)" : "Nenhum método cadastrado");
+                    }
                 }
 
-                if (!textoMetodo || textoMetodo === "Nenhum método cadastrado" || textoMetodo === "Nenhum") {
-                    textoMetodo = cData.metodoPagamento || (isActive ? "Cartão de Crédito" : "Mercado Pago (Cartão / PIX)");
-                }
-
-                emailCobranca = cData.email || usuarioLogado.email; subId = cData.subscriptionId || null;
+                emailCobranca = cData.email || usuarioLogado.email; subId = ehCortesia ? null : (cData.subscriptionId || null);
             }
 
             if (isSuperAdmin) {
                 nomeDoPlano = "Plano Master (Ilimitado)"; limiteAtual = 9999; statusReal = "Acesso Vitalício";
-                corBg = "#fef3c7"; corTexto = "#92400e"; isActive = true; textoMetodo = "Administração Global";
+                corBg = "#fef3c7"; corTexto = "#92400e"; isActive = true; ehCortesia = false; textoMetodo = "Administração Global";
             }
 
             setAssinatura({
                 planoNome: nomeDoPlano, precoMensal: precoDoPlano, status: statusReal, corBg: corBg,
                 corTexto: corTexto, metodoPagamento: textoMetodo, emailCobranca: emailCobranca,
                 subscriptionId: subId, isActive: isActive,
+                isCortesia: ehCortesia,
+                origemAssinatura: cData?.origemAssinatura || '',
+                plano: cData?.plano || '',
+                statusPagamentoVulso: cData?.statusPagamentoVulso || '',
+                idPagamento: cData?.idPagamento || null,
                 // Campo unificado de detecção: garante que calcularProximaDataRenovacao
                 // ignore o período de teste quando a assinatura está ativa
                 ativa: isActive,
                 dataCriacao: dataFormatada,
-                dataPagamento: cData?.dataPagamento || null,
+                dataPagamento: ehCortesia ? null : (cData?.dataPagamento || null),
                 dataProximaCobranca: cData?.dataProximaCobranca || null,
                 dataVencimento: cData?.dataVencimento || null
             });
