@@ -568,6 +568,8 @@ const ControleGeral = () => {
       plano: 'cortesia',
       statusAssinatura: 'ativa',
       statusPagamentoVulso: 'cortesia',
+      idPagamento: null,
+      subscriptionId: null,
       dataPagamento: null,
       dataProximaCobranca: prox.toISOString(),
       planoId: membroEdicao.planoId || 'plano_basico'
@@ -1079,6 +1081,7 @@ const ControleGeral = () => {
         origemAssinatura: isPagoOuVip ? (isCortesiaManual ? 'cortesia_admin' : 'pagamento_manual_confirmado') : '',
         metodoPagamento: isPagoOuVip ? (isCortesiaManual ? 'Cortesia' : (membroEdicao.metodoPagamento && membroEdicao.metodoPagamento !== 'Cortesia' ? membroEdicao.metodoPagamento : 'PIX')) : '',
         valorAssinatura: isPagoOuVip && isCortesiaManual ? 0 : (membroEdicao.valorAssinatura || 0),
+        ...(isCortesiaManual ? { idPagamento: null, subscriptionId: null } : {}),
         statusAssinatura: isPagoOuVip ? (membroEdicao.statusAssinatura || 'ativa') : (membroEdicao.statusAssinatura || 'inativa'),
         statusConta: isPagoOuVip ? 'ativo' : (membroEdicao.statusConta || 'ativo'),
         dataCadastro: dataCadastroIso,
@@ -1106,6 +1109,11 @@ const ControleGeral = () => {
                 plano: payload.plano,
                 statusPagamentoVulso: payload.statusPagamentoVulso,
                 assinaturaAtiva: payload.assinaturaAtiva,
+                isCortesia: payload.isCortesia,
+                origemAssinatura: payload.origemAssinatura,
+                metodoPagamento: payload.metodoPagamento,
+                valorAssinatura: payload.valorAssinatura,
+                ...(isCortesiaManual ? { idPagamento: null, subscriptionId: null } : {}),
                 statusAssinatura: payload.statusAssinatura,
                 statusConta: payload.statusConta,
                 dataPagamento: payload.dataPagamento,
@@ -2033,12 +2041,15 @@ const ControleGeral = () => {
     }
   };
 
-  // 🔍 Filtros de Clientes & Radar Anti-Churn Unificado
-  const totalNovos = clientes.filter(c => c.isNovo && c.status !== 'admin').length;
-  const totalVencendo = clientes.filter(c => c.status === 'teste' && c.diasRestantes <= 2).length;
+  // 🔍 Contadores 100% Coerentes: Empresas Reais (exclui Super Admin e funcionários vinculados para a matemática sempre fechar!)
+  const empresasReais = clientes.filter(c => c.status !== 'admin' && !c.isFuncionarioVinculado);
+  const totalEquipeVinculada = clientes.filter(c => c.status !== 'admin' && c.isFuncionarioVinculado).length;
 
-  const totalEmRisco = clientes.filter(c => {
-    if (c.status === 'admin' || c.status === 'suspenso' || c.status === 'excluido') return false;
+  const totalNovos = empresasReais.filter(c => c.isNovo).length;
+  const totalVencendo = empresasReais.filter(c => c.status === 'teste' && c.diasRestantes <= 2).length;
+
+  const totalEmRisco = empresasReais.filter(c => {
+    if (c.status === 'suspenso' || c.status === 'excluido') return false;
     const dias = typeof c.diasSemAtividade === 'number' ? c.diasSemAtividade : (c.diasTeste || 0);
     return dias >= 7 || c.status === 'bloqueado' || (c.status === 'teste' && c.diasRestantes <= 2);
   }).length;
@@ -2069,17 +2080,17 @@ const ControleGeral = () => {
     return matchBusca && matchStatus;
   });
 
-  // Contadores (Pagantes conta SOMENTE empresas que pagaram de verdade — exclui cortesias VIP e funcionários de equipe)
-  const totalClientes = clientes.filter(c => c.status !== 'admin').length;
-  const totalTeste = clientes.filter(c => c.status === 'teste').length;
-  const totalAtivos = clientes.filter(c => c.status === 'ativo' && !c.isFuncionarioVinculado).length;
-  const totalCortesias = clientes.filter(c => c.status === 'cortesia' && !c.isFuncionarioVinculado).length;
-  const totalBloqueados = clientes.filter(c => c.status === 'bloqueado').length;
-  const totalSuspensos = clientes.filter(c => c.status === 'suspenso' || c.status === 'excluido').length;
+  // Contadores exatos de empresas reais (Em Teste + Pagantes + Cortesias + Bloqueados + Suspensos = Total Empresas)
+  const totalClientes = empresasReais.length;
+  const totalTeste = empresasReais.filter(c => c.status === 'teste').length;
+  const totalAtivos = empresasReais.filter(c => c.status === 'ativo').length;
+  const totalCortesias = empresasReais.filter(c => c.status === 'cortesia').length;
+  const totalBloqueados = empresasReais.filter(c => c.status === 'bloqueado').length;
+  const totalSuspensos = empresasReais.filter(c => c.status === 'suspenso' || c.status === 'excluido').length;
   const totalExcluidos = totalSuspensos;
 
-  const totalRiscoCritico = clientes.filter(c => {
-    if (c.status === 'admin' || c.status === 'suspenso' || c.status === 'excluido') return false;
+  const totalRiscoCritico = empresasReais.filter(c => {
+    if (c.status === 'suspenso' || c.status === 'excluido') return false;
     const dias = typeof c.diasSemAtividade === 'number' ? c.diasSemAtividade : (c.diasTeste || 0);
     return dias >= 15 || c.status === 'bloqueado' || (c.status === 'teste' && c.diasRestantes <= 2);
   }).length;
@@ -2105,25 +2116,43 @@ const ControleGeral = () => {
 
   return (
     <div className="cg-wrapper fade-in">
-      {/* 🌟 HEADER PRINCIPAL DARK LUXURY */}
+      {/* 🌟 HEADER EXECUTIVO SLIM (1 LINHA LIMPA COM AÇÕES AGRUPADAS) */}
       <div className="cg-header">
         <div className="cg-header-left">
-          <div className="cg-superadm-badge">
-            <i className="fas fa-crown"></i> SUPER ADMIN CELEBRE
+          <div className="cg-header-title-row">
+            <h1>Controle Geral</h1>
+            <span className="cg-superadm-badge">
+              <i className="fas fa-crown"></i> SUPER ADMIN
+            </span>
           </div>
-          <h1><i className="fas fa-shield-alt"></i> Controle Geral & Moderação Master</h1>
-          <p>Gestão executiva de empresas, assinaturas e acervo oficial de cenografia em tempo real.</p>
+          <p>Gestão executiva de empresas, assinaturas, cortesias VIP e acervo oficial.</p>
         </div>
-        <button 
-          className="cg-btn-refresh" 
-          onClick={() => { carregarDados(); if (abaPrincipal === 'moodboard') carregarItensMoodboard(); }}
-          title="Recarregar Dados"
-        >
-          <i className={`fas fa-sync-alt ${loading || loadingMoodboard ? 'fa-spin' : ''}`}></i> Atualizar Dados
-        </button>
+        <div className="cg-header-actions">
+          {abaPrincipal === 'clientes' && (
+            <button 
+              type="button"
+              className="cg-btn-sync-auth" 
+              onClick={sincronizarContas} 
+              disabled={sincronizando}
+              title="Sincronizar contas Google/Auth e restaurar datas originais de cadastro"
+            >
+              <i className={`fas fa-sync-alt ${sincronizando ? 'fa-spin' : ''}`}></i>
+              <span className="cg-sync-label-desktop">{sincronizando ? 'Sincronizando...' : 'Sincronizar Auth'}</span>
+              <span className="cg-sync-label-mobile">{sincronizando ? 'Sync...' : 'Sync Auth'}</span>
+            </button>
+          )}
+          <button 
+            type="button"
+            className="cg-btn-refresh" 
+            onClick={() => { carregarDados(); if (abaPrincipal === 'moodboard') carregarItensMoodboard(); }}
+            title="Recarregar Dados"
+          >
+            <i className={`fas fa-redo-alt ${loading || loadingMoodboard ? 'fa-spin' : ''}`}></i> Atualizar
+          </button>
+        </div>
       </div>
 
-      {/* 🌟 NAVEGADOR PRINCIPAL DE MÓDULOS (SEGMENTED SWITCHER) */}
+      {/* 🌟 NAVEGADOR PRINCIPAL DE MÓDULOS (SEGMENTED SWITCHER COMPACTO) */}
       <div className="cg-main-tabs">
         <button 
           type="button"
@@ -2131,9 +2160,9 @@ const ControleGeral = () => {
           onClick={() => setAbaPrincipal('clientes')}
         >
           <i className="fas fa-users-cog"></i>
-          <span className="cg-tab-text-full">Gestão de Empresas & Assinaturas</span>
+          <span className="cg-tab-text-full">Empresas & Assinaturas</span>
           <span className="cg-tab-text-short">Empresas</span>
-          <span className="cg-tab-badge">{clientes.length}</span>
+          <span className="cg-tab-badge">{totalClientes}</span>
         </button>
         <button 
           type="button"
@@ -2777,174 +2806,156 @@ const ControleGeral = () => {
     </div>
   ) : (
         <>
-          {/* BARRA DE ALTERNÂNCIA (EXPANDIR / RECOLHER) DOS CARDS KPI */}
-          <div className="cg-kpi-toggle-wrapper">
-            <button 
-              type="button" 
-              className={`cg-btn-toggle-kpi ${!mostrarKpi ? 'is-collapsed' : ''}`}
-              onClick={toggleKpi}
-              aria-expanded={mostrarKpi}
-              title={mostrarKpi ? "Recolher indicadores gerais" : "Expandir indicadores gerais"}
-            >
-              <div className="cg-toggle-kpi-left">
-                <span className="cg-toggle-kpi-icon">📊</span>
-                {mostrarKpi ? (
-                  <span className="cg-toggle-kpi-title">Indicadores Gerais da Plataforma</span>
-                ) : (
-                  <span className="cg-toggle-kpi-summary">
-                    <strong>{totalClientes}</strong> empresas • <strong>{totalEmRisco}</strong> em risco • <strong>{totalTeste}</strong> em teste • <strong>{totalAtivos}</strong> pagantes • <strong>{totalBloqueados}</strong> bloqueados
-                  </span>
-                )}
-              </div>
-              <span className="cg-toggle-kpi-badge">
-                {mostrarKpi ? (
-                  <>Recolher <i className="fas fa-chevron-up"></i></>
-                ) : (
-                  <>Expandir <i className="fas fa-chevron-down"></i></>
-                )}
-              </span>
-            </button>
-          </div>
-
-          {/* KPI CARDS (COM FILTRO DE VENCENDO) */}
+          {/* KPI CARDS EXECUTIVOS SLIM (MATEMÁTICA 100% FECHADA — TABELA VISÍVEL ACIMA DA DOBRA) */}
           <div className={`cg-kpi-row ${!mostrarKpi ? 'cg-kpi-hidden' : ''}`}>
             <div className={`cg-kpi-card ${filtroStatus === 'todos' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('todos')}>
-              <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #0f172a, #1e293b)' }}>
+              <div className="cg-kpi-icon kpi-slate">
                 <i className="fas fa-building"></i>
               </div>
               <div className="cg-kpi-info">
-                <span className="cg-kpi-value">{totalClientes}</span>
-                <span className="cg-kpi-label">Total Empresas</span>
+                <div className="cg-kpi-val-row">
+                  <span className="cg-kpi-value">{totalClientes}</span>
+                  {totalEquipeVinculada > 0 && <span className="cg-kpi-micro">+{totalEquipeVinculada} eq.</span>}
+                </div>
+                <span className="cg-kpi-label">Empresas</span>
               </div>
             </div>
 
             <div className={`cg-kpi-card ${filtroStatus === 'risco' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('risco')}>
-              <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #dc2626, #991b1b)' }}>
+              <div className="cg-kpi-icon kpi-rose">
                 <i className="fas fa-heartbeat"></i>
               </div>
               <div className="cg-kpi-info">
-                <span className="cg-kpi-value" style={{ color: totalEmRisco > 0 ? '#dc2626' : undefined }}>{totalEmRisco}</span>
-                <span className="cg-kpi-label">Em Risco Churn</span>
+                <div className="cg-kpi-val-row">
+                  <span className="cg-kpi-value" style={{ color: totalEmRisco > 0 ? '#dc2626' : undefined }}>{totalEmRisco}</span>
+                </div>
+                <span className="cg-kpi-label">Em Risco</span>
               </div>
             </div>
 
-            <div className={`cg-kpi-card ${filtroStatus === 'vencendo' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('vencendo')}>
-              <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #ea580c, #c2410c)' }}>
+            <div className={`cg-kpi-card ${filtroStatus === 'teste' || filtroStatus === 'vencendo' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus(totalVencendo > 0 ? 'vencendo' : 'teste')}>
+              <div className="cg-kpi-icon kpi-amber">
                 <i className="fas fa-hourglass-half"></i>
               </div>
               <div className="cg-kpi-info">
-                <span className="cg-kpi-value" style={{ color: totalVencendo > 0 ? '#ea580c' : undefined }}>{totalVencendo}</span>
-                <span className="cg-kpi-label">Testes Vencendo</span>
+                <div className="cg-kpi-val-row">
+                  <span className="cg-kpi-value" style={{ color: totalVencendo > 0 ? '#d97706' : undefined }}>{totalTeste}</span>
+                  {totalVencendo > 0 && <span className="cg-kpi-micro is-warn">{totalVencendo} venc.</span>}
+                </div>
+                <span className="cg-kpi-label">Em Teste</span>
               </div>
             </div>
 
-            <div className={`cg-kpi-card ${filtroStatus === 'ativo' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('ativo')}>
-              <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
+            <div className={`cg-kpi-card ${filtroStatus === 'ativo' || filtroStatus === 'cortesia' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus(totalAtivos > 0 ? 'ativo' : (totalCortesias > 0 ? 'cortesia' : 'ativo'))}>
+              <div className="cg-kpi-icon kpi-emerald">
                 <i className="fas fa-check-circle"></i>
               </div>
               <div className="cg-kpi-info">
-                <span className="cg-kpi-value">{totalAtivos}</span>
+                <div className="cg-kpi-val-row">
+                  <span className="cg-kpi-value">{totalAtivos}</span>
+                  {totalCortesias > 0 && <span className="cg-kpi-micro is-vip">+{totalCortesias} VIP</span>}
+                </div>
                 <span className="cg-kpi-label">Pagantes</span>
               </div>
             </div>
 
             <div className={`cg-kpi-card ${filtroStatus === 'bloqueado' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('bloqueado')}>
-              <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}>
+              <div className="cg-kpi-icon kpi-red">
                 <i className="fas fa-lock"></i>
               </div>
               <div className="cg-kpi-info">
-                <span className="cg-kpi-value">{totalBloqueados}</span>
+                <div className="cg-kpi-val-row">
+                  <span className="cg-kpi-value">{totalBloqueados}</span>
+                </div>
                 <span className="cg-kpi-label">Bloqueados</span>
               </div>
             </div>
 
             <div className={`cg-kpi-card ${filtroStatus === 'suspenso' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('suspenso')}>
-              <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #64748b, #475569)' }}>
+              <div className="cg-kpi-icon kpi-muted">
                 <i className="fas fa-pause-circle"></i>
               </div>
               <div className="cg-kpi-info">
-                <span className="cg-kpi-value">{totalSuspensos}</span>
+                <div className="cg-kpi-val-row">
+                  <span className="cg-kpi-value">{totalSuspensos}</span>
+                </div>
                 <span className="cg-kpi-label">Suspensos</span>
               </div>
             </div>
           </div>
 
-          {/* BARRA DE BUSCA E FILTROS (ARQUITETURA EXECUTIVA EM 2 FAIXAS) */}
+          {/* BARRA ÚNICA COMPACTA DE BUSCA + FILTROS (1 LINHA NO DESKTOP) */}
           <div className="cg-toolbar">
-            <div className="cg-toolbar-top-row">
-              <div className="cg-search-box">
-                <i className="fas fa-search"></i>
-                <input 
-                  type="text" 
-                  placeholder="Buscar por empresa, responsável, e-mail ou CPF/CNPJ..." 
-                  value={busca} 
-                  onChange={(e) => setBusca(e.target.value)}
-                />
-                {busca && (
-                  <button className="cg-search-clear" onClick={() => setBusca('')} title="Limpar busca">
-                    <i className="fas fa-times"></i>
-                  </button>
-                )}
-              </div>
-
-              {/* DROPDOWN SELECT PADRÃO DE STATUS (MOBILE) */}
-              <select
-                value={filtroStatus}
-                onChange={(e) => setFiltroStatus(e.target.value)}
-                className="select-pill-filter cg-status-select"
-                title="Filtrar por Status"
-                aria-label="Filtrar Empresas por Status"
-              >
-                <option value="todos">🏢 Todas as Empresas ({totalClientes})</option>
-                <option value="novos">✨ Novos ({totalNovos})</option>
-                <option value="risco">🔴 Em Risco ({totalEmRisco})</option>
-                <option value="vencendo">⏳ Vencendo ({totalVencendo})</option>
-                <option value="teste">🧪 Em Teste ({totalTeste})</option>
-                <option value="cortesia">🎁 Cortesia VIP ({totalCortesias})</option>
-                <option value="ativo">💎 Pagantes ({totalAtivos})</option>
-                <option value="bloqueado">🔒 Bloqueados ({totalBloqueados})</option>
-                <option value="suspenso">⏸️ Suspensos ({totalSuspensos})</option>
-              </select>
-
-              <div className="cg-sync-action-group">
-                <span className="cg-results-counter" title="Empresas exibidas na listagem atual">
-                  <strong>{clientesFiltrados.length}</strong> de {clientes.length}
-                </span>
-                <button 
-                  type="button"
-                  className="cg-btn-sync-auth" 
-                  onClick={sincronizarContas} 
-                  disabled={sincronizando}
-                  title="Sincronizar todas as contas criadas com Google ou e-mail e restaurar datas"
-                >
-                  <i className={`fas fa-sync-alt ${sincronizando ? 'fa-spin' : ''}`}></i>
-                  <span className="cg-sync-label-desktop">{sincronizando ? 'Sincronizando...' : 'Sincronizar Google / Auth'}</span>
-                  <span className="cg-sync-label-mobile">{sincronizando ? 'Sincronizando...' : 'Sincronizar Auth'}</span>
+            <div className="cg-search-box">
+              <i className="fas fa-search"></i>
+              <input 
+                type="text" 
+                placeholder="Buscar empresa, e-mail ou CPF/CNPJ..." 
+                value={busca} 
+                onChange={(e) => setBusca(e.target.value)}
+              />
+              {busca && (
+                <button className="cg-search-clear" onClick={() => setBusca('')} title="Limpar busca">
+                  <i className="fas fa-times"></i>
                 </button>
-              </div>
+              )}
             </div>
 
-            {/* Filtros em Pílulas no Desktop (Oculto no Celular) */}
+            {/* DROPDOWN SELECT PADRÃO DE STATUS (MOBILE) */}
+            <select
+              value={filtroStatus}
+              onChange={(e) => setFiltroStatus(e.target.value)}
+              className="select-pill-filter cg-status-select"
+              title="Filtrar por Status"
+              aria-label="Filtrar Empresas por Status"
+            >
+              <option value="todos">🏢 Todas as Empresas ({totalClientes})</option>
+              <option value="novos">✨ Novos ({totalNovos})</option>
+              <option value="risco">🔴 Em Risco ({totalEmRisco})</option>
+              <option value="vencendo">⏳ Vencendo ({totalVencendo})</option>
+              <option value="teste">🧪 Em Teste ({totalTeste})</option>
+              <option value="cortesia">🎁 Cortesia VIP ({totalCortesias})</option>
+              <option value="ativo">💎 Pagantes ({totalAtivos})</option>
+              <option value="bloqueado">🔒 Bloqueados ({totalBloqueados})</option>
+              <option value="suspenso">⏸️ Suspensos ({totalSuspensos})</option>
+            </select>
+
+            {/* Filtros Discretos em 1 Linha no Desktop */}
             <div className="cg-filter-pills cg-desktop-only-pills">
               {[
                 { id: 'todos', label: 'Todos' },
-                { id: 'novos', label: `✨ Novos (${totalNovos})` },
-                { id: 'risco', label: `🔴 Em Risco (${totalEmRisco})` },
-                { id: 'vencendo', label: `⏳ Vencendo (${totalVencendo})` },
-                { id: 'teste', label: `Em Teste (${totalTeste})` },
-                { id: 'cortesia', label: `🎁 Cortesia (${totalCortesias})` },
-                { id: 'ativo', label: `Pagantes (${totalAtivos})` },
-                { id: 'bloqueado', label: `Bloqueados (${totalBloqueados})` },
-                { id: 'suspenso', label: `Suspensos (${totalSuspensos})` }
+                { id: 'novos', label: 'Novos', count: totalNovos },
+                { id: 'risco', label: 'Em Risco', count: totalEmRisco },
+                { id: 'teste', label: 'Teste', count: totalTeste },
+                { id: 'cortesia', label: 'Cortesia VIP', count: totalCortesias },
+                { id: 'ativo', label: 'Pagantes', count: totalAtivos },
+                { id: 'bloqueado', label: 'Bloqueados', count: totalBloqueados },
+                { id: 'suspenso', label: 'Suspensos', count: totalSuspensos }
               ].map(f => (
                 <button 
                   key={f.id} 
-                  className={`cg-pill ${filtroStatus === f.id ? 'active' : ''} ${f.id === 'novos' && totalNovos > 0 ? 'pill-novos' : ''} ${f.id === 'cortesia' && totalCortesias > 0 ? 'pill-cortesia' : ''} ${f.id === 'risco' && totalEmRisco > 0 ? 'pill-vencendo' : ''} ${f.id === 'vencendo' && totalVencendo > 0 ? 'pill-vencendo' : ''}`}
+                  type="button"
+                  className={`cg-pill ${filtroStatus === f.id ? 'active' : ''}`}
                   onClick={() => setFiltroStatus(f.id)}
                 >
-                  {f.label}
+                  <span>{f.label}</span>
+                  {typeof f.count === 'number' && f.count > 0 && (
+                    <span className="cg-pill-cnt">{f.count}</span>
+                  )}
                 </button>
               ))}
+            </div>
+
+            <div className="cg-toolbar-right-meta">
+              <button
+                type="button"
+                className="cg-btn-kpi-mini-toggle"
+                onClick={toggleKpi}
+                title={mostrarKpi ? 'Recolher cartões de indicadores' : 'Exibir cartões de indicadores'}
+              >
+                <i className={`fas ${mostrarKpi ? 'fa-chevron-up' : 'fa-chart-bar'}`}></i>
+                <span>{mostrarKpi ? 'Resumo' : 'Ver KPIs'}</span>
+              </button>
             </div>
           </div>
 
