@@ -3,7 +3,7 @@
 > **Plataforma SaaS Multi-Tenant Especializada em Gestão de Locação de Acervo, Decoração e Pegue & Monte**  
 > *Documento Executivo e Técnico Definitivo cobrindo Arquitetura, Módulos, Segurança, Workflows Operacionais, Blindagem de UI/UX e Histórico de Evolução.*  
 > **Tecnologias**: React 19 / 18 + Vite 7 · Firebase Firestore & Auth · Mercado Pago SDK · Vanilla CSS Luxury Design System (`#c5a059`, Glassmorphism, Dark/Light Mode)  
-> **Data de Referência**: 29 de Dezembro / 2026 (Blindagem Lagune + Patch Dependências + Validação Ao Vivo em Produção)  
+> **Data de Referência**: 30 de Dezembro / 2026 — 13h47 BRT (Controle Geral & Moodboard Pro + Anti-Burla Data de Cadastro + Modal Gestão Financeira + Link de Pagamento Oficial Mercado Pago)  
 
 ---
 
@@ -971,5 +971,18 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
 
   - **Unificação Pixel-a-Pixel das 3 Abas do Controle Geral & Nova Galeria Boutique do Moodboard (30/12/2026 — 10h15 BRT):** Todas as 3 abas (**Empresas & Assinaturas**, **Faturas & Auditoria** e **Acervo Global do Moodboard**) agora compartilham a mesma geometria exata (`60px` KPIs em `repeat(6, minmax(0, 1fr))`, toolbar única `58px` com busca generosa + bandeja segmentada tátil, ações primárias no mesmo slot do header superior e zero animação/salto na transição). Na aba **Moodboard**, eliminada a barra dupla de sub-abas, integrado o filtro `Privados` e `Ícones SVG` na mesma bandeja e criada uma galeria boutique respirável (`minmax(225px, 1fr)`, preview `162px` clicável para edição rápida com zoom suave, badges glassmorphism e cards dark-dourados para vetores SVG), publicado em produção (`https://celebrefesta.com.br`).
 
-> **⏱️ Última atualização:** 30/12/2026 — 10h15 (BRT)  
+  - **Moodboard Estúdio Pro, Upload em Lote Multi-PNG, Removedor de Fundo com IA & Portais Mobile (30/12/2026 — 11h10 BRT):** Todos os modais do Controle Geral foram portados para `document.body` dentro de `.cg-portal-root` (centralização real e responsividade mobile completa). Adicionados **Upload em Lote (até 25 PNGs)** com detecção automática de cor predominante, **Removedor de Fundo com IA (`@imgly/background-removal` WASM lazy-loaded + Desfazer)** no Estúdio e no Lote, **Ações em Lote com Checkboxes** (dock flutuante para Tornar Oficial, Mudar Categoria ou Excluir) e **Filtro de Curadoria** (itens sem cor, em `Outros` ou com nomes brutos). Também removido o warning de preload do `/landingpage-hero.jpg` fora da Home (`public/boot-init.js`).
+
+  - **Consistência Cortesia VIP vs Pagante Real + Data de Cadastro Inalterável & Cartório Anti-Burla (30/12/2026 — 12h15 BRT):** Corrigida a leitura de `obterMelhorContaPorEmail` e removidos fallbacks falsos de `"Cartão de Crédito"` / `"Cobrança Recorrente Mercado Pago"` em `Configuracoes.jsx` e `AbaAssinaturaUso.jsx`. Blindada a `Data de Cadastro` como `🔒 Inalterável` no admin e no `firestore.rules` (`dataCadastro`, `criadoEm`, `createdAt`, `isCortesia`, `origemAssinatura`, `dataAtivacaoVip` bloqueados contra edição pelo cliente + cartório permanente imutável `registros_emails` e `registros_documentos` impedindo burlar 7 dias de teste recriando conta com mesmo E-mail ou CPF/CNPJ — **14/14 testes verdes** no Firebase Rules Emulator).
+
+  - **Novo Modal "Gestão Financeira & Planos" & Gerador de Link de Pagamento Oficial Mercado Pago (30/12/2026 — 13h47 BRT):** Redesenhado o modal do cliente no Controle Geral para foco 100% financeiro sem barra de rolagem nem espaço vazio (faixa superior compacta de identidade + 4 modos exclusivos `Cortesia VIP / Pagante Real / Em Teste / Bloqueado` + seletor explícito de plano na Cortesia VIP com chip `Manter anterior` + resumo financeiro e nota interna alinhados + gaveta opcional recolhida para dados cadastrais). Implementada a Cloud Function Gen 2 **`gerarLinkPagamentoAdmin`** (autenticação Super Admin via `verificarAuth` + `isSuperAdminToken`, preço oficial do servidor, expiração em 7 dias `-03:00`, Checkout Pro com PIX/Cartão/Boleto e ativação automática via `webhookMercadoPago`) com botões **Copiar Link**, **Enviar no WhatsApp** e **Abrir**, publicada e sincronizada no GitHub (`origin/main`).
+
+### 📍 Ponto de Retomada para a Próxima Sessão
+- **Página para continuar trabalhando:** **Controle Geral & Moderação Master** (`src/pages/Admin/ControleGeral.jsx`)
+- **Próximos passos na sequência:**
+  1. Testar o botão **`⚡ Gerar Link`** já corrigido em produção (`https://celebrefesta.com.br`) e confirmar o salvamento da linha titular do `Teste Celebre` (`testecelebre@hotmail.com`) como Cortesia VIP.
+  2. Executar o **teste real ponta a ponta** de criação de nova conta (validar chegada do e-mail de boas-vindas Resend) + pagamento PIX/Cartão Mercado Pago + e-mail de confirmação.
+  3. **⏰ Lembrete a partir de 31/12/2026 (14h30 BRT — 48h):** Conferir tráfego verificado em **Firebase Console → App Check → APIs** e ativar **Aplicar (Enforce)** no Firestore e Storage.
+
+> **⏱️ Última atualização:** 30/12/2026 — 13h47 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
