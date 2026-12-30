@@ -5341,6 +5341,22 @@
   flex-shrink: 0;
 }
 
+.cg-wrapper .cg-header-actions-slot {
+  display: contents;
+}
+
+.cg-wrapper .cg-fat-header-portal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .cg-wrapper .cg-fat-header-portal-actions {
+    display: none !important;
+  }
+}
+
 .cg-wrapper .cg-btn-sync-auth {
   height: 36px;
   padding: 0 14px;
@@ -5426,19 +5442,21 @@
   color: #0f172a !important;
 }
 
-/* Faixa 3: 6 Cards KPI Slim & Harmoniosos (Paleta Neutra + Ícones Suaves) */
+/* Faixa 3: 6 Cards KPI Slim & Harmoniosos (Mesmo Grid & Altura da Aba Faturas — ZERO SALTO!) */
 .cg-wrapper .cg-kpi-row {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
 .cg-wrapper .cg-kpi-card {
   padding: 10px 12px;
+  min-height: 58px;
   border-radius: 12px;
   gap: 10px;
   min-width: 0;
+  box-sizing: border-box;
   background: var(--cg-card-bg);
   border: 1px solid var(--cg-card-border);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);

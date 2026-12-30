@@ -461,13 +461,19 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
     document.body.removeChild(link);
   };
 
+  const [headerSlotEl, setHeaderSlotEl] = useState(null);
+
+  useEffect(() => {
+    setHeaderSlotEl(document.getElementById('cg-header-actions-slot'));
+  }, []);
+
   // 🏷️ LISTA CONSOLIDADA DE FILTROS DE STATUS (Compatível com Desktop e Gaveta Mobile)
   const listaFiltrosStatus = [
-    { id: 'todos', label: 'Todos', icon: 'fas fa-layer-group', count: faturas.length, cor: 'todos' },
-    { id: 'concluido', label: 'Quitados', icon: 'fas fa-check-circle', count: metricas.totalConcluidos, cor: 'green' },
-    { id: 'tentativa', label: 'Tentativas', icon: 'fas fa-hourglass-start', count: metricas.totalTentativas, cor: 'orange' },
-    { id: 'falha', label: 'Recusados / Falhas', icon: 'fas fa-times-circle', count: metricas.totalFalhas, cor: 'red' },
-    { id: 'mudanca', label: 'Mudanças de Plano', icon: 'fas fa-sync-alt', count: metricas.totalMudancas, cor: 'purple' },
+    { id: 'todos', label: 'Todos', shortLabel: 'Todos', icon: 'fas fa-layer-group', count: faturas.length, cor: 'todos' },
+    { id: 'concluido', label: 'Quitados', shortLabel: 'Quitados', icon: 'fas fa-check-circle', count: metricas.totalConcluidos, cor: 'green' },
+    { id: 'tentativa', label: 'Tentativas', shortLabel: 'Tentativas', icon: 'fas fa-hourglass-start', count: metricas.totalTentativas, cor: 'orange' },
+    { id: 'falha', label: 'Recusados / Falhas', shortLabel: 'Falhas', icon: 'fas fa-times-circle', count: metricas.totalFalhas, cor: 'red' },
+    { id: 'mudanca', label: 'Mudanças de Plano', shortLabel: 'Planos', icon: 'fas fa-sync-alt', count: metricas.totalMudancas, cor: 'purple' },
     ...(metricas.totalCortesias > 0 ? [{ id: 'cortesia', label: 'VIP / Cortesia', icon: 'fas fa-award', count: metricas.totalCortesias, cor: 'blue' }] : [])
   ];
 
@@ -510,6 +516,28 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
 
   return (
     <div className="cg-faturamento-container fade-in">
+      {/* 🚀 AÇÕES PRIMÁRIAS NO HEADER SUPERIOR DO CONTROLE GERAL (DESKTOP > 900px — ZERO SALTO ENTRE ABAS) */}
+      {headerSlotEl && createPortal(
+        <div className="cg-fat-header-portal-actions">
+          <button
+            type="button"
+            className="cg-btn-refresh cg-fat-hdr-csv"
+            onClick={exportarParaCSV}
+            title="Exportar planilha CSV para o Excel"
+          >
+            <i className="fas fa-file-csv" style={{ color: '#059669' }}></i> CSV
+          </button>
+          <button
+            type="button"
+            className="cg-btn-sync-auth cg-fat-hdr-pdf"
+            onClick={() => setModalRelatorioPDF(true)}
+            title="Emitir e baixar Relatório Mensal em PDF Completo"
+          >
+            <i className="fas fa-file-pdf" style={{ color: '#f59e0b' }}></i> Relatório PDF
+          </button>
+        </div>,
+        headerSlotEl
+      )}
       
       {/* 🌟 BARRA SUPERIOR DE KPI EXECUTIVO (6 Cards em 1 Linha Única no Desktop) */}
       <div className="cg-fat-kpi-grid">
@@ -700,7 +728,7 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
         {/* LINHA 2: PÍLULAS DE STATUS + SELETORES DE MÉTODO E PERÍODO */}
         <div className="cg-fat-filters-row">
           
-          {/* Pílulas de Status (Visíveis no Desktop > 900px) */}
+          {/* Pílulas de Status (Visíveis no Desktop > 900px — Idênticas à Bandeja da Aba Empresas) */}
           <div className="cg-fat-status-pills desktop-pills-only">
             {listaFiltrosStatus.map(f => (
               <button 
@@ -708,10 +736,9 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
                 type="button" 
                 className={`cg-fat-pill ${f.cor} ${filtroStatus === f.id ? 'active' : ''}`}
                 onClick={() => setFiltroStatus(f.id)}
-                style={f.id === 'tentativa' ? { borderColor: filtroStatus === 'tentativa' ? '#f59e0b' : undefined } : undefined}
               >
-                {f.id !== 'todos' && <i className={f.icon}></i>}
-                <span>{f.label} ({f.count})</span>
+                <span>{f.shortLabel || f.label}</span>
+                {f.count > 0 && <span className="cg-fat-pill-cnt">{f.count}</span>}
               </button>
             ))}
           </div>

@@ -2550,17 +2550,23 @@
 }
 
 /* ==========================================================================
-   ✨ UNIFICAÇÃO VISUAL EXECUTIVA — ABA FATURAS & AUDITORIA (30/12/2026)
+   ✨ UNIFICAÇÃO PIXEL-A-PIXEL COM A ABA EMPRESAS — ZERO SALTO ENTRE ABAS (30/12/2026)
    Autorizado explicitamente pela usuária · 100% escopado em .cg-faturamento-container
-   Preserva 100% das grades responsivas blindadas em design-lock.css!
+   Preserva 100% das grades mobile (<= 900px) blindadas em design-lock.css!
    ========================================================================== */
 
 .cg-faturamento-container {
-  gap: 12px !important;
+  gap: 0 !important;
 }
 
-/* 1. KPI Cards Calmos & Harmoniosos (sem bordas grossas coloridas nem conflito de tema) */
-.cg-faturamento-container .cg-fat-kpi-card {
+/* Remove bordas laterais coloridas grossas (alta especificidade para vencer .destaque-*) */
+.cg-faturamento-container .cg-fat-kpi-card,
+.cg-faturamento-container .cg-fat-kpi-card.destaque-verde,
+.cg-faturamento-container .cg-fat-kpi-card.destaque-ouro,
+.cg-faturamento-container .cg-fat-kpi-card.destaque-azul,
+.cg-faturamento-container .cg-fat-kpi-card.destaque-ciano,
+.cg-faturamento-container .cg-fat-kpi-card.destaque-vermelho,
+.cg-faturamento-container .cg-fat-kpi-card.destaque-roxo {
   border: 1px solid var(--border-color, #e2e8f0) !important;
   border-left: 1px solid var(--border-color, #e2e8f0) !important;
   border-radius: 12px !important;
@@ -2576,13 +2582,26 @@
 
 .cg-faturamento-container .cg-fat-kpi-card.card-ativo {
   border-color: #0f172a !important;
+  border-left-color: #0f172a !important;
   box-shadow: 0 0 0 1px #0f172a, 0 4px 12px rgba(15, 23, 42, 0.08) !important;
   background: var(--bg-card, #ffffff) !important;
   transform: none !important;
 }
 
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card.destaque-verde,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card.destaque-ouro,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card.destaque-azul,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card.destaque-ciano,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card.destaque-vermelho,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card.destaque-roxo {
+  border-color: #334155 !important;
+  border-left-color: #334155 !important;
+}
+
 [data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card.card-ativo {
   border-color: #e2e8f0 !important;
+  border-left-color: #e2e8f0 !important;
   box-shadow: 0 0 0 1px #e2e8f0, 0 4px 12px rgba(0, 0, 0, 0.35) !important;
   background: #18181b !important;
 }
@@ -2596,20 +2615,129 @@
   font-variant-numeric: tabular-nums !important;
 }
 
-/* 2. Toolbar Executiva Boutique (Busca Generosa + Ações Calmas + Bandeja Segmentada) */
-.cg-faturamento-container .cg-fat-toolbar {
-  padding: 10px 12px !important;
-  gap: 10px !important;
-  border-radius: 14px !important;
-  border: 1px solid var(--border-color, #e2e8f0) !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035) !important;
+/* 💻 DESKTOP (> 900px): ANATOMIA EXATA DE KPI HORIZONTAL + TOOLBAR EM 1 ÚNICA LINHA (ZERO SALTO!) */
+@media (min-width: 901px) {
+  /* 1. KPI Cards Horizontais Slim — Exatos 58px de altura (Gêmeo Pixel-a-Pixel da Aba Empresas!) */
+  .cg-faturamento-container .cg-fat-kpi-card {
+    display: grid !important;
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 10px !important;
+    row-gap: 2px !important;
+    align-items: center !important;
+    padding: 10px 12px !important;
+    min-height: 58px !important;
+  }
+
+  .cg-faturamento-container .kpi-valor-row {
+    display: contents !important;
+    margin: 0 !important;
+  }
+
+  .cg-faturamento-container .kpi-icon-box {
+    grid-column: 1 !important;
+    grid-row: 1 / span 2 !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    border-radius: 9px !important;
+    font-size: 13.5px !important;
+  }
+
+  .cg-faturamento-container .kpi-num-wrap {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    align-items: baseline !important;
+  }
+
+  .cg-faturamento-container .kpi-num {
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    line-height: 1.05 !important;
+  }
+
+  .cg-faturamento-container .kpi-title {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.35px !important;
+    margin: 1px 0 0 0 !important;
+  }
+
+  .cg-faturamento-container .kpi-sub {
+    display: none !important;
+  }
+
+  /* 2. Toolbar em 1 Única Linha Horizontal — Exatos 60px de altura (Gêmea da Aba Empresas!) */
+  .cg-faturamento-container .cg-fat-toolbar {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+    padding: 10px 12px !important;
+    margin-bottom: 12px !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--border-color, #e2e8f0) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035) !important;
+  }
+
+  .cg-faturamento-container .cg-fat-search-row,
+  .cg-faturamento-container .cg-fat-filters-row {
+    display: contents !important;
+  }
+
+  /* Ações CSV & PDF sobem para o Header Superior no Desktop (evitando 2ª linha na toolbar) */
+  .cg-faturamento-container .cg-fat-toolbar-actions {
+    display: none !important;
+  }
+
+  .cg-faturamento-container .cg-fat-search-box {
+    flex: 1 1 280px !important;
+    min-width: 200px !important;
+  }
+
+  .cg-faturamento-container .cg-fat-status-pills {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+
+  .cg-faturamento-container .cg-fat-selects-group {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+    padding-left: 10px !important;
+    border-left: 1px solid var(--border-color, #e2e8f0) !important;
+  }
 }
 
+/* Notebook compacto (901px–1320px): permite wrap limpo da bandeja se necessário sem esmagar a busca */
+@media (max-width: 1320px) and (min-width: 901px) {
+  .cg-faturamento-container .cg-fat-toolbar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .cg-faturamento-container .cg-fat-search-box {
+    flex: 1 1 260px !important;
+  }
+  .cg-faturamento-container .cg-fat-selects-group {
+    border-left: none !important;
+    padding-left: 0 !important;
+  }
+}
+
+/* Estilo Base Unificado da Busca, Bandeja de Filtros e Seletores */
 .cg-faturamento-container .cg-fat-input-search {
   height: 38px !important;
   padding: 0 34px 0 38px !important;
   border-radius: 10px !important;
   font-size: 13px !important;
+  font-weight: 500 !important;
   border: 1.5px solid var(--border-color, #e2e8f0) !important;
   background: var(--fundo-principal, #f8fafc) !important;
   box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03) !important;
@@ -2631,54 +2759,6 @@
   box-shadow: 0 0 0 3px rgba(248, 250, 252, 0.1) !important;
 }
 
-.cg-faturamento-container .cg-fat-btn-action {
-  height: 38px !important;
-  padding: 0 14px !important;
-  border-radius: 9px !important;
-  font-size: 12.5px !important;
-  font-weight: 700 !important;
-  background: var(--bg-card, #ffffff) !important;
-  border: 1px solid var(--border-color, #e2e8f0) !important;
-  color: var(--text-main, #0f172a) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
-}
-
-.cg-faturamento-container .cg-fat-btn-action:hover {
-  background: var(--hover-bg, #f1f5f9) !important;
-  border-color: #94a3b8 !important;
-  color: var(--text-main, #0f172a) !important;
-  transform: translateY(-1px);
-}
-
-.cg-faturamento-container .cg-fat-btn-action.export i {
-  color: #059669 !important;
-}
-
-.cg-faturamento-container .cg-fat-btn-action.pdf {
-  background: #0f172a !important;
-  border-color: #334155 !important;
-  color: #f8fafc !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12) !important;
-}
-
-.cg-faturamento-container .cg-fat-btn-action.pdf i {
-  color: #f59e0b !important;
-}
-
-.cg-faturamento-container .cg-fat-btn-action.pdf:hover {
-  background: #1e293b !important;
-  border-color: #475569 !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
-}
-
-[data-theme^='dark'] .cg-faturamento-container .cg-fat-btn-action.pdf {
-  background: #f8fafc !important;
-  color: #0f172a !important;
-  border-color: #e2e8f0 !important;
-}
-
-/* Bandeja Segmentada de Filtros (Idêntica à Aba Empresas) */
 .cg-faturamento-container .cg-fat-status-pills {
   display: inline-flex;
   align-items: center;
@@ -2696,13 +2776,15 @@
 
 .cg-faturamento-container .cg-fat-pill {
   height: 30px !important;
-  padding: 0 11px !important;
+  padding: 0 10px !important;
   border-radius: 7px !important;
   border: 1px solid transparent !important;
   background: transparent !important;
   color: var(--text-muted, #64748b) !important;
   font-size: 12px !important;
   font-weight: 650 !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
   box-shadow: none !important;
 }
 
@@ -2736,9 +2818,31 @@
   color: #0f172a !important;
 }
 
+.cg-faturamento-container .cg-fat-pill-cnt {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-muted, #64748b);
+  border: 1px solid var(--border-color, #e2e8f0);
+  font-variant-numeric: tabular-nums;
+}
+
+.cg-faturamento-container .cg-fat-pill.active .cg-fat-pill-cnt {
+  background: rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  border-color: transparent;
+}
+
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-pill.active .cg-fat-pill-cnt {
+  background: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
 .cg-faturamento-container .cg-fat-select {
   height: 36px !important;
-  padding: 0 12px !important;
+  padding: 0 10px !important;
   border-radius: 9px !important;
   border: 1px solid var(--border-color, #e2e8f0) !important;
   background: var(--fundo-principal, #f8fafc) !important;
@@ -2751,7 +2855,7 @@
   border-color: #64748b !important;
 }
 
-/* 3. Tabela Executiva Unificada (Cabeçalho Claro/Neutro Elegante em vez de Barra Preta Pesada) */
+/* 3. Tabela Executiva Unificada (Mesma Estética & Coordenada da Aba Empresas) */
 .cg-faturamento-container .cg-fat-table-card {
   border-radius: 14px !important;
   border: 1px solid var(--border-color, #e2e8f0) !important;

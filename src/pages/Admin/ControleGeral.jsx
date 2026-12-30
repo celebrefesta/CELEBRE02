@@ -2128,6 +2128,7 @@ const ControleGeral = () => {
           <p>Gestão executiva de empresas, assinaturas, cortesias VIP e acervo oficial.</p>
         </div>
         <div className="cg-header-actions">
+          <div id="cg-header-actions-slot" className="cg-header-actions-slot"></div>
           {abaPrincipal === 'clientes' && (
             <button 
               type="button"
