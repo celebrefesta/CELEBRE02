@@ -159,8 +159,103 @@ const SUBTIPOS_AMBIENTE = [
   { label: '⛪ Igreja / Templo', tag: 'Igreja' }
 ];
 
-// 🎨 COMPONENTE: SELETOR DE CORES COM BUSCA E FAMÍLIAS (PARA PEÇAS PNG)
-const SeletorCoresModal = ({ coresSelecionadas = [], onToggleCor, onLimpar }) => {
+const TAGS_RAPIDAS_DECORACAO = [
+  'Clássico', 'Luxo', 'Infantil', 'Boho', 'Minimalista',
+  'Floral', 'Orgânico', 'Safari', 'Jardim', 'Casamento',
+  '15 Anos', 'Chá Revelação', 'Batizado', 'Rústico'
+];
+
+const CORES_ACESSO_RAPIDO = [
+  'branco', 'nude', 'dourado', 'preto', 'rosa_bebe',
+  'azul_bebe', 'verde_safari', 'terracota', 'vermelho', 'lilas'
+];
+
+// 🎨 Extrator nativo de cores predominantes da imagem PNG/JPG via Canvas (100% local)
+const hexParaRgb = (hex) => {
+  if (!hex || typeof hex !== 'string' || !hex.startsWith('#') || hex.length < 7) return null;
+  const n = parseInt(hex.slice(1, 7), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+};
+
+const PALETA_RGB_MATCH = PALETA_CORES_MOODBOARD
+  .filter(c => c.id !== 'todas' && typeof c.cor === 'string' && c.cor.startsWith('#'))
+  .map(c => ({ id: c.id, ...hexParaRgb(c.cor) }))
+  .filter(c => typeof c.r === 'number');
+
+const detectarCoresImagemUrl = (imgUrl) => new Promise((resolve) => {
+  if (!imgUrl) return resolve({ cores: [], erro: 'vazio' });
+  const img = new Image();
+  if (!imgUrl.startsWith('data:')) {
+    img.crossOrigin = 'anonymous';
+  }
+  img.onload = () => {
+    try {
+      const size = 48;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+
+      const votos = {};
+      let totalPeso = 0;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i + 3];
+        if (a < 120) continue; // ignora transparência do PNG
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        let melhorId = null;
+        let menorDist = Infinity;
+        for (const p of PALETA_RGB_MATCH) {
+          const dr = r - p.r;
+          const dg = g - p.g;
+          const db = b - p.b;
+          const dist = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+          if (dist < menorDist) {
+            menorDist = dist;
+            melhorId = p.id;
+          }
+        }
+        if (melhorId) {
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+          const peso = 0.65 + sat * 1.1;
+          votos[melhorId] = (votos[melhorId] || 0) + peso;
+          totalPeso += peso;
+        }
+      }
+
+      if (totalPeso <= 0) return resolve({ cores: [], erro: 'vazio' });
+
+      const ordenadas = Object.entries(votos)
+        .sort((a, b) => b[1] - a[1])
+        .filter(([, p], idx) => idx === 0 || p / totalPeso >= 0.12)
+        .slice(0, 3)
+        .map(([id]) => id);
+
+      resolve({ cores: ordenadas, erro: null });
+    } catch (_) {
+      resolve({ cores: [], erro: 'cors' });
+    }
+  };
+  img.onerror = () => resolve({ cores: [], erro: 'cors' });
+  img.src = imgUrl;
+});
+
+// 🎨 COMPONENTE: SELETOR DE CORES COM BUSCA, ACESSO RÁPIDO E FAMÍLIAS (PARA PEÇAS PNG)
+const SeletorCoresModal = ({
+  coresSelecionadas = [],
+  onToggleCor,
+  onLimpar,
+  onDetectarCores,
+  detectandoCores = false,
+  erroDeteccaoCor = ''
+}) => {
   const [aberto, setAberto] = useState(false);
   const [grupoAtivo, setGrupoAtivo] = useState('todos');
   const [buscaCor, setBuscaCor] = useState('');
@@ -171,30 +266,79 @@ const SeletorCoresModal = ({ coresSelecionadas = [], onToggleCor, onLimpar }) =>
     return true;
   });
 
+  const coresRapidas = CORES_ACESSO_RAPIDO
+    .map(id => PALETA_CORES_MOODBOARD.find(c => c.id === id))
+    .filter(Boolean);
+
   return (
     <div className="cg-color-selector-wrapper">
       <div className="cg-color-selector-header">
         <label className="cg-form-label" style={{ marginBottom: 0 }}>
-          <i className="fas fa-palette"></i> Paleta / Cores do Elemento:
+          <i className="fas fa-palette"></i> Paleta de Cores
         </label>
-        <button 
-          type="button" 
-          className={`cg-btn-toggle-drawer ${aberto ? 'active' : ''}`}
-          onClick={() => setAberto(!aberto)}
-        >
-          {aberto ? (
-            <><i className="fas fa-chevron-up"></i> Recolher Paleta</>
-          ) : (
-            <><i className="fas fa-sliders-h"></i> {coresSelecionadas.length > 0 ? `${coresSelecionadas.length} marcadas (Editar)` : '+ Abrir Paleta (26 opções)'}</>
+        <div className="cg-color-header-actions">
+          {onDetectarCores && (
+            <button
+              type="button"
+              className="cg-btn-auto-detect-color"
+              onClick={onDetectarCores}
+              disabled={detectandoCores}
+              title="Analisa a imagem automaticamente e marca as cores dominantes"
+            >
+              {detectandoCores ? (
+                <><i className="fas fa-spinner fa-spin"></i> Lendo...</>
+              ) : (
+                <><i className="fas fa-magic"></i> Detectar da Foto</>
+              )}
+            </button>
           )}
-        </button>
+          <button 
+            type="button" 
+            className={`cg-btn-toggle-drawer ${aberto ? 'active' : ''}`}
+            onClick={() => setAberto(!aberto)}
+          >
+            {aberto ? (
+              <><i className="fas fa-chevron-up"></i> Recolher</>
+            ) : (
+              <><i className="fas fa-sliders-h"></i> Todas ({PALETA_CORES_MOODBOARD.length - 1})</>
+            )}
+          </button>
+        </div>
       </div>
+
+      {/* Acesso Rápido em 1 Clique (10 cores mais usadas) */}
+      <div className="cg-quick-swatches-row">
+        <span className="cg-quick-swatches-label">Rápidas:</span>
+        <div className="cg-quick-swatches-dots">
+          {coresRapidas.map(c => {
+            const ativa = coresSelecionadas.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                className={`cg-quick-swatch-dot ${ativa ? 'active' : ''}`}
+                style={{ background: c.cor, borderColor: c.borda || 'rgba(15, 23, 42, 0.14)' }}
+                onClick={() => onToggleCor(c.id)}
+                title={c.label}
+              >
+                {ativa && <i className="fas fa-check" style={{ color: ['branco', 'nude', 'rosa_bebe', 'azul_bebe', 'amarelo_bebe'].includes(c.id) ? '#0f172a' : '#ffffff' }}></i>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {erroDeteccaoCor && (
+        <div className="cg-color-detect-notice">
+          <i className="fas fa-info-circle"></i> {erroDeteccaoCor}
+        </div>
+      )}
 
       {/* Barra de Cores Selecionadas */}
       <div className="cg-color-selected-chips-bar">
         {coresSelecionadas.length === 0 ? (
           <span className="cg-no-colors-txt" onClick={() => setAberto(true)}>
-            Nenhuma cor específica associada. <span style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: '700' }}>Clique aqui para selecionar</span>
+            Nenhuma cor marcada. Use as bolinhas acima ou <span style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: '700' }}>abra todas as cores</span>.
           </span>
         ) : (
           coresSelecionadas.map(corId => {
@@ -323,10 +467,22 @@ const ControleGeral = () => {
   const [novoItemForm, setNovoItemForm] = useState({ nome: '', categoria: 'Parede', imagemUrl: '', tag: 'Ripado', cores: [] });
   const [salvandoItemMoodboard, setSalvandoItemMoodboard] = useState(false);
 
-  // ✏️ Quick Edit de Elemento do Moodboard
+  // ✏️ Quick Edit de Elemento do Moodboard (Estúdio)
   const [modalEdicaoItemAberto, setModalEdicaoItemAberto] = useState(false);
   const [itemEmEdicao, setItemEmEdicao] = useState(null);
   const [salvandoEdicaoItem, setSalvandoEdicaoItem] = useState(false);
+  const [fundoPreviewEdicao, setFundoPreviewEdicao] = useState('checker'); // 'checker' | 'light' | 'dark'
+  const [dimensoesPreviewEdicao, setDimensoesPreviewEdicao] = useState(null);
+  const [detectandoCoresEdicao, setDetectandoCoresEdicao] = useState(false);
+  const [erroDeteccaoCorEdicao, setErroDeteccaoCorEdicao] = useState('');
+  const [toastMoodboard, setToastMoodboard] = useState('');
+
+  const mostrarToastMoodboard = (msg) => {
+    setToastMoodboard(msg);
+    setTimeout(() => {
+      setToastMoodboard(prev => (prev === msg ? '' : prev));
+    }, 2800);
+  };
 
   // 🏷️ Gestão de Categorias Dinâmicas do Moodboard (Super Admin)
   const [categoriasMoodboard, setCategoriasMoodboard] = useState(CATEGORIAS_MOODBOARD_PADRAO);
@@ -1878,30 +2034,103 @@ const ControleGeral = () => {
       cores: item.cores || [],
       imagemUrl: item.imagemUrl || '',
       isGlobal: item.isGlobal || false,
-      criadoPorNome: item.criadoPorNome || 'Decoradora'
+      sugeridoParaGlobal: item.sugeridoParaGlobal || false,
+      criadoPorNome: item.criadoPorNome || 'Decoradora',
+      criadoEm: item.criadoEm || ''
     });
+    setDimensoesPreviewEdicao(null);
+    setErroDeteccaoCorEdicao('');
     setModalEdicaoItemAberto(true);
   };
 
-  const handleSalvarEdicaoItem = async (e) => {
-    e.preventDefault();
-    if (!itemEmEdicao) return;
+  const handleDetectarCoresEdicao = async () => {
+    if (!itemEmEdicao?.imagemUrl) return;
+    setDetectandoCoresEdicao(true);
+    setErroDeteccaoCorEdicao('');
+    const res = await detectarCoresImagemUrl(itemEmEdicao.imagemUrl);
+    setDetectandoCoresEdicao(false);
+    if (res.cores && res.cores.length > 0) {
+      setItemEmEdicao(prev => prev ? { ...prev, cores: res.cores } : prev);
+      mostrarToastMoodboard(`✨ ${res.cores.length} cor(es) detectada(s) da imagem!`);
+    } else if (res.erro === 'cors') {
+      setErroDeteccaoCorEdicao('Imagem hospedada sem permissão de leitura automática — selecione pelas bolinhas acima.');
+    } else {
+      setErroDeteccaoCorEdicao('Não foi possível identificar cores predominantes nesta imagem.');
+    }
+  };
+
+  const handleTrocarImagemEdicao = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setItemEmEdicao(prev => prev ? { ...prev, imagemUrl: ev.target.result } : prev);
+      setDimensoesPreviewEdicao(null);
+      setErroDeteccaoCorEdicao('');
+      mostrarToastMoodboard('🖼️ Nova imagem carregada! Clique em Salvar para confirmar.');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSalvarEdicaoItem = async (e, irParaProximo = false) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!itemEmEdicao || !itemEmEdicao.nome.trim()) {
+      alert("Por favor, informe o nome do elemento.");
+      return;
+    }
+
+    const idxAtual = itensMoodboardFiltrados.findIndex(i => i.id === itemEmEdicao.id);
+    const proximoItem = (irParaProximo && idxAtual >= 0 && idxAtual < itensMoodboardFiltrados.length - 1)
+      ? itensMoodboardFiltrados[idxAtual + 1]
+      : null;
+
     setSalvandoEdicaoItem(true);
     try {
-      await updateDoc(doc(db, "moodboard_elementos", itemEmEdicao.id), {
+      const payloadAtualizado = {
         nome: itemEmEdicao.nome.trim(),
         categoria: itemEmEdicao.categoria,
         tag: (itemEmEdicao.tag || '').trim(),
-        cores: itemEmEdicao.cores || []
-      });
-      setItensMoodboard(prev => prev.map(i => i.id === itemEmEdicao.id ? { ...i, ...itemEmEdicao } : i));
-      setModalEdicaoItemAberto(false);
-      alert("✓ Elemento atualizado com sucesso!");
+        cores: itemEmEdicao.cores || [],
+        isGlobal: Boolean(itemEmEdicao.isGlobal),
+        sugeridoParaGlobal: itemEmEdicao.isGlobal ? false : Boolean(itemEmEdicao.sugeridoParaGlobal),
+        imagemUrl: itemEmEdicao.imagemUrl
+      };
+      await updateDoc(doc(db, "moodboard_elementos", itemEmEdicao.id), payloadAtualizado);
+      setItensMoodboard(prev => prev.map(i => i.id === itemEmEdicao.id ? { ...i, ...payloadAtualizado } : i));
+
+      if (proximoItem) {
+        mostrarToastMoodboard(`✓ "${payloadAtualizado.nome}" salvo! Avançando para o próximo...`);
+        handleAbrirEdicaoItem(proximoItem);
+      } else {
+        setModalEdicaoItemAberto(false);
+        mostrarToastMoodboard(`✓ "${payloadAtualizado.nome}" atualizado com sucesso!`);
+      }
     } catch (err) {
       console.error("Erro ao editar elemento:", err);
       alert("Erro ao salvar alterações.");
     } finally {
       setSalvandoEdicaoItem(false);
+    }
+  };
+
+  const handleExcluirItemNaEdicao = async () => {
+    if (!itemEmEdicao) return;
+    if (!window.confirm(`Deseja realmente remover "${itemEmEdicao.nome}" da biblioteca?`)) return;
+    const idxAtual = itensMoodboardFiltrados.findIndex(i => i.id === itemEmEdicao.id);
+    const proximo = itensMoodboardFiltrados[idxAtual + 1] || itensMoodboardFiltrados[idxAtual - 1] || null;
+    try {
+      await deleteDoc(doc(db, "moodboard_elementos", itemEmEdicao.id));
+      setItensMoodboard(prev => prev.filter(i => i.id !== itemEmEdicao.id));
+      mostrarToastMoodboard(`🗑️ "${itemEmEdicao.nome}" removido da biblioteca.`);
+      if (proximo && proximo.id !== itemEmEdicao.id) {
+        handleAbrirEdicaoItem(proximo);
+      } else {
+        setModalEdicaoItemAberto(false);
+      }
+    } catch (err) {
+      console.error("Erro ao excluir item:", err);
+      alert("Erro ao excluir item.");
     }
   };
 
@@ -4475,6 +4704,13 @@ const ControleGeral = () => {
                       setNovoItemForm({ ...novoItemForm, cores: updated });
                     }}
                     onLimpar={() => setNovoItemForm({ ...novoItemForm, cores: [] })}
+                    onDetectarCores={novoItemForm.imagemUrl ? async () => {
+                      const res = await detectarCoresImagemUrl(novoItemForm.imagemUrl);
+                      if (res.cores?.length) {
+                        setNovoItemForm(prev => ({ ...prev, cores: res.cores }));
+                        mostrarToastMoodboard(`✨ ${res.cores.length} cor(es) detectada(s)!`);
+                      }
+                    } : undefined}
                   />
                 )}
 
@@ -4498,8 +4734,15 @@ const ControleGeral = () => {
                           const file = e.target.files[0];
                           if (!file) return;
                           const reader = new FileReader();
-                          reader.onload = (event) => {
-                            setNovoItemForm(prev => ({ ...prev, imagemUrl: event.target.result }));
+                          reader.onload = async (event) => {
+                            const dataUrl = event.target.result;
+                            const isDecor = !['Parede', 'Piso', 'Ambiente'].includes(novoItemForm.categoria);
+                            const autoCores = isDecor ? (await detectarCoresImagemUrl(dataUrl)).cores : [];
+                            setNovoItemForm(prev => ({
+                              ...prev,
+                              imagemUrl: dataUrl,
+                              cores: (prev.cores && prev.cores.length > 0) ? prev.cores : autoCores
+                            }));
                           };
                           reader.readAsDataURL(file);
                         }}
@@ -4540,146 +4783,382 @@ const ControleGeral = () => {
         </div>
       )}
 
-      {/* ✏️ MODAL: EDIÇÃO RÁPIDA DE ELEMENTO MOODBOARD */}
-      {modalEdicaoItemAberto && itemEmEdicao && (
-        <div className="cg-modal-overlay" onClick={() => setModalEdicaoItemAberto(false)}>
-          <div className="cg-modal-content cg-modal-upload-moodboard" onClick={e => e.stopPropagation()} style={{ maxWidth: '840px', width: '95%' }}>
-            <div className="cg-modal-header">
-              <h2><i className="fas fa-edit"></i> Edição Rápida do Elemento</h2>
-              <button className="cg-modal-close" onClick={() => setModalEdicaoItemAberto(false)}>✕</button>
-            </div>
-
-            <form onSubmit={handleSalvarEdicaoItem}>
-              <div className="cg-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                  <div className="cg-preview-checkerboard" style={{ width: '90px', height: '90px', flexShrink: 0, padding: '4px' }}>
-                    <img src={itemEmEdicao.imagemUrl} alt="Item" style={{ maxHeight: '80px' }} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <label className="cg-form-label">Nome do Elemento:</label>
-                    <input 
-                      type="text" 
-                      className="cg-form-input" 
-                      required 
-                      value={itemEmEdicao.nome} 
-                      onChange={e => setItemEmEdicao({ ...itemEmEdicao, nome: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div className="cg-form-row-2">
-                  <div className="cg-form-group">
-                    <label className="cg-form-label">Categoria:</label>
-                    <select 
-                      className="cg-form-select" 
-                      value={itemEmEdicao.categoria}
-                      onChange={e => setItemEmEdicao({ ...itemEmEdicao, categoria: e.target.value })}
-                    >
-                      <optgroup label="Cenários & Fundos">
-                        <option value="Parede">🧱 Fundo de Parede</option>
-                        <option value="Piso">🪵 Fundo de Piso / Chão</option>
-                        <option value="Ambiente">🏞️ Ambiente Inteiro / Salão</option>
-                      </optgroup>
-                      <optgroup label="Cenografia & Decoração">
-                        {categoriasMoodboard.map(c => (
-                          <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>
-                        ))}
-                      </optgroup>
-                    </select>
-                  </div>
-
-                  <div className="cg-form-group">
-                    <label className="cg-form-label">Tag / Subtipo:</label>
-                    <input 
-                      type="text" 
-                      className="cg-form-input" 
-                      placeholder="Ex: Ripado, Madeira, Janela, Rose Gold..." 
-                      value={itemEmEdicao.tag} 
-                      onChange={e => setItemEmEdicao({ ...itemEmEdicao, tag: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                {/* Subtipos rápidos na edição */}
-                {itemEmEdicao.categoria === 'Parede' && (
-                  <div className="cg-contextual-subtype-box">
-                    <label className="cg-form-label"><i className="fas fa-th-large"></i> Subtipo de Parede:</label>
-                    <div className="cg-subtype-chips-grid">
-                      {SUBTIPOS_PAREDE.map(sub => (
-                        <button
-                          key={sub.tag}
-                          type="button"
-                          className={`cg-subtype-btn ${itemEmEdicao.tag === sub.tag ? 'active' : ''}`}
-                          onClick={() => setItemEmEdicao({ ...itemEmEdicao, tag: sub.tag })}
-                        >
-                          {sub.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {itemEmEdicao.categoria === 'Piso' && (
-                  <div className="cg-contextual-subtype-box">
-                    <label className="cg-form-label"><i className="fas fa-layer-group"></i> Subtipo de Chão / Piso:</label>
-                    <div className="cg-subtype-chips-grid">
-                      {SUBTIPOS_PISO.map(sub => (
-                        <button
-                          key={sub.tag}
-                          type="button"
-                          className={`cg-subtype-btn ${itemEmEdicao.tag === sub.tag ? 'active' : ''}`}
-                          onClick={() => setItemEmEdicao({ ...itemEmEdicao, tag: sub.tag })}
-                        >
-                          {sub.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {itemEmEdicao.categoria === 'Ambiente' && (
-                  <div className="cg-contextual-subtype-box">
-                    <label className="cg-form-label"><i className="fas fa-image"></i> Subtipo de Ambiente:</label>
-                    <div className="cg-subtype-chips-grid">
-                      {SUBTIPOS_AMBIENTE.map(sub => (
-                        <button
-                          key={sub.tag}
-                          type="button"
-                          className={`cg-subtype-btn ${itemEmEdicao.tag === sub.tag ? 'active' : ''}`}
-                          onClick={() => setItemEmEdicao({ ...itemEmEdicao, tag: sub.tag })}
-                        >
-                          {sub.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {itemEmEdicao.categoria !== 'Parede' && itemEmEdicao.categoria !== 'Piso' && itemEmEdicao.categoria !== 'Ambiente' && (
-                  <SeletorCoresModal 
-                    coresSelecionadas={itemEmEdicao.cores || []}
-                    onToggleCor={(corId) => {
-                      const cur = itemEmEdicao.cores || [];
-                      const updated = cur.includes(corId) ? cur.filter(x => x !== corId) : [...cur, corId];
-                      setItemEmEdicao({ ...itemEmEdicao, cores: updated });
-                    }}
-                    onLimpar={() => setItemEmEdicao({ ...itemEmEdicao, cores: [] })}
-                  />
-                )}
-              </div>
-
-              <div className="cg-modal-footer">
-                <button type="button" className="cg-btn-cancel" onClick={() => setModalEdicaoItemAberto(false)}>
-                  Cancelar
-                </button>
-                <button type="submit" className="cg-btn-save" disabled={salvandoEdicaoItem}>
-                  {salvandoEdicaoItem ? <><i className="fas fa-spinner fa-spin"></i> Salvando...</> : <><i className="fas fa-check"></i> Salvar Alterações</>}
-                </button>
-              </div>
-            </form>
-          </div>
+      {/* 🔔 TOAST DISCRETO DE CURADORIA DO MOODBOARD */}
+      {toastMoodboard && (
+        <div className="cg-mb-toast-pill" role="status">
+          {toastMoodboard}
         </div>
       )}
+
+      {/* ✏️ MODAL ESTÚDIO: EDIÇÃO RÁPIDA DE ELEMENTO MOODBOARD */}
+      {modalEdicaoItemAberto && itemEmEdicao && (() => {
+        const idxAtual = itensMoodboardFiltrados.findIndex(i => i.id === itemEmEdicao.id);
+        const totalFiltrados = itensMoodboardFiltrados.length;
+        const temAnterior = idxAtual > 0;
+        const temProximo = idxAtual >= 0 && idxAtual < totalFiltrados - 1;
+        const isCenarioFundo = ['Parede', 'Piso', 'Ambiente'].includes(itemEmEdicao.categoria);
+
+        return (
+          <div className="cg-modal-overlay" onClick={() => setModalEdicaoItemAberto(false)}>
+            <div className="cg-modal-content cg-modal-edit-studio" onClick={e => e.stopPropagation()}>
+              <div className="cg-modal-header cg-mb-edit-header">
+                <div className="cg-mb-edit-header-left">
+                  <h2><i className="fas fa-sliders-h"></i> Estúdio do Elemento</h2>
+                  <span className={`cg-mb-edit-status-pill ${itemEmEdicao.isGlobal ? 'oficial' : itemEmEdicao.sugeridoParaGlobal ? 'sugestao' : 'privado'}`}>
+                    {itemEmEdicao.isGlobal ? '👑 Oficial Global' : itemEmEdicao.sugeridoParaGlobal ? '⭐ Sugestão Pendente' : '🔒 Privado'}
+                  </span>
+                  {idxAtual >= 0 && totalFiltrados > 1 && (
+                    <span className="cg-mb-edit-counter-pill">
+                      {idxAtual + 1} de {totalFiltrados}
+                    </span>
+                  )}
+                </div>
+                <button type="button" className="cg-modal-close" onClick={() => setModalEdicaoItemAberto(false)} title="Fechar">✕</button>
+              </div>
+
+              <form onSubmit={(e) => handleSalvarEdicaoItem(e, false)} className="cg-mb-edit-form">
+                <div className="cg-modal-body cg-mb-edit-studio-grid">
+                  {/* COLUNA ESQUERDA: VITRINE INTERATIVA & METADADOS */}
+                  <div className="cg-mb-edit-visual-col">
+                    <div className={`cg-mb-edit-stage bg-${fundoPreviewEdicao}`}>
+                      <div className="cg-mb-stage-bg-switcher" title="Testar recorte em fundos diferentes">
+                        <button
+                          type="button"
+                          className={fundoPreviewEdicao === 'checker' ? 'active' : ''}
+                          onClick={() => setFundoPreviewEdicao('checker')}
+                          title="Fundo quadriculado (transparência)"
+                        >
+                          <i className="fas fa-border-all"></i>
+                        </button>
+                        <button
+                          type="button"
+                          className={fundoPreviewEdicao === 'light' ? 'active' : ''}
+                          onClick={() => setFundoPreviewEdicao('light')}
+                          title="Fundo claro"
+                        >
+                          <i className="fas fa-sun"></i>
+                        </button>
+                        <button
+                          type="button"
+                          className={fundoPreviewEdicao === 'dark' ? 'active' : ''}
+                          onClick={() => setFundoPreviewEdicao('dark')}
+                          title="Fundo escuro (confere rebarbas brancas)"
+                        >
+                          <i className="fas fa-moon"></i>
+                        </button>
+                      </div>
+
+                      <img
+                        src={itemEmEdicao.imagemUrl}
+                        alt={itemEmEdicao.nome || 'Preview'}
+                        className="cg-mb-edit-stage-img"
+                        onLoad={(ev) => {
+                          setDimensoesPreviewEdicao({
+                            w: ev.currentTarget.naturalWidth,
+                            h: ev.currentTarget.naturalHeight
+                          });
+                        }}
+                      />
+
+                      {dimensoesPreviewEdicao && (
+                        <span className="cg-mb-stage-dims">
+                          {dimensoesPreviewEdicao.w} × {dimensoesPreviewEdicao.h} px
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Ações da Imagem (Trocar / Baixar / Abrir) */}
+                    <div className="cg-mb-edit-img-actions">
+                      <label className="cg-mb-img-action-btn primary" title="Substituir imagem por um novo arquivo PNG/JPG">
+                        <i className="fas fa-upload"></i> Trocar Foto
+                        <input
+                          type="file"
+                          accept="image/png, image/jpeg, image/jpg, image/webp"
+                          style={{ display: 'none' }}
+                          onChange={handleTrocarImagemEdicao}
+                        />
+                      </label>
+                      <a
+                        href={itemEmEdicao.imagemUrl}
+                        download={`${(itemEmEdicao.nome || 'elemento').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`}
+                        className="cg-mb-img-action-btn"
+                        title="Baixar imagem"
+                      >
+                        <i className="fas fa-download"></i>
+                      </a>
+                      <a
+                        href={itemEmEdicao.imagemUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="cg-mb-img-action-btn"
+                        title="Abrir em tamanho original"
+                      >
+                        <i className="fas fa-external-link-alt"></i>
+                      </a>
+                    </div>
+
+                    {/* Ficha técnica de origem */}
+                    <div className="cg-mb-edit-meta-card">
+                      <div className="cg-mb-meta-line">
+                        <span>Enviado por</span>
+                        <strong>{itemEmEdicao.criadoPorNome || 'Decoradora'}</strong>
+                      </div>
+                      {itemEmEdicao.criadoEm && (
+                        <div className="cg-mb-meta-line">
+                          <span>Cadastro</span>
+                          <strong>{formatarDataExibicao(itemEmEdicao.criadoEm)}</strong>
+                        </div>
+                      )}
+                      <div className="cg-mb-meta-line">
+                        <span>Tipo</span>
+                        <strong>{isCenarioFundo ? 'Cenário / Fundo' : 'Recorte PNG'}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* COLUNA DIREITA: FICHA DE CURADORIA & TAGS */}
+                  <div className="cg-mb-edit-form-col">
+                    {/* Visibilidade em 1 clique */}
+                    <div className="cg-mb-visibility-toggle-box">
+                      <span className="cg-form-label" style={{ marginBottom: 0 }}>Visibilidade no Sistema</span>
+                      <div className="cg-mb-vis-segmented">
+                        <button
+                          type="button"
+                          className={!itemEmEdicao.isGlobal ? 'active privado' : ''}
+                          onClick={() => setItemEmEdicao({ ...itemEmEdicao, isGlobal: false })}
+                        >
+                          <i className="fas fa-lock"></i> Privado (Só criador)
+                        </button>
+                        <button
+                          type="button"
+                          className={itemEmEdicao.isGlobal ? 'active oficial' : ''}
+                          onClick={() => setItemEmEdicao({ ...itemEmEdicao, isGlobal: true, sugeridoParaGlobal: false })}
+                        >
+                          <i className="fas fa-crown"></i> Oficial Global (Todas)
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Nome com botão limpar rápido */}
+                    <div className="cg-form-group">
+                      <label className="cg-form-label">Nome de Exibição:</label>
+                      <div className="cg-input-with-clear">
+                        <input
+                          type="text"
+                          className="cg-form-input"
+                          placeholder="Ex: Poltrona Nude Pés Madeira, Arco Orgânico Verde..."
+                          required
+                          value={itemEmEdicao.nome}
+                          onChange={e => setItemEmEdicao({ ...itemEmEdicao, nome: e.target.value })}
+                        />
+                        {itemEmEdicao.nome && (
+                          <button
+                            type="button"
+                            className="cg-input-clear-btn"
+                            onClick={() => setItemEmEdicao({ ...itemEmEdicao, nome: '' })}
+                            title="Limpar nome"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Categoria + Tag / Subtipo */}
+                    <div className="cg-form-row-2">
+                      <div className="cg-form-group">
+                        <label className="cg-form-label">Categoria:</label>
+                        <select
+                          className="cg-form-select"
+                          value={itemEmEdicao.categoria}
+                          onChange={e => setItemEmEdicao({ ...itemEmEdicao, categoria: e.target.value })}
+                        >
+                          <optgroup label="Cenários & Fundos">
+                            <option value="Parede">🧱 Fundo de Parede</option>
+                            <option value="Piso">🪵 Fundo de Piso / Chão</option>
+                            <option value="Ambiente">🏞️ Ambiente Inteiro / Salão</option>
+                          </optgroup>
+                          <optgroup label="Cenografia & Decoração">
+                            {categoriasMoodboard.map(c => (
+                              <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>
+                            ))}
+                          </optgroup>
+                        </select>
+                      </div>
+
+                      <div className="cg-form-group">
+                        <label className="cg-form-label">Tag / Tema / Subtipo:</label>
+                        <input
+                          type="text"
+                          className="cg-form-input"
+                          placeholder="Ex: Boho, Safari, Clássico, Ripado..."
+                          value={itemEmEdicao.tag}
+                          onChange={e => setItemEmEdicao({ ...itemEmEdicao, tag: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Chips rápidos contextuais (Cenários OU Estilos/Temas de Festa) */}
+                    {itemEmEdicao.categoria === 'Parede' && (
+                      <div className="cg-contextual-subtype-box">
+                        <label className="cg-form-label"><i className="fas fa-th-large"></i> Subtipo de Parede:</label>
+                        <div className="cg-subtype-chips-grid">
+                          {SUBTIPOS_PAREDE.map(sub => (
+                            <button
+                              key={sub.tag}
+                              type="button"
+                              className={`cg-subtype-btn ${itemEmEdicao.tag === sub.tag ? 'active' : ''}`}
+                              onClick={() => setItemEmEdicao({ ...itemEmEdicao, tag: sub.tag })}
+                            >
+                              {sub.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {itemEmEdicao.categoria === 'Piso' && (
+                      <div className="cg-contextual-subtype-box">
+                        <label className="cg-form-label"><i className="fas fa-layer-group"></i> Subtipo de Chão / Piso:</label>
+                        <div className="cg-subtype-chips-grid">
+                          {SUBTIPOS_PISO.map(sub => (
+                            <button
+                              key={sub.tag}
+                              type="button"
+                              className={`cg-subtype-btn ${itemEmEdicao.tag === sub.tag ? 'active' : ''}`}
+                              onClick={() => setItemEmEdicao({ ...itemEmEdicao, tag: sub.tag })}
+                            >
+                              {sub.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {itemEmEdicao.categoria === 'Ambiente' && (
+                      <div className="cg-contextual-subtype-box">
+                        <label className="cg-form-label"><i className="fas fa-image"></i> Subtipo de Ambiente:</label>
+                        <div className="cg-subtype-chips-grid">
+                          {SUBTIPOS_AMBIENTE.map(sub => (
+                            <button
+                              key={sub.tag}
+                              type="button"
+                              className={`cg-subtype-btn ${itemEmEdicao.tag === sub.tag ? 'active' : ''}`}
+                              onClick={() => setItemEmEdicao({ ...itemEmEdicao, tag: sub.tag })}
+                            >
+                              {sub.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {!isCenarioFundo && (
+                      <div className="cg-mb-quick-tags-box">
+                        <span className="cg-mb-quick-tags-lbl">Estilos & Temas (clique para aplicar):</span>
+                        <div className="cg-mb-quick-tags-list">
+                          {TAGS_RAPIDAS_DECORACAO.map(t => {
+                            const tagsAtuais = (itemEmEdicao.tag || '').split(',').map(x => x.trim()).filter(Boolean);
+                            const selecionada = tagsAtuais.some(x => x.toLowerCase() === t.toLowerCase());
+                            return (
+                              <button
+                                key={t}
+                                type="button"
+                                className={`cg-mb-quick-tag-chip ${selecionada ? 'active' : ''}`}
+                                onClick={() => {
+                                  const limpas = tagsAtuais.filter(x => x.toLowerCase() !== 'meu acervo' && x.toLowerCase() !== 'oficial');
+                                  const prox = selecionada
+                                    ? limpas.filter(x => x.toLowerCase() !== t.toLowerCase())
+                                    : [...limpas, t];
+                                  setItemEmEdicao({ ...itemEmEdicao, tag: prox.join(', ') });
+                                }}
+                              >
+                                {selecionada ? '✓ ' : '+ '}{t}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {!isCenarioFundo && (
+                      <SeletorCoresModal
+                        coresSelecionadas={itemEmEdicao.cores || []}
+                        onToggleCor={(corId) => {
+                          const cur = itemEmEdicao.cores || [];
+                          const updated = cur.includes(corId) ? cur.filter(x => x !== corId) : [...cur, corId];
+                          setItemEmEdicao({ ...itemEmEdicao, cores: updated });
+                        }}
+                        onLimpar={() => setItemEmEdicao({ ...itemEmEdicao, cores: [] })}
+                        onDetectarCores={handleDetectarCoresEdicao}
+                        detectandoCores={detectandoCoresEdicao}
+                        erroDeteccaoCor={erroDeteccaoCorEdicao}
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* RODAPÉ INTELIGENTE: EXCLUIR + NAVEGAÇÃO EM LOTE + SALVAR */}
+                <div className="cg-modal-footer cg-mb-edit-footer">
+                  <div className="cg-mb-edit-footer-left">
+                    <button
+                      type="button"
+                      className="cg-mb-btn-del-inline"
+                      onClick={handleExcluirItemNaEdicao}
+                      title="Excluir este elemento da biblioteca"
+                    >
+                      <i className="fas fa-trash-alt"></i> Excluir
+                    </button>
+
+                    {totalFiltrados > 1 && idxAtual >= 0 && (
+                      <div className="cg-mb-edit-nav-group">
+                        <button
+                          type="button"
+                          className="cg-mb-nav-btn"
+                          disabled={!temAnterior}
+                          onClick={() => temAnterior && handleAbrirEdicaoItem(itensMoodboardFiltrados[idxAtual - 1])}
+                          title="Elemento anterior"
+                        >
+                          <i className="fas fa-chevron-left"></i>
+                        </button>
+                        <button
+                          type="button"
+                          className="cg-mb-nav-btn"
+                          disabled={!temProximo}
+                          onClick={() => temProximo && handleAbrirEdicaoItem(itensMoodboardFiltrados[idxAtual + 1])}
+                          title="Próximo elemento"
+                        >
+                          <i className="fas fa-chevron-right"></i>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="cg-mb-edit-footer-right">
+                    <button type="button" className="cg-btn-cancel" onClick={() => setModalEdicaoItemAberto(false)}>
+                      Cancelar
+                    </button>
+                    {temProximo && (
+                      <button
+                        type="button"
+                        className="cg-mb-btn-save-next"
+                        disabled={salvandoEdicaoItem}
+                        onClick={() => handleSalvarEdicaoItem(null, true)}
+                        title="Salva este item e já abre o próximo da fila"
+                      >
+                        Salvar e Próximo <i className="fas fa-arrow-right"></i>
+                      </button>
+                    )}
+                    <button type="submit" className="cg-btn-save" disabled={salvandoEdicaoItem}>
+                      {salvandoEdicaoItem ? <><i className="fas fa-spinner fa-spin"></i> Salvando...</> : <><i className="fas fa-check"></i> Salvar</>}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 🏷️ MODAL: GERENCIAR CATEGORIAS DO MOODBOARD */}
       {modalCategoriasAberto && (
