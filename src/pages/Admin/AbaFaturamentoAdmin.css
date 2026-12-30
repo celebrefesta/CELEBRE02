@@ -2548,3 +2548,254 @@
     display: inline !important;
   }
 }
+
+/* ==========================================================================
+   ✨ UNIFICAÇÃO VISUAL EXECUTIVA — ABA FATURAS & AUDITORIA (30/12/2026)
+   Autorizado explicitamente pela usuária · 100% escopado em .cg-faturamento-container
+   Preserva 100% das grades responsivas blindadas em design-lock.css!
+   ========================================================================== */
+
+.cg-faturamento-container {
+  gap: 12px !important;
+}
+
+/* 1. KPI Cards Calmos & Harmoniosos (sem bordas grossas coloridas nem conflito de tema) */
+.cg-faturamento-container .cg-fat-kpi-card {
+  border: 1px solid var(--border-color, #e2e8f0) !important;
+  border-left: 1px solid var(--border-color, #e2e8f0) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+  transition: all 0.18s ease !important;
+}
+
+.cg-faturamento-container .cg-fat-kpi-card:hover {
+  border-color: #94a3b8 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+}
+
+.cg-faturamento-container .cg-fat-kpi-card.card-ativo {
+  border-color: #0f172a !important;
+  box-shadow: 0 0 0 1px #0f172a, 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+  background: var(--bg-card, #ffffff) !important;
+  transform: none !important;
+}
+
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-kpi-card.card-ativo {
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 0 0 1px #e2e8f0, 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+  background: #18181b !important;
+}
+
+.cg-faturamento-container .kpi-icon-box.ouro {
+  background: rgba(217, 119, 6, 0.12) !important;
+  color: #d97706 !important;
+}
+
+.cg-faturamento-container .kpi-num {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* 2. Toolbar Executiva Boutique (Busca Generosa + Ações Calmas + Bandeja Segmentada) */
+.cg-faturamento-container .cg-fat-toolbar {
+  padding: 10px 12px !important;
+  gap: 10px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--border-color, #e2e8f0) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035) !important;
+}
+
+.cg-faturamento-container .cg-fat-input-search {
+  height: 38px !important;
+  padding: 0 34px 0 38px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  border: 1.5px solid var(--border-color, #e2e8f0) !important;
+  background: var(--fundo-principal, #f8fafc) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+
+.cg-faturamento-container .cg-fat-input-search:hover {
+  border-color: #94a3b8 !important;
+}
+
+.cg-faturamento-container .cg-fat-input-search:focus {
+  background: var(--bg-card, #ffffff) !important;
+  border-color: #0f172a !important;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08) !important;
+}
+
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-input-search:focus {
+  background: #18181b !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 0 0 3px rgba(248, 250, 252, 0.1) !important;
+}
+
+.cg-faturamento-container .cg-fat-btn-action {
+  height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  background: var(--bg-card, #ffffff) !important;
+  border: 1px solid var(--border-color, #e2e8f0) !important;
+  color: var(--text-main, #0f172a) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.cg-faturamento-container .cg-fat-btn-action:hover {
+  background: var(--hover-bg, #f1f5f9) !important;
+  border-color: #94a3b8 !important;
+  color: var(--text-main, #0f172a) !important;
+  transform: translateY(-1px);
+}
+
+.cg-faturamento-container .cg-fat-btn-action.export i {
+  color: #059669 !important;
+}
+
+.cg-faturamento-container .cg-fat-btn-action.pdf {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12) !important;
+}
+
+.cg-faturamento-container .cg-fat-btn-action.pdf i {
+  color: #f59e0b !important;
+}
+
+.cg-faturamento-container .cg-fat-btn-action.pdf:hover {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
+}
+
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-btn-action.pdf {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Bandeja Segmentada de Filtros (Idêntica à Aba Empresas) */
+.cg-faturamento-container .cg-fat-status-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px !important;
+  padding: 3px !important;
+  background: var(--cg-tabs-bg, #f1f5f9) !important;
+  border: 1px solid var(--border-color, #e2e8f0) !important;
+  border-radius: 10px !important;
+}
+
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-status-pills {
+  background: #09090b !important;
+  border-color: #27272a !important;
+}
+
+.cg-faturamento-container .cg-fat-pill {
+  height: 30px !important;
+  padding: 0 11px !important;
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--text-muted, #64748b) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+}
+
+.cg-faturamento-container .cg-fat-pill:hover {
+  background: rgba(255, 255, 255, 0.7) !important;
+  color: var(--text-main, #0f172a) !important;
+}
+
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-pill:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+}
+
+.cg-faturamento-container .cg-fat-pill.active,
+.cg-faturamento-container .cg-fat-pill.green.active,
+.cg-faturamento-container .cg-fat-pill.red.active,
+.cg-faturamento-container .cg-fat-pill.purple.active {
+  background: #0f172a !important;
+  border-color: #0f172a !important;
+  color: #f8fafc !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18) !important;
+}
+
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-pill.active,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-pill.green.active,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-pill.red.active,
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-pill.purple.active {
+  background: #f8fafc !important;
+  border-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.cg-faturamento-container .cg-fat-select {
+  height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--border-color, #e2e8f0) !important;
+  background: var(--fundo-principal, #f8fafc) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+.cg-faturamento-container .cg-fat-select:hover,
+.cg-faturamento-container .cg-fat-select:focus {
+  border-color: #64748b !important;
+}
+
+/* 3. Tabela Executiva Unificada (Cabeçalho Claro/Neutro Elegante em vez de Barra Preta Pesada) */
+.cg-faturamento-container .cg-fat-table-card {
+  border-radius: 14px !important;
+  border: 1px solid var(--border-color, #e2e8f0) !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.035) !important;
+}
+
+.cg-faturamento-container .cg-fat-table thead th {
+  background: var(--cg-tabs-bg, #f1f5f9) !important;
+  color: var(--cg-text-muted, #64748b) !important;
+  border-bottom: 1.5px solid var(--border-color, #e2e8f0) !important;
+  padding: 11px 14px !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.55px !important;
+}
+
+[data-theme^='dark'] .cg-faturamento-container .cg-fat-table thead th {
+  background: #0f172a !important;
+  color: #94a3b8 !important;
+  border-bottom-color: #27272a !important;
+}
+
+.cg-faturamento-container .cg-fat-table tbody td {
+  padding: 12px 14px !important;
+  font-size: 12.5px !important;
+}
+
+.cg-faturamento-container .fat-valor-cell,
+.cg-faturamento-container .fat-data-dia {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Rodapé Discreto sem Vazamento de Cor de Marca */
+.cg-faturamento-container .cg-fat-table-footer {
+  background: var(--fundo-principal, #f8fafc) !important;
+  padding: 10px 16px !important;
+  font-size: 12px !important;
+}
+
+.cg-faturamento-container .cg-fat-table-footer span:last-child {
+  color: var(--text-muted, #64748b) !important;
+}
+
+.cg-faturamento-container .cg-fat-table-footer span:last-child i {
+  color: #10b981 !important;
+}
+
