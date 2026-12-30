@@ -6209,5 +6209,426 @@
   }
 }
 
+/* ============================================================================
+   🎨 ABA 3 — ACERVO GLOBAL DO MOODBOARD: GALERIA BOUTIQUE UNIFICADA (30/12/2026)
+   100% ESCOPADO EM .cg-wrapper · MESMA GEOMETRIA 0.0px DAS ABAS EMPRESAS E FATURAS
+   ============================================================================ */
+
+.cg-wrapper .cg-moodboard-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.cg-wrapper .cg-kpi-icon.kpi-violet {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+[data-theme^='dark'] .cg-wrapper .cg-kpi-icon.kpi-violet {
+  background: rgba(168, 85, 247, 0.18);
+  color: #d8b4fe;
+}
+
+/* Controles Auxiliares da Toolbar do Moodboard (Categoria, Cor, Ordenar) */
+.cg-wrapper .cg-mb-toolbar-selects {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--cg-card-border);
+}
+
+.cg-wrapper .cg-mb-compact-select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--cg-card-border);
+  background: var(--cg-bg);
+  color: var(--cg-text-main);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  max-width: 148px;
+}
+
+.cg-wrapper .cg-mb-compact-select:hover,
+.cg-wrapper .cg-mb-compact-select:focus {
+  border-color: #64748b;
+}
+
+.cg-wrapper .cg-mb-compact-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--cg-card-border);
+  background: var(--cg-bg);
+  color: var(--cg-text-main);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.cg-wrapper .cg-mb-compact-btn:hover {
+  border-color: #64748b;
+  background: var(--cg-tabs-bg);
+}
+
+.cg-wrapper .cg-mb-compact-btn.active {
+  border-color: #0f172a;
+  background: var(--cg-card-bg);
+}
+
+.cg-wrapper .cg-mb-clear-filters-btn {
+  width: 34px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.cg-wrapper .cg-mb-clear-filters-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.cg-wrapper .cg-subfilter-chips-row {
+  margin-bottom: 12px;
+  background: var(--cg-card-bg);
+  border: 1px solid var(--cg-card-border);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.cg-wrapper .cg-moderation-alert-banner {
+  margin-bottom: 12px;
+}
+
+/* Galeria Boutique Respirável & Elegante */
+.cg-wrapper .cg-mb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 14px;
+}
+
+.cg-wrapper .cg-mb-card {
+  background: var(--cg-card-bg);
+  border: 1px solid var(--cg-card-border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.cg-wrapper .cg-mb-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+  border-color: #94a3b8;
+}
+
+.cg-wrapper .cg-mb-card.is-global {
+  border-color: var(--cg-card-border);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.cg-wrapper .cg-mb-card.is-global:hover {
+  border-color: #0f172a;
+}
+
+.cg-wrapper .cg-mb-thumb-container {
+  height: 162px;
+  padding: 14px;
+  background-color: var(--cg-bg);
+  background-image:
+    linear-gradient(45deg, rgba(148, 163, 184, 0.09) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(148, 163, 184, 0.09) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.09) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.09) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+  border-bottom: 1px solid var(--cg-card-border);
+  overflow: hidden;
+}
+
+.cg-wrapper .cg-mb-thumb-container img {
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.1));
+}
+
+.cg-wrapper .cg-mb-card:hover .cg-mb-thumb-container img {
+  transform: scale(1.05);
+}
+
+/* Badges Minimalistas Glassmorphism sobre a Imagem */
+.cg-wrapper .cg-mb-cat-badge {
+  top: 8px;
+  left: 8px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 99px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme^='dark'] .cg-wrapper .cg-mb-cat-badge {
+  background: rgba(15, 23, 42, 0.82);
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.cg-wrapper .cg-mb-status-badge {
+  top: 8px;
+  right: 8px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  backdrop-filter: blur(8px);
+}
+
+.cg-wrapper .cg-mb-status-badge.global {
+  background: rgba(15, 23, 42, 0.88);
+  color: #fde68a;
+  border: 1px solid rgba(253, 230, 138, 0.3);
+}
+
+.cg-wrapper .cg-mb-status-badge.private {
+  background: rgba(255, 255, 255, 0.88);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+}
+
+[data-theme^='dark'] .cg-wrapper .cg-mb-status-badge.private {
+  background: rgba(30, 41, 59, 0.88);
+  color: #cbd5e1;
+}
+
+/* Corpo do Card de Galeria */
+.cg-wrapper .cg-mb-card-body {
+  padding: 12px 13px;
+  gap: 8px;
+  background: var(--cg-card-bg);
+}
+
+.cg-wrapper .cg-mb-card-title {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--cg-text-main);
+  letter-spacing: -0.15px;
+}
+
+.cg-wrapper .cg-mb-card-meta {
+  font-size: 11px;
+  color: var(--cg-text-muted);
+}
+
+.cg-wrapper .cg-mb-tag {
+  background: var(--cg-tabs-bg);
+  color: var(--cg-text-muted);
+  border: 1px solid var(--cg-card-border);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.cg-wrapper .cg-mb-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--cg-card-border);
+}
+
+.cg-wrapper .cg-btn-toggle-global {
+  flex: 1;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--cg-card-border);
+  background: var(--cg-bg);
+  color: var(--cg-text-main);
+}
+
+.cg-wrapper .cg-btn-toggle-global:hover {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.cg-wrapper .cg-btn-toggle-global.active {
+  background: #ecfdf5;
+  color: #059669;
+  border-color: #a7f3d0;
+}
+
+[data-theme^='dark'] .cg-wrapper .cg-btn-toggle-global.active {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.cg-wrapper .cg-btn-edit-item,
+.cg-wrapper .cg-btn-del-item {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+/* Sub-aba Ícones & Apliques Vetoriais (Preview Dark Luxury Dourado) */
+.cg-wrapper .cg-ornaments-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 14px;
+}
+
+.cg-wrapper .cg-ornament-admin-card {
+  background: var(--cg-card-bg);
+  border: 1px solid var(--cg-card-border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.cg-wrapper .cg-ornament-admin-card:hover {
+  transform: translateY(-2px);
+  border-color: #94a3b8;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+}
+
+.cg-wrapper .cg-ornament-preview-box {
+  width: 84px;
+  height: 84px;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+  border: 1px solid rgba(197, 160, 89, 0.3);
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cg-wrapper .cg-ornament-card-meta {
+  text-align: center;
+  width: 100%;
+}
+
+.cg-wrapper .cg-ornament-card-meta strong {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--cg-text-main);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cg-wrapper .cg-ornament-card-meta span {
+  font-size: 10.5px;
+  color: var(--cg-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.cg-wrapper .cg-ornament-del-btn {
+  margin-top: auto;
+  width: 100%;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.cg-wrapper .cg-ornament-del-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.cg-wrapper .cg-ornament-locked-lbl {
+  margin-top: auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--cg-text-muted);
+  background: var(--cg-tabs-bg);
+  border: 1px solid var(--cg-card-border);
+  border-radius: 8px;
+  width: 100%;
+  text-align: center;
+  padding: 5px 8px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1180px) {
+  .cg-wrapper .cg-mb-toolbar-unified {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .cg-wrapper .cg-mb-toolbar-selects {
+    border-left: none;
+    padding-left: 0;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .cg-wrapper .cg-mb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cg-wrapper .cg-mb-thumb-container {
+    height: 126px;
+  }
+  .cg-wrapper .cg-mb-compact-select {
+    flex: 1;
+    max-width: none;
+  }
+}
+
+
 
 

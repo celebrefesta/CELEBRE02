@@ -1975,6 +1975,7 @@ const ControleGeral = () => {
       // 2. Status / Origem
       if (filtroStatusMoodboard === 'globais' && !item.isGlobal) return false;
       if (filtroStatusMoodboard === 'sugestoes' && !item.sugeridoParaGlobal) return false;
+      if (filtroStatusMoodboard === 'privados' && (item.isGlobal || item.sugeridoParaGlobal)) return false;
 
       // 3. Categoria
       if (filtroCatMoodboard !== 'todas') {
@@ -2097,6 +2098,8 @@ const ControleGeral = () => {
 
   const sugestoesPendentes = itensMoodboard.filter(i => i.sugeridoParaGlobal).length;
   const oficiaisTotais = itensMoodboard.filter(i => i.isGlobal).length;
+  const privadosTotais = itensMoodboard.filter(i => !i.isGlobal && !i.sugeridoParaGlobal).length;
+  const totalOrnamentos = Object.keys(ORNAMENTOS_FESTA).length + Object.keys(ornamentosCustom).length;
 
   const corFiltroAtivaObj = PALETA_CORES_MOODBOARD.find(c => c.id === filtroCorMoodboard);
 
@@ -2140,6 +2143,36 @@ const ControleGeral = () => {
               <i className={`fas fa-sync-alt ${sincronizando ? 'fa-spin' : ''}`}></i>
               <span className="cg-sync-label-desktop">{sincronizando ? 'Sincronizando...' : 'Sincronizar Auth'}</span>
               <span className="cg-sync-label-mobile">{sincronizando ? 'Sync...' : 'Sync Auth'}</span>
+            </button>
+          )}
+          {abaPrincipal === 'moodboard' && subAbaMoodboard === 'cenarios' && (
+            <>
+              <button
+                type="button"
+                className="cg-btn-refresh"
+                onClick={() => setModalCategoriasAberto(true)}
+                title="Gerenciar categorias de elementos do Moodboard"
+              >
+                <i className="fas fa-tags"></i> Categorias ({categoriasMoodboard.length})
+              </button>
+              <button
+                type="button"
+                className="cg-btn-sync-auth"
+                onClick={() => setModalNovoItemAberto(true)}
+                title="Cadastrar novo cenário ou peça PNG oficial no Moodboard"
+              >
+                <i className="fas fa-plus"></i> Novo Item
+              </button>
+            </>
+          )}
+          {abaPrincipal === 'moodboard' && subAbaMoodboard === 'ornamentos' && (
+            <button
+              type="button"
+              className="cg-btn-sync-auth"
+              onClick={() => setModalNovoOrnamentoAberto(true)}
+              title="Cadastrar novo ícone ou aplique vetorial dourado"
+            >
+              <i className="fas fa-plus"></i> Novo Ícone
             </button>
           )}
           <button 
@@ -2202,95 +2235,258 @@ const ControleGeral = () => {
         />
       ) : abaPrincipal === 'moodboard' ? (
         <div className="cg-moodboard-manager">
-          
-          {/* 🌟 NAVEGADOR DE SUB-MÓDULOS DO MOODBOARD */}
-          {/* 🌟 NAVEGADOR DE SUB-MÓDULOS DO MOODBOARD */}
-          <div className="cg-moodboard-subtabs-nav">
-            <button
-              type="button"
-              className={`cg-subtab-pill ${subAbaMoodboard === 'cenarios' ? 'active' : ''}`}
-              onClick={() => setSubAbaMoodboard('cenarios')}
-            >
-              <i className="fas fa-layer-group"></i>
-              <span className="cg-subtab-text-full">Acervo de Cenários & Peças PNG</span>
-              <span className="cg-subtab-text-short">Cenários & Peças</span>
-              <span className="cg-subtab-badge">
-                {itensMoodboard.length}
-              </span>
-            </button>
 
-            <button
-              type="button"
-              className={`cg-subtab-pill ${subAbaMoodboard === 'ornamentos' ? 'active' : ''}`}
-              onClick={() => setSubAbaMoodboard('ornamentos')}
+          {/* 📊 6 CARDS KPI HORIZONTAIS — EXATOS 60px (GÊMEO 0.0px DAS ABAS EMPRESAS E FATURAS!) */}
+          <div className="cg-kpi-row">
+            <div
+              className={`cg-kpi-card ${subAbaMoodboard === 'cenarios' && filtroStatusMoodboard === 'todos' ? 'is-active-kpi' : ''}`}
+              onClick={() => { setSubAbaMoodboard('cenarios'); handleLimparTodosFiltrosMoodboard(); }}
+              title="Ver todo o acervo de cenários e peças PNG"
             >
-              <i className="fas fa-crown"></i>
-              <span className="cg-subtab-text-full">Ícones & Apliques Vetoriais</span>
-              <span className="cg-subtab-text-short">Ícones & Apliques</span>
-              <span className="cg-subtab-badge">
-                {Object.keys(ORNAMENTOS_FESTA).length + Object.keys(ornamentosCustom).length}
-              </span>
-            </button>
+              <div className="cg-kpi-icon kpi-slate"><i className="fas fa-layer-group"></i></div>
+              <div className="cg-kpi-info">
+                <div className="cg-kpi-val-row"><span className="cg-kpi-value">{itensMoodboard.length}</span></div>
+                <span className="cg-kpi-label">Acervo PNG</span>
+              </div>
+            </div>
+
+            <div
+              className={`cg-kpi-card ${subAbaMoodboard === 'cenarios' && filtroStatusMoodboard === 'globais' ? 'is-active-kpi' : ''}`}
+              onClick={() => { setSubAbaMoodboard('cenarios'); handleSelecionarStatusMoodboard('globais'); }}
+              title="Filtrar apenas itens oficiais globais"
+            >
+              <div className="cg-kpi-icon kpi-emerald"><i className="fas fa-crown"></i></div>
+              <div className="cg-kpi-info">
+                <div className="cg-kpi-val-row"><span className="cg-kpi-value">{oficiaisTotais}</span></div>
+                <span className="cg-kpi-label">Oficiais</span>
+              </div>
+            </div>
+
+            <div
+              className={`cg-kpi-card ${subAbaMoodboard === 'cenarios' && filtroStatusMoodboard === 'privados' ? 'is-active-kpi' : ''}`}
+              onClick={() => { setSubAbaMoodboard('cenarios'); setFiltroStatusMoodboard('privados'); }}
+              title="Filtrar peças privadas cadastradas por clientes"
+            >
+              <div className="cg-kpi-icon kpi-muted"><i className="fas fa-lock"></i></div>
+              <div className="cg-kpi-info">
+                <div className="cg-kpi-val-row"><span className="cg-kpi-value">{privadosTotais}</span></div>
+                <span className="cg-kpi-label">Privados</span>
+              </div>
+            </div>
+
+            <div
+              className={`cg-kpi-card ${subAbaMoodboard === 'cenarios' && filtroStatusMoodboard === 'sugestoes' ? 'is-active-kpi' : ''}`}
+              onClick={() => { setSubAbaMoodboard('cenarios'); handleSelecionarStatusMoodboard('sugestoes'); }}
+              title="Moderar sugestões enviadas por clientes"
+            >
+              <div className="cg-kpi-icon kpi-amber"><i className="fas fa-star"></i></div>
+              <div className="cg-kpi-info">
+                <div className="cg-kpi-val-row">
+                  <span className="cg-kpi-value" style={{ color: sugestoesPendentes > 0 ? '#d97706' : undefined }}>{sugestoesPendentes}</span>
+                  {sugestoesPendentes > 0 && <span className="cg-kpi-micro is-warn">revisar</span>}
+                </div>
+                <span className="cg-kpi-label">Sugestões</span>
+              </div>
+            </div>
+
+            <div
+              className="cg-kpi-card"
+              onClick={() => setModalCategoriasAberto(true)}
+              title="Clique para abrir e gerenciar categorias do Moodboard"
+            >
+              <div className="cg-kpi-icon kpi-rose"><i className="fas fa-tags"></i></div>
+              <div className="cg-kpi-info">
+                <div className="cg-kpi-val-row"><span className="cg-kpi-value">{categoriasMoodboard.length}</span></div>
+                <span className="cg-kpi-label">Categorias</span>
+              </div>
+            </div>
+
+            <div
+              className={`cg-kpi-card ${subAbaMoodboard === 'ornamentos' ? 'is-active-kpi' : ''}`}
+              onClick={() => setSubAbaMoodboard('ornamentos')}
+              title="Gerenciar ícones e apliques vetoriais dourados"
+            >
+              <div className="cg-kpi-icon kpi-violet"><i className="fas fa-shapes"></i></div>
+              <div className="cg-kpi-info">
+                <div className="cg-kpi-val-row">
+                  <span className="cg-kpi-value">{totalOrnamentos}</span>
+                  {Object.keys(ornamentosCustom).length > 0 && <span className="cg-kpi-micro is-vip">+{Object.keys(ornamentosCustom).length}</span>}
+                </div>
+                <span className="cg-kpi-label">Ícones SVG</span>
+              </div>
+            </div>
           </div>
 
-          {subAbaMoodboard === 'ornamentos' ? (
-            <div className="cg-ornaments-manager-section">
-              {/* KPI STATS ORNAMENTOS */}
-              <div className="cg-mb-stats-row">
-                <div className="cg-mb-stat-box">
-                  <div className="cg-mb-stat-icon gold"><i className="fas fa-crown"></i></div>
-                  <div className="cg-mb-stat-info">
-                    <span className="cg-mb-stat-val">{Object.keys(ORNAMENTOS_FESTA).length + Object.keys(ornamentosCustom).length}</span>
-                    <span className="cg-mb-stat-lbl">Total de Ícones Padrão</span>
-                  </div>
-                </div>
-
-                <div className="cg-mb-stat-box">
-                  <div className="cg-mb-stat-icon blue"><i className="fas fa-shapes"></i></div>
-                  <div className="cg-mb-stat-info">
-                    <span className="cg-mb-stat-val">{Object.keys(ORNAMENTOS_FESTA).length}</span>
-                    <span className="cg-mb-stat-lbl">Ícones Nativos do Sistema</span>
-                  </div>
-                </div>
-
-                <div className="cg-mb-stat-box">
-                  <div className="cg-mb-stat-icon orange"><i className="fas fa-plus-circle"></i></div>
-                  <div className="cg-mb-stat-info">
-                    <span className="cg-mb-stat-val">{Object.keys(ornamentosCustom).length}</span>
-                    <span className="cg-mb-stat-lbl">Novos Ícones Criados</span>
-                  </div>
-                </div>
-
-                <div className="cg-mb-stat-action">
-                  <button className="cg-btn-add-global-primary" onClick={() => setModalNovoOrnamentoAberto(true)}>
-                    <i className="fas fa-plus-circle"></i> + Cadastrar Novo Ícone / Aplique
-                  </button>
-                </div>
-              </div>
-
-              {/* BARRA DE BUSCA DE ÍCONES */}
-              <div className="cg-toolbar" style={{ marginTop: '16px', marginBottom: '16px' }}>
-                <div className="cg-search-box" style={{ maxWidth: '400px' }}>
-                  <i className="fas fa-search"></i>
+          {/* 🛠️ TOOLBAR ÚNICA BOUTIQUE — EXATOS 58px (GÊMEA 0.0px DAS ABAS EMPRESAS E FATURAS!) */}
+          <div className="cg-toolbar cg-mb-toolbar-unified">
+            <div className="cg-search-box">
+              <i className="fas fa-search"></i>
+              {subAbaMoodboard === 'ornamentos' ? (
+                <>
                   <input
                     type="text"
-                    placeholder="Buscar ícone por nome..."
+                    placeholder="Buscar ícone ou aplique vetorial por nome..."
                     value={buscaOrnamento}
                     onChange={(e) => setBuscaOrnamento(e.target.value)}
                   />
                   {buscaOrnamento && (
-                    <button className="cg-search-clear" onClick={() => setBuscaOrnamento('')}>
+                    <button className="cg-search-clear" onClick={() => setBuscaOrnamento('')} title="Limpar busca">
                       <i className="fas fa-times"></i>
                     </button>
                   )}
-                </div>
-                <div style={{ marginLeft: 'auto', fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <i className="fas fa-info-circle" style={{ color: '#c5a059' }}></i>
-                  Todos os ícones cadastrados aqui ficam disponíveis instantaneamente para todas as usuárias no Moodboard na aba <strong>Texto & Letreiros → Ícones</strong>.
-                </div>
-              </div>
+                </>
+              ) : (
+                <>
+                  <input
+                    type="text"
+                    placeholder="Buscar por nome, categoria, tag ou criador..."
+                    value={buscaMoodboard}
+                    onChange={(e) => setBuscaMoodboard(e.target.value)}
+                  />
+                  {buscaMoodboard && (
+                    <button className="cg-search-clear" onClick={() => setBuscaMoodboard('')} title="Limpar busca">
+                      <i className="fas fa-times"></i>
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
 
-              {/* GRID DE CARDS DE ÍCONES */}
+            {/* Bandeja Segmentada Unificada (Status PNG + Sub-modo Ícones SVG em 1 clique!) */}
+            <div className="cg-filter-pills">
+              {[
+                { id: 'todos', label: 'Todos', count: itensMoodboard.length },
+                { id: 'globais', label: 'Oficiais', count: oficiaisTotais },
+                { id: 'privados', label: 'Privados', count: privadosTotais },
+                { id: 'sugestoes', label: 'Sugestões', count: sugestoesPendentes }
+              ].map(st => (
+                <button
+                  key={st.id}
+                  type="button"
+                  className={`cg-pill ${subAbaMoodboard === 'cenarios' && filtroStatusMoodboard === st.id ? 'active' : ''}`}
+                  onClick={() => { setSubAbaMoodboard('cenarios'); handleSelecionarStatusMoodboard(st.id); }}
+                >
+                  <span>{st.label}</span>
+                  {st.count > 0 && <span className="cg-pill-cnt">{st.count}</span>}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`cg-pill ${subAbaMoodboard === 'ornamentos' ? 'active' : ''}`}
+                onClick={() => setSubAbaMoodboard('ornamentos')}
+              >
+                <span>Ícones SVG</span>
+                <span className="cg-pill-cnt">{totalOrnamentos}</span>
+              </button>
+            </div>
+
+            {/* Controles Auxiliares à Direita (Categoria, Cor e Ordenação) */}
+            {subAbaMoodboard === 'cenarios' && (
+              <div className="cg-mb-toolbar-selects">
+                <select
+                  className="cg-mb-compact-select"
+                  value={filtroCatMoodboard}
+                  onChange={(e) => {
+                    setFiltroCatMoodboard(e.target.value);
+                    setFiltroSubtipoMoodboard('todos');
+                  }}
+                  title="Filtrar por Categoria"
+                >
+                  <option value="todas">Categoria: Todas</option>
+                  <optgroup label="Cenários & Fundos">
+                    <option value="Parede">🧱 Paredes ({itensMoodboard.filter(i => i.categoria === 'Parede').length})</option>
+                    <option value="Piso">🪵 Pisos & Tablados ({itensMoodboard.filter(i => i.categoria === 'Piso').length})</option>
+                    <option value="Ambiente">🏞️ Ambientes ({itensMoodboard.filter(i => i.categoria === 'Ambiente').length})</option>
+                  </optgroup>
+                  <optgroup label="Cenografia & Decoração">
+                    {categoriasMoodboard.map(cat => {
+                      const count = itensMoodboard.filter(i => i.categoria === cat.id).length;
+                      return (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.icone} {cat.nome} ({count})
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                </select>
+
+                {/* Popover de Cores */}
+                <div className="cg-color-popover-wrapper">
+                  <button
+                    type="button"
+                    className={`cg-mb-compact-btn ${filtroCorMoodboard !== 'todas' ? 'active' : ''}`}
+                    onClick={() => setPaletaPopoverAberto(!paletaPopoverAberto)}
+                    title="Filtrar acervo por cor"
+                  >
+                    {filtroCorMoodboard !== 'todas' && corFiltroAtivaObj ? (
+                      <>
+                        <span className="cg-dot-active" style={{ background: corFiltroAtivaObj.cor, border: corFiltroAtivaObj.borda ? `1px solid ${corFiltroAtivaObj.borda}` : 'none' }}></span>
+                        <span>{corFiltroAtivaObj.label.split(' ')[0]}</span>
+                      </>
+                    ) : (
+                      <>
+                        <i className="fas fa-palette"></i>
+                        <span>Cor</span>
+                      </>
+                    )}
+                    <i className={`fas fa-chevron-${paletaPopoverAberto ? 'up' : 'down'}`} style={{ fontSize: '9px' }}></i>
+                  </button>
+
+                  {paletaPopoverAberto && (
+                    <div className="cg-popover-palette-dropdown" onClick={e => e.stopPropagation()}>
+                      <div className="cg-popover-header">
+                        <strong><i className="fas fa-palette"></i> Paleta de Cores ({PALETA_CORES_MOODBOARD.length - 1})</strong>
+                        <button className="cg-popover-close" onClick={() => setPaletaPopoverAberto(false)}>✕</button>
+                      </div>
+                      <div className="cg-popover-grid">
+                        {PALETA_CORES_MOODBOARD.map(c => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className={`cg-popover-color-chip ${filtroCorMoodboard === c.id ? 'active' : ''}`}
+                            onClick={() => {
+                              setFiltroCorMoodboard(c.id);
+                              setPaletaPopoverAberto(false);
+                            }}
+                          >
+                            <span className="cg-color-dot-mini" style={{ background: c.cor, border: c.borda ? `1px solid ${c.borda}` : 'none' }}>
+                              {filtroCorMoodboard === c.id && <i className="fas fa-check" style={{ color: c.id === 'branco' || c.id === 'nude' || c.id === 'dourado' ? '#0f172a' : '#fff' }}></i>}
+                            </span>
+                            <span>{c.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <select
+                  className="cg-mb-compact-select"
+                  value={ordenacaoMoodboard}
+                  onChange={e => setOrdenacaoMoodboard(e.target.value)}
+                  title="Ordenar acervo"
+                >
+                  <option value="recentes">Recentes</option>
+                  <option value="nome">Nome A–Z</option>
+                  <option value="antigos">Antigos</option>
+                </select>
+
+                {(buscaMoodboard || filtroStatusMoodboard !== 'todos' || filtroCatMoodboard !== 'todas' || filtroSubtipoMoodboard !== 'todos' || filtroCorMoodboard !== 'todas') && (
+                  <button
+                    type="button"
+                    className="cg-mb-clear-filters-btn"
+                    onClick={handleLimparTodosFiltrosMoodboard}
+                    title="Limpar todos os filtros"
+                  >
+                    <i className="fas fa-times"></i>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {subAbaMoodboard === 'ornamentos' ? (
+            <div className="cg-ornaments-manager-section">
               <div className="cg-ornaments-grid">
                 {Object.entries({ ...ORNAMENTOS_FESTA, ...ornamentosCustom })
                   .filter(([key, orn]) => {
@@ -2301,18 +2497,16 @@ const ControleGeral = () => {
                     const isCustom = !!ornamentosCustom[key];
                     return (
                       <div key={key} className="cg-ornament-admin-card">
-                        {/* BADGE DE TIPO */}
                         <span className={`cg-ornament-badge ${isCustom ? 'custom' : 'native'}`}>
                           {isCustom ? '⭐ Custom' : '🔒 Nativo'}
                         </span>
 
-                        {/* PREVIEW DO VETOR DOURADO */}
                         <div className="cg-ornament-preview-box">
                           <svg
                             width="100%"
                             height="100%"
                             viewBox={orn.viewBox || "0 0 100 100"}
-                            style={{ filter: 'drop-shadow(1px 2px 2px rgba(0,0,0,0.25))' }}
+                            style={{ filter: 'drop-shadow(1px 2px 3px rgba(0,0,0,0.35))' }}
                           >
                             <defs>
                               <linearGradient id={`adm-gold-${key}`} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -2333,41 +2527,22 @@ const ControleGeral = () => {
                           </svg>
                         </div>
 
-                        {/* NOME E EMOJI */}
-                        <div style={{ textAlign: 'center', width: '100%', marginBottom: '10px' }}>
-                          <strong style={{ fontSize: '13px', color: '#1e293b', display: 'block' }}>
-                            {orn.emoji || '✨'} {orn.nome}
-                          </strong>
-                          <span style={{ fontSize: '11px', color: '#94a3b8' }}>ID: {key}</span>
+                        <div className="cg-ornament-card-meta">
+                          <strong>{orn.emoji || '✨'} {orn.nome}</strong>
+                          <span>ID: {key}</span>
                         </div>
 
-                        {/* AÇÃO (EXCLUIR SE FOR CUSTOM) */}
                         {isCustom ? (
                           <button
                             type="button"
+                            className="cg-ornament-del-btn"
                             onClick={() => handleExcluirOrnamento(key, orn.nome)}
-                            style={{
-                              marginTop: 'auto',
-                              width: '100%',
-                              padding: '6px 12px',
-                              borderRadius: '6px',
-                              border: '1px solid #fee2e2',
-                              background: '#fef2f2',
-                              color: '#dc2626',
-                              fontSize: '11px',
-                              fontWeight: 'bold',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '6px'
-                            }}
                           >
                             <i className="fas fa-trash-alt"></i> Excluir Ícone
                           </button>
                         ) : (
-                          <div style={{ marginTop: 'auto', fontSize: '11px', color: '#94a3b8', padding: '6px 0' }}>
-                            <i className="fas fa-lock" style={{ fontSize: '9px' }}></i> Protegido pelo Sistema
+                          <div className="cg-ornament-locked-lbl">
+                            <i className="fas fa-lock"></i> Padrão Celebre
                           </div>
                         )}
                       </div>
@@ -2377,219 +2552,21 @@ const ControleGeral = () => {
             </div>
           ) : (
             <>
-              {/* 📊 KPI CARDS DO MOODBOARD */}
-              <div className="cg-mb-stats-row">
-                <div 
-                  className={`cg-mb-stat-box ${filtroStatusMoodboard === 'globais' ? 'active-filter' : ''}`} 
-                  onClick={() => handleSelecionarStatusMoodboard(filtroStatusMoodboard === 'globais' ? 'todos' : 'globais')}
-                >
-                  <div className="cg-mb-stat-icon gold"><i className="fas fa-crown"></i></div>
-                  <div className="cg-mb-stat-info">
-                    <span className="cg-mb-stat-val">{oficiaisTotais}</span>
-                    <span className="cg-mb-stat-lbl">Itens Oficiais</span>
+              {/* 🔔 BANNER DE MODERAÇÃO DE SUGESTÕES (QUANDO HOUVER PENDÊNCIAS) */}
+              {sugestoesPendentes > 0 && filtroStatusMoodboard !== 'sugestoes' && (
+                <div className="cg-moderation-alert-banner" onClick={() => setFiltroStatusMoodboard('sugestoes')}>
+                  <div className="cg-mod-banner-left">
+                    <span className="cg-mod-bell"><i className="fas fa-bell"></i></span>
+                    <div>
+                      <strong>{sugestoesPendentes} {sugestoesPendentes === 1 ? 'sugestão de cliente aguardando moderação!' : 'sugestões de clientes aguardando moderação!'}</strong>
+                      <p>Clique aqui para avaliar os elementos enviados pelas decoradoras e torná-los Oficiais em 1 clique.</p>
+                    </div>
                   </div>
-                </div>
-
-                <div 
-                  className={`cg-mb-stat-box ${sugestoesPendentes > 0 ? 'highlight-alert' : ''} ${filtroStatusMoodboard === 'sugestoes' ? 'active-filter' : ''}`}
-                  onClick={() => handleSelecionarStatusMoodboard(filtroStatusMoodboard === 'sugestoes' ? 'todos' : 'sugestoes')}
-                >
-                  <div className="cg-mb-stat-icon orange"><i className="fas fa-star"></i></div>
-                  <div className="cg-mb-stat-info">
-                    <span className="cg-mb-stat-val">{sugestoesPendentes}</span>
-                    <span className="cg-mb-stat-lbl">Sugestões</span>
-                  </div>
-                  {sugestoesPendentes > 0 && <span className="cg-badge-pulse">Revisar</span>}
-                </div>
-
-                <div 
-                  className={`cg-mb-stat-box ${filtroStatusMoodboard === 'todos' && filtroCatMoodboard === 'todas' ? 'active-filter' : ''}`} 
-                  onClick={handleLimparTodosFiltrosMoodboard}
-                >
-                  <div className="cg-mb-stat-icon blue"><i className="fas fa-layer-group"></i></div>
-                  <div className="cg-mb-stat-info">
-                    <span className="cg-mb-stat-val">{itensMoodboard.length}</span>
-                    <span className="cg-mb-stat-lbl">Total Acervo</span>
-                  </div>
-                </div>
-
-                <div className="cg-mb-stat-action">
-                  <button className="cg-btn-manage-categories" onClick={() => setModalCategoriasAberto(true)} title="Gerenciar categorias de elementos do Moodboard">
-                    <i className="fas fa-tags"></i> Gerenciar Categorias ({categoriasMoodboard.length})
-                  </button>
-                  <button className="cg-btn-add-global-primary" onClick={() => setModalNovoItemAberto(true)}>
-                    <i className="fas fa-plus-circle"></i> + Cadastrar Novo Item Oficial
+                  <button className="cg-mod-banner-btn">
+                    Moderar ({sugestoesPendentes}) <i className="fas fa-arrow-right"></i>
                   </button>
                 </div>
-              </div>
-
-          {/* 🔔 BANNER DE MODERAÇÃO DE SUGESTÕES (QUANDO HOUVER PENDÊNCIAS) */}
-          {sugestoesPendentes > 0 && filtroStatusMoodboard !== 'sugestoes' && (
-            <div className="cg-moderation-alert-banner" onClick={() => setFiltroStatusMoodboard('sugestoes')}>
-              <div className="cg-mod-banner-left">
-                <span className="cg-mod-bell"><i className="fas fa-bell"></i></span>
-                <div>
-                  <strong>{sugestoesPendentes} {sugestoesPendentes === 1 ? 'sugestão de cliente aguardando moderação!' : 'sugestões de clientes aguardando moderação!'}</strong>
-                  <p>Clique aqui para avaliar os elementos enviados pelas decoradoras e torná-los Oficiais em 1 clique.</p>
-                </div>
-              </div>
-              <button className="cg-mod-banner-btn">
-                Moderar Sugestões ({sugestoesPendentes}) <i className="fas fa-arrow-right"></i>
-              </button>
-            </div>
-          )}
-
-          {/* 🎨 TOOLBAR COMPLETA & LIMPA (SEM BARRA DE ROLAGEM EXTENSA) */}
-          <div className="cg-toolbar-moodboard-integrated">
-            {/* 1. Status Filter Pills */}
-            <div className="cg-status-pills-row">
-              {STATUS_MOODBOARD_FILTROS.map(st => {
-                const count = st.id === 'todos' 
-                  ? itensMoodboard.length 
-                  : st.id === 'globais' 
-                    ? oficiaisTotais 
-                    : sugestoesPendentes;
-                return (
-                  <button
-                    key={st.id}
-                    className={`cg-status-pill ${filtroStatusMoodboard === st.id ? 'active' : ''} ${st.id === 'sugestoes' && count > 0 ? 'pulse' : ''}`}
-                    onClick={() => handleSelecionarStatusMoodboard(st.id)}
-                  >
-                    <i className={st.icon}></i>
-                    <span className="cg-pill-text-full">{st.label}</span>
-                    <span className="cg-pill-text-short">{st.shortLabel || st.label}</span>
-                    <span className="cg-pill-count">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* 2. Dropdown de Categorias */}
-            <div className="cg-category-select-box">
-              <select
-                className="cg-category-dropdown"
-                value={filtroCatMoodboard}
-                onChange={(e) => {
-                  setFiltroCatMoodboard(e.target.value);
-                  setFiltroSubtipoMoodboard('todos');
-                }}
-              >
-                <option value="todas">📁 Todas as Categorias ({itensMoodboard.length})</option>
-                <optgroup label="Cenários & Fundos">
-                  <option value="Parede">🧱 Paredes ({itensMoodboard.filter(i => i.categoria === 'Parede').length})</option>
-                  <option value="Piso">🪵 Pisos & Tablados ({itensMoodboard.filter(i => i.categoria === 'Piso').length})</option>
-                  <option value="Ambiente">🏞️ Ambientes Inteiros ({itensMoodboard.filter(i => i.categoria === 'Ambiente').length})</option>
-                </optgroup>
-                <optgroup label="Cenografia & Decoração">
-                  {categoriasMoodboard.map(cat => {
-                    const count = itensMoodboard.filter(i => i.categoria === cat.id).length;
-                    return (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.icone} {cat.nome} ({count})
-                      </option>
-                    );
-                  })}
-                </optgroup>
-              </select>
-            </div>
-
-            {/* 3. Campo de Busca */}
-            <div className="cg-search-box-integrated">
-              <i className="fas fa-search"></i>
-              <input 
-                type="text" 
-                placeholder="Buscar por nome, tag ou criador..." 
-                value={buscaMoodboard} 
-                onChange={(e) => setBuscaMoodboard(e.target.value)}
-              />
-              {buscaMoodboard && (
-                <button className="cg-search-clear" onClick={() => setBuscaMoodboard('')}>
-                  <i className="fas fa-times"></i>
-                </button>
               )}
-            </div>
-
-            {/* 4. Seletor de Cores Popover */}
-            <div className="cg-color-popover-wrapper">
-              <button 
-                type="button" 
-                className={`cg-btn-color-trigger ${filtroCorMoodboard !== 'todas' ? 'active' : ''}`}
-                onClick={() => setPaletaPopoverAberto(!paletaPopoverAberto)}
-              >
-                {filtroCorMoodboard !== 'todas' && corFiltroAtivaObj ? (
-                  <>
-                    <span className="cg-dot-active" style={{ background: corFiltroAtivaObj.cor, border: corFiltroAtivaObj.borda ? `1px solid ${corFiltroAtivaObj.borda}` : 'none' }}></span>
-                    <span>Cor: <strong>{corFiltroAtivaObj.label}</strong></span>
-                  </>
-                ) : (
-                  <>
-                    <i className="fas fa-palette"></i>
-                    <span>Filtrar por Cor</span>
-                  </>
-                )}
-                <i className={`fas fa-chevron-${paletaPopoverAberto ? 'up' : 'down'}`} style={{ fontSize: '10px', marginLeft: '4px' }}></i>
-              </button>
-
-              {filtroCorMoodboard !== 'todas' && (
-                <button className="cg-btn-clear-color" onClick={() => setFiltroCorMoodboard('todas')} title="Limpar Filtro de Cor">
-                  ✕
-                </button>
-              )}
-
-              {paletaPopoverAberto && (
-                <div className="cg-popover-palette-dropdown" onClick={e => e.stopPropagation()}>
-                  <div className="cg-popover-header">
-                    <strong><i className="fas fa-palette"></i> Paleta de Cores ({PALETA_CORES_MOODBOARD.length - 1} opções)</strong>
-                    <button className="cg-popover-close" onClick={() => setPaletaPopoverAberto(false)}>✕</button>
-                  </div>
-                  <div className="cg-popover-grid">
-                    {PALETA_CORES_MOODBOARD.map(c => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className={`cg-popover-color-chip ${filtroCorMoodboard === c.id ? 'active' : ''}`}
-                        onClick={() => {
-                          setFiltroCorMoodboard(c.id);
-                          setPaletaPopoverAberto(false);
-                        }}
-                      >
-                        <span className="cg-color-dot-mini" style={{ background: c.cor, border: c.borda ? `1px solid ${c.borda}` : 'none' }}>
-                          {filtroCorMoodboard === c.id && <i className="fas fa-check" style={{ color: c.id === 'branco' || c.id === 'nude' || c.id === 'dourado' ? '#0f172a' : '#fff' }}></i>}
-                        </span>
-                        <span>{c.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* 5. Ordenação */}
-            <div className="cg-sort-wrapper">
-              <select 
-                className="cg-sort-select" 
-                value={ordenacaoMoodboard}
-                onChange={e => setOrdenacaoMoodboard(e.target.value)}
-              >
-                <option value="recentes">📅 Recentes Primeiro</option>
-                <option value="nome">🔤 Nome (A - Z)</option>
-                <option value="antigos">⌛ Antigos Primeiro</option>
-              </select>
-            </div>
-
-            {/* 6. Limpar Todos os Filtros */}
-            {(buscaMoodboard || filtroStatusMoodboard !== 'todos' || filtroCatMoodboard !== 'todas' || filtroSubtipoMoodboard !== 'todos' || filtroCorMoodboard !== 'todas') && (
-              <button 
-                className="cg-btn-reset-all-filters"
-                onClick={handleLimparTodosFiltrosMoodboard}
-                title="Limpar todos os filtros aplicados"
-              >
-                <i className="fas fa-undo"></i>
-                <span className="cg-btn-text-full">Limpar Filtros</span>
-                <span className="cg-btn-text-short">Limpar</span>
-              </button>
-            )}
-          </div>
 
           {/* 🏷️ SUBFILTROS RÁPIDOS SELECIONADOS (SE FOR PAREDE, PISO OU AMBIENTE) */}
           {filtroCatMoodboard === 'Parede' && (
@@ -2695,7 +2672,12 @@ const ControleGeral = () => {
               {itensMoodboardFiltrados.map((item) => {
                 return (
                   <div key={item.id} className={`cg-mb-card ${item.isGlobal ? 'is-global' : ''} ${item.sugeridoParaGlobal ? 'is-suggested' : ''}`}>
-                    <div className="cg-mb-thumb-container">
+                    <div
+                      className="cg-mb-thumb-container"
+                      onClick={() => handleAbrirEdicaoItem(item)}
+                      title="Clique para editar rapidamente este elemento"
+                      style={{ cursor: 'pointer' }}
+                    >
                       <img src={item.imagemUrl} alt={item.nome} />
                       <span className="cg-mb-cat-badge">{item.categoria}</span>
                       
