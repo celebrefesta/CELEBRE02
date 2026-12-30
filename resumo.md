@@ -124,21 +124,43 @@
   - `/.well-known/assetlinks.json` validado ao vivo com todas as 4 impressões digitais SHA-256 oficiais de `br.com.celebre.app`.
   - Proteção das Cloud Functions testada ao vivo sem token: `consultarAssinaturaThiago` → **`404`** (removida), `excluirUsuarioAuth` → **`401`**, `processarPagamento` → **`401`**, `sincronizarContasAuth` → **`403`**, `enviarNotificacaoAutomatica` → **`401`**.
 
+### E. Sessão 30/12/2026 — Controle Geral Unificado, Moodboard Estúdio Pro (IA), Data Inalterável Anti-Burla, Modal Financeiro & Link de Pagamento Mercado Pago
+* **Unificação Pixel-a-Pixel das 3 Abas do Controle Geral (`ControleGeral.jsx`, `ControleGeral.css`, `AbaFaturamentoAdmin.jsx`)**:
+  - Layout executivo slim e alinhado entre **Empresas & Assinaturas**, **Faturas & Auditoria** e **Acervo Global do Moodboard**: mesma altura de KPIs (`60px` em 6 colunas iguais), mesma toolbar única (`58px`) com campo de busca amplo e bandeja segmentada tátil, ações primárias no mesmo slot do topo direito e troca de abas sem salto visual.
+  - Matemática fechada separando empresas titulares de Super Admin e funcionários vinculados (`+X eq.` / `+X VIP`), tabela 6 colunas `table-layout: fixed` sem vazamento horizontal e CSS 100% escopado em `.cg-wrapper` / `.cg-portal-root` (0 CSS congelados alterados).
+* **Moodboard Estúdio Pro, Upload em Lote Multi-PNG, Removedor de Fundo com IA & Mobile (`ControleGeral.jsx`, `ControleGeral.css`, `public/boot-init.js`)**:
+  - Todos os modais do Controle Geral portados para `document.body` dentro de `.cg-portal-root`, garantindo centralização real no desktop e layout mobile limpo (`<= 900px` / `<= 780px`: 3 abas principais em 1 linha simétrica, preview compacto, tags roláveis e rodapé fixo).
+  - **Upload em Lote (`Lote PNG`, até 25 arquivos)** com detecção automática de cor predominante (Canvas), **Removedor de Fundo com IA (`@imgly/background-removal` WASM lazy-loaded + Desfazer)** direto no Estúdio e no Lote, **Ações em Lote com Checkboxes** (dock flutuante para Tornar Oficial, Mudar Categoria ou Excluir) e **Filtro de Curadoria** (itens sem cor, na categoria `Outros` ou com nomes brutos).
+  - Removidos os 3 warnings do Chrome sobre `<link rel="preload" href="/landingpage-hero.jpg">` em rotas internas movendo o preload para [public/boot-init.js](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/public/boot-init.js) somente quando `pathname === '/'`.
+* **Consistência Cortesia VIP vs Pagante Real (`ControleGeral.jsx`, `AbaAssinaturaUso.jsx`, `Configuracoes.jsx`)**:
+  - Corrigida a desestruturação de `obterMelhorContaPorEmail` (`{ melhorDoc }`), importado `verificarSeEhCortesia` em `Configuracoes.jsx`, propagados `isCortesia` / `origemAssinatura` e eliminados os fallbacks falsos de `"Cartão de Crédito"` e `"Cobrança Recorrente Mercado Pago"` em contas Cortesia VIP.
+* **Data de Cadastro Inalterável & Cartório Permanente Anti-Burla (`firestore.rules`, `Cadastro.jsx`, `Login.jsx`, `periodoTesteUtils.js`, `ControleGeral.jsx`)**:
+  - `Data de Cadastro` travada como `🔒 Inalterável` no painel admin e nas regras do Firestore (`dataCadastro`, `criadoEm`, `createdAt`, `isCortesia`, `origemAssinatura`, `dataAtivacaoVip` bloqueados contra alteração pelo cliente; bloqueio de auto-criação como `cortesia`).
+  - Criado o cartório permanente imutável **`registros_emails/{emailKey}`** ao lado de **`registros_documentos/{docId}`** (`allow list, update, delete: if false;`): excluir e recriar conta com o mesmo E-mail (formulário ou Google 1-clique) ou CPF/CNPJ **não zera mais os 7 dias grátis** e herda a data original de primeiro cadastro. Removida a exclusão de `registros_documentos` em `executarExclusao`. Validado com **14/14 testes** no Firebase Rules Emulator.
+* **Novo Modal "Gestão Financeira & Planos" & Gerador de Link de Pagamento Oficial Mercado Pago (`ControleGeral.jsx`, `ControleGeral.css`, `functions/index.js`)**:
+  - Modal redesenhado 100% focado em financeiro/planos (sem rolagem nem espaço vazio): faixa superior compacta de identidade (`🔒 Cadastro`, selo de equipe, atalhos), 4 modalidades exclusivas (**Cortesia VIP**, **Pagante Real**, **Em Teste**, **Bloqueado**), seletor explícito de plano na Cortesia VIP lendo preços reais do Firestore (`Básico / Premium / Plus`) com chip **`↺ Manter anterior`**, resumo financeiro + observação interna à direita e gaveta opcional recolhida para editar nome/WhatsApp/CPF.
+  - Nova Cloud Function Gen 2 **`gerarLinkPagamentoAdmin`** (`https://gerarlinkpagamentoadmin-yfhz7t44jq-uc.a.run.app`): autenticada como Super Admin (`verificarAuth` + `isSuperAdminToken`), calcula preço oficial no servidor (com suporte a preços BR com vírgula), cria preferência **Checkout Pro** do Mercado Pago (PIX, Cartão até 12x e Boleto, validade 7 dias no formato `-03:00`) com ativação automática via `webhookMercadoPago` (priorizando `metadata.plano_id`), e entrega no modal os botões **`⚡ Gerar Link`**, **Copiar Link**, **Enviar no WhatsApp** e **Abrir**.
+
 ---
 
 ## ⏳ 3. Pontos de Continuidade & Checklist Restante
 
-1. **📍 Próxima Sessão — Continuar pela página Controle Geral & Moderação Master (`ControleGeral.jsx`):** Revisar e concluir os demais ajustes desejados pela usuária nesta tela (gestão de contas, cortesias, filtros, ações e auditoria de assinaturas).
-2. **💳 Teste Real Ponta a Ponta (Pós-Ajustes):** Criar conta nova de teste para validar entrega do e-mail de boas-vindas Resend + gerar PIX/Cartão real no Mercado Pago para validar aprovação e e-mail de confirmação.
-3. **⏰ Firebase App Check Console (a partir de 31/12/2026 — 48h de monitoramento):** Verificar no painel **App Check → APIs** que o tráfego de `celebrefesta.com.br` está 100% verificado e ativar **Aplicar (Enforce)** em Firestore e Storage.
+1. **📍 Próxima Sessão — Retomar no Controle Geral (`ControleGeral.jsx`):**
+   - Testar em produção (`https://celebrefesta.com.br`) o botão **`⚡ Gerar Link`** já corrigido com `verificarAuth`.
+   - Confirmar que o `Teste Celebre` está salvo como Cortesia VIP na linha titular (`testecelebre@hotmail.com`) para que empresa e equipe (`Thiago`) exibam `Cortesia VIP · R$ 0,00`.
+2. **💳 Teste Real Ponta a Ponta (Cadastro + Pagamento + E-mails Resend):**
+   - Criar conta nova de teste para validar chegada do e-mail de boas-vindas Resend + registro automático em `registros_emails` / `registros_documentos`.
+   - Realizar pagamento real (via Checkout ou Link de Pagamento) para validar aprovação automática no `webhookMercadoPago` e e-mail de confirmação.
+3. **⏰ Firebase App Check Console (a partir de 31/12/2026 — 14h30 BRT / 48h):**
+   - Acessar **Firebase Console → App Check → APIs**, confirmar tráfego `Verificado` de `celebrefesta.com.br` e clicar em **Aplicar (Enforce)** no Firestore e no Storage.
 
 ---
 
 ## ✅ 4. Validação Técnica de Build, Deploy & Versionamento
 
-- **Backend Syntax Check & Secrets**: `defineSecret("RESEND_API_KEY")`, `defineSecret("MERCADOPAGO_ACCESS_TOKEN")` e `defineSecret("MERCADOPAGO_WEBHOOK_SECRET")` ativos no Google Secret Manager (17/17 Cloud Functions Node.js 22 Gen 2).
-- **Testes Automatizados (46/46 verdes)**: `Vitest` (`27/27`), `Firebase Rules Emulator` (`12/12`) e `Playwright E2E` (`7/7`).
-- **Compilação de Produção**: `npm run build` aprovado com **0 erros**.
-- **Deploy Firebase Completo**: `hosting`, `firestore.rules`, `storage.rules` e todas as 17 Cloud Functions publicadas em produção (`https://celebrefesta.com.br` — `Deploy complete!`).
-- **Lagune Security Chain**: **20 de 20** achados comprovadamente fechados em `.lagune/memory/history.md` (`no template drift found`).
-- **Git / GitHub**: Todo o sistema salvo e sincronizado na branch `main` (`origin/main`) com `working tree clean`.
+- **Backend Syntax Check & Secrets**: `defineSecret("RESEND_API_KEY")`, `defineSecret("MERCADOPAGO_ACCESS_TOKEN")` e `defineSecret("MERCADOPAGO_WEBHOOK_SECRET")` ativos no Google Secret Manager (**18/18 Cloud Functions** Node.js 22 Gen 2, incluindo `gerarLinkPagamentoAdmin`).
+- **Testes Automatizados (48/48 verdes)**: `Vitest` (`27/27`), `Firebase Rules Emulator` (`14/14`) e `Playwright E2E` (`7/7`).
+- **Compilação de Produção**: `npm run build` aprovado com **0 erros** (`built in 17.95s`).
+- **Deploy Firebase Completo**: `hosting`, `firestore.rules`, `storage.rules` e todas as 18 Cloud Functions publicadas em produção (`https://celebrefesta.com.br` — `Deploy complete!`).
+- **Lagune Security Chain**: **20 de 20** achados comprovadamente fechados em [.lagune/memory/history.md](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/.lagune/memory/history.md) (`no template drift found`).
+- **Git / GitHub**: Todo o sistema salvo e sincronizado na branch `main` (`origin/main`) com `working tree clean` e porta `5173` liberada.
