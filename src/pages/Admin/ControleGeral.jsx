@@ -1324,7 +1324,7 @@ const ControleGeral = () => {
     setLinkPagamentoCopiado(false);
     try {
       const headers = await obterAuthHeaders();
-      const resp = await fetch('https://us-central1-celebre-9f5c9.cloudfunctions.net/gerarLinkPagamentoAdmin', {
+      const resp = await fetch('https://gerarlinkpagamentoadmin-yfhz7t44jq-uc.a.run.app', {
         method: 'POST',
         headers,
         body: JSON.stringify({
