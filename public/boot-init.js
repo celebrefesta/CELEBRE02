@@ -20,6 +20,16 @@
     var isLanding = pathname === '/' || pathname === '';
     var tenantId = localStorage.getItem('tenantId');
 
+    // ⚡ Preload da imagem hero apenas na Landing Page (evita warnings de preload não usado nas rotas logadas)
+    if (isLanding && document.head) {
+      var heroPreload = document.createElement('link');
+      heroPreload.rel = 'preload';
+      heroPreload.as = 'image';
+      heroPreload.href = '/landingpage-hero.jpg';
+      heroPreload.setAttribute('fetchpriority', 'high');
+      document.head.appendChild(heroPreload);
+    }
+
     // 🔒 Landing Page ou visitante sem tenant logado sempre usa Dourado Celebre padrão (#c5a059)
     var rawAccent = (!isLanding && tenantId) ? (localStorage.getItem('accentColor') || '#c5a059') : '#c5a059';
     var savedAccent = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(rawAccent) ? rawAccent : '#c5a059';

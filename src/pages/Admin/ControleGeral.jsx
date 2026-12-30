@@ -4556,10 +4556,11 @@ const ControleGeral = () => {
         </>
       )}
 
-      {/* 🌟 MODAL: SUBIR NOVO ELEMENTO OFICIAL (COM SUBTIPOS INTELIGENTES POR CATEGORIA) */}
-      {modalNovoItemAberto && (
-        <div className="cg-modal-overlay" onClick={() => setModalNovoItemAberto(false)}>
-          <div className="cg-modal-content cg-modal-upload-moodboard" onClick={e => e.stopPropagation()} style={{ maxWidth: '840px', width: '95%' }}>
+      {/* 🌟 MODAL: SUBIR NOVO ELEMENTO OFICIAL (PORTAL CENTRALIZADO NO VIEWPORT) */}
+      {modalNovoItemAberto && createPortal(
+        <div className="cg-portal-root">
+          <div className="cg-modal-overlay" onClick={() => setModalNovoItemAberto(false)}>
+            <div className="cg-modal-content cg-modal-upload-moodboard" onClick={e => e.stopPropagation()} style={{ maxWidth: '840px', width: '95%' }}>
             <div className="cg-modal-header">
               <h2><i className="fas fa-cloud-upload-alt"></i> Cadastrar Novo Item Oficial</h2>
               <button className="cg-modal-close" onClick={() => setModalNovoItemAberto(false)}>✕</button>
@@ -4780,17 +4781,22 @@ const ControleGeral = () => {
               </div>
             </form>
           </div>
-        </div>
+          </div>
+        </div>,
+        document.body
       )}
 
       {/* 🔔 TOAST DISCRETO DE CURADORIA DO MOODBOARD */}
-      {toastMoodboard && (
-        <div className="cg-mb-toast-pill" role="status">
-          {toastMoodboard}
-        </div>
+      {toastMoodboard && createPortal(
+        <div className="cg-portal-root">
+          <div className="cg-mb-toast-pill" role="status">
+            {toastMoodboard}
+          </div>
+        </div>,
+        document.body
       )}
 
-      {/* ✏️ MODAL ESTÚDIO: EDIÇÃO RÁPIDA DE ELEMENTO MOODBOARD */}
+      {/* ✏️ MODAL ESTÚDIO: EDIÇÃO RÁPIDA DE ELEMENTO MOODBOARD (PORTAL CENTRALIZADO NO VIEWPORT) */}
       {modalEdicaoItemAberto && itemEmEdicao && (() => {
         const idxAtual = itensMoodboardFiltrados.findIndex(i => i.id === itemEmEdicao.id);
         const totalFiltrados = itensMoodboardFiltrados.length;
@@ -4798,7 +4804,8 @@ const ControleGeral = () => {
         const temProximo = idxAtual >= 0 && idxAtual < totalFiltrados - 1;
         const isCenarioFundo = ['Parede', 'Piso', 'Ambiente'].includes(itemEmEdicao.categoria);
 
-        return (
+        return createPortal(
+          <div className="cg-portal-root">
           <div className="cg-modal-overlay" onClick={() => setModalEdicaoItemAberto(false)}>
             <div className="cg-modal-content cg-modal-edit-studio" onClick={e => e.stopPropagation()}>
               <div className="cg-modal-header cg-mb-edit-header">
@@ -4867,51 +4874,53 @@ const ControleGeral = () => {
                       )}
                     </div>
 
-                    {/* Ações da Imagem (Trocar / Baixar / Abrir) */}
-                    <div className="cg-mb-edit-img-actions">
-                      <label className="cg-mb-img-action-btn primary" title="Substituir imagem por um novo arquivo PNG/JPG">
-                        <i className="fas fa-upload"></i> Trocar Foto
-                        <input
-                          type="file"
-                          accept="image/png, image/jpeg, image/jpg, image/webp"
-                          style={{ display: 'none' }}
-                          onChange={handleTrocarImagemEdicao}
-                        />
-                      </label>
-                      <a
-                        href={itemEmEdicao.imagemUrl}
-                        download={`${(itemEmEdicao.nome || 'elemento').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`}
-                        className="cg-mb-img-action-btn"
-                        title="Baixar imagem"
-                      >
-                        <i className="fas fa-download"></i>
-                      </a>
-                      <a
-                        href={itemEmEdicao.imagemUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="cg-mb-img-action-btn"
-                        title="Abrir em tamanho original"
-                      >
-                        <i className="fas fa-external-link-alt"></i>
-                      </a>
-                    </div>
-
-                    {/* Ficha técnica de origem */}
-                    <div className="cg-mb-edit-meta-card">
-                      <div className="cg-mb-meta-line">
-                        <span>Enviado por</span>
-                        <strong>{itemEmEdicao.criadoPorNome || 'Decoradora'}</strong>
+                    <div className="cg-mb-edit-visual-side">
+                      {/* Ações da Imagem (Trocar / Baixar / Abrir) */}
+                      <div className="cg-mb-edit-img-actions">
+                        <label className="cg-mb-img-action-btn primary" title="Substituir imagem por um novo arquivo PNG/JPG">
+                          <i className="fas fa-upload"></i> Trocar Foto
+                          <input
+                            type="file"
+                            accept="image/png, image/jpeg, image/jpg, image/webp"
+                            style={{ display: 'none' }}
+                            onChange={handleTrocarImagemEdicao}
+                          />
+                        </label>
+                        <a
+                          href={itemEmEdicao.imagemUrl}
+                          download={`${(itemEmEdicao.nome || 'elemento').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`}
+                          className="cg-mb-img-action-btn"
+                          title="Baixar imagem"
+                        >
+                          <i className="fas fa-download"></i>
+                        </a>
+                        <a
+                          href={itemEmEdicao.imagemUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="cg-mb-img-action-btn"
+                          title="Abrir em tamanho original"
+                        >
+                          <i className="fas fa-external-link-alt"></i>
+                        </a>
                       </div>
-                      {itemEmEdicao.criadoEm && (
+
+                      {/* Ficha técnica de origem */}
+                      <div className="cg-mb-edit-meta-card">
                         <div className="cg-mb-meta-line">
-                          <span>Cadastro</span>
-                          <strong>{formatarDataExibicao(itemEmEdicao.criadoEm)}</strong>
+                          <span>Enviado por</span>
+                          <strong>{itemEmEdicao.criadoPorNome || 'Decoradora'}</strong>
                         </div>
-                      )}
-                      <div className="cg-mb-meta-line">
-                        <span>Tipo</span>
-                        <strong>{isCenarioFundo ? 'Cenário / Fundo' : 'Recorte PNG'}</strong>
+                        {itemEmEdicao.criadoEm && (
+                          <div className="cg-mb-meta-line">
+                            <span>Cadastro</span>
+                            <strong>{formatarDataExibicao(itemEmEdicao.criadoEm)}</strong>
+                          </div>
+                        )}
+                        <div className="cg-mb-meta-line">
+                          <span>Tipo</span>
+                          <strong>{isCenarioFundo ? 'Cenário / Fundo' : 'Recorte PNG'}</strong>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -5157,11 +5166,14 @@ const ControleGeral = () => {
               </form>
             </div>
           </div>
+          </div>,
+          document.body
         );
       })()}
 
-      {/* 🏷️ MODAL: GERENCIAR CATEGORIAS DO MOODBOARD */}
-      {modalCategoriasAberto && (
+      {/* 🏷️ MODAL: GERENCIAR CATEGORIAS DO MOODBOARD (PORTAL CENTRALIZADO) */}
+      {modalCategoriasAberto && createPortal(
+        <div className="cg-portal-root">
         <div className="cg-modal-overlay" onClick={() => setModalCategoriasAberto(false)}>
           <div className="cg-modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '640px', width: '95%' }}>
             <div className="cg-modal-header">
@@ -5312,10 +5324,13 @@ const ControleGeral = () => {
             </div>
           </div>
         </div>
+        </div>,
+        document.body
       )}
 
-      {/* 🌿 MODAL: CADASTRAR NOVO ÍCONE / APLIQUE VETORIAL */}
-      {modalNovoOrnamentoAberto && (
+      {/* 🌿 MODAL: CADASTRAR NOVO ÍCONE / APLIQUE VETORIAL (PORTAL CENTRALIZADO) */}
+      {modalNovoOrnamentoAberto && createPortal(
+        <div className="cg-portal-root">
         <div className="cg-modal-overlay" onClick={() => setModalNovoOrnamentoAberto(false)}>
           <div className="cg-modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '680px', width: '95%' }}>
             <div className="cg-modal-header">
@@ -5464,6 +5479,8 @@ const ControleGeral = () => {
             </form>
           </div>
         </div>
+        </div>,
+        document.body
       )}
     </div>
   );
