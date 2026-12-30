@@ -841,9 +841,17 @@ const ControleGeral = () => {
     setMembroEdicao({
       ...membroEdicao,
       assinaturaAtiva: false,
+      isCortesia: false,
+      origemAssinatura: '',
       plano: '',
       statusAssinatura: 'inativa',
       statusPagamentoVulso: '',
+      metodoPagamento: '',
+      valorAssinatura: 0,
+      idPagamento: null,
+      subscriptionId: null,
+      dataPagamento: null,
+      dataProximaCobranca: null,
       dataFimTeste: novaData.toISOString()
     });
   };
@@ -852,9 +860,17 @@ const ControleGeral = () => {
     setMembroEdicao({
       ...membroEdicao,
       assinaturaAtiva: false,
+      isCortesia: false,
+      origemAssinatura: '',
       plano: '',
       statusAssinatura: 'cancelada',
       statusPagamentoVulso: '',
+      metodoPagamento: '',
+      valorAssinatura: 0,
+      idPagamento: null,
+      subscriptionId: null,
+      dataPagamento: null,
+      dataProximaCobranca: null,
       dataFimTeste: ''
     });
   };
@@ -4125,45 +4141,112 @@ const ControleGeral = () => {
                         </div>
                       </div>
 
-                      {/* 🌟 BANNER EXECUTIVO DE ASSINATURA QUITADA */}
-                      {(membroEdicao.plano === 'pago' || membroEdicao.statusAssinatura === 'ativa' || membroEdicao.statusPagamentoVulso === 'aprovado' || membroEdicao.statusPagamentoVulso === 'pago') && (
-                        <div style={{
-                          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(5, 150, 105, 0.08) 100%)',
-                          border: '1.5px solid #10b981',
-                          borderRadius: '10px',
-                          padding: '12px 16px',
-                          marginBottom: '15px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '12px',
-                          boxShadow: '0 2px 8px rgba(16, 185, 129, 0.12)'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <i className="fas fa-check-circle" style={{ color: '#10b981', fontSize: '24px' }}></i>
-                            <div>
-                              <div style={{ color: '#065f46', fontSize: '13.5px', fontWeight: '800' }}>
-                                Assinatura Ativa & Quitada ({membroEdicao.planoId?.includes('basico') ? 'Plano Básico' : (membroEdicao.planoId?.includes('plus') ? 'Plano Plus' : 'Plano Premium')})
+                      {/* 🎁 BANNER EXECUTIVO: CORTESIA VIP vs ASSINATURA QUITADA REAL */}
+                      {(() => {
+                        const ehCortesiaBanner = Boolean(
+                          membroEdicao.isCortesia === true ||
+                          membroEdicao.plano === 'cortesia' ||
+                          membroEdicao.statusPagamentoVulso === 'cortesia' ||
+                          String(membroEdicao.metodoPagamento || '').toLowerCase().includes('cortesia')
+                        );
+                        const ehAtivaBanner = Boolean(
+                          membroEdicao.assinaturaAtiva === true ||
+                          membroEdicao.plano === 'pago' ||
+                          membroEdicao.plano === 'cortesia' ||
+                          membroEdicao.statusAssinatura === 'ativa' ||
+                          membroEdicao.statusPagamentoVulso === 'aprovado' ||
+                          membroEdicao.statusPagamentoVulso === 'pago' ||
+                          membroEdicao.statusPagamentoVulso === 'cortesia'
+                        );
+                        if (!ehAtivaBanner) return null;
+
+                        const nomePlanoBanner = membroEdicao.planoId?.includes('basico')
+                          ? 'Plano Básico'
+                          : (membroEdicao.planoId?.includes('plus') ? 'Plano Plus' : 'Plano Premium');
+                        const dataValidadeBanner = membroEdicao.dataProximaCobranca
+                          ? formatarDataExibicao(membroEdicao.dataProximaCobranca)
+                          : '30 dias';
+
+                        if (ehCortesiaBanner) {
+                          return (
+                            <div style={{
+                              background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.12) 0%, rgba(126, 34, 206, 0.06) 100%)',
+                              border: '1.5px solid #a855f7',
+                              borderRadius: '10px',
+                              padding: '12px 16px',
+                              marginBottom: '15px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '12px',
+                              boxShadow: '0 2px 8px rgba(147, 51, 234, 0.10)'
+                            }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <i className="fas fa-gift" style={{ color: '#9333ea', fontSize: '22px' }}></i>
+                                <div>
+                                  <div style={{ color: '#581c87', fontSize: '13.5px', fontWeight: '800' }}>
+                                    Cortesia VIP / Presente ({nomePlanoBanner})
+                                  </div>
+                                  <div style={{ color: '#6b21a8', fontSize: '11.5px', fontWeight: '500', marginTop: '2px' }}>
+                                    Origem: <strong>Liberação Admin (Presente)</strong> • Valor: <strong>R$ 0,00</strong> • Válido até: <strong>{dataValidadeBanner}</strong>
+                                  </div>
+                                </div>
                               </div>
-                              <div style={{ color: '#047857', fontSize: '11.5px', fontWeight: '500', marginTop: '2px' }}>
-                                Forma: <strong>{membroEdicao.metodoPagamento || 'PIX'}</strong> • Valor: <strong>R$ {Number(membroEdicao.valorAssinatura || 49.9).toFixed(2).replace('.', ',')}</strong> • Válido até: <strong>{membroEdicao.dataProximaCobranca ? new Date(membroEdicao.dataProximaCobranca).toLocaleDateString('pt-BR') : '18/10/2026'}</strong>
+                              <span style={{
+                                background: '#9333ea',
+                                color: '#ffffff',
+                                padding: '5px 12px',
+                                borderRadius: '20px',
+                                fontSize: '11px',
+                                fontWeight: '800',
+                                letterSpacing: '0.5px',
+                                whiteSpace: 'nowrap'
+                              }}>
+                                🎁 CORTESIA · SEM COBRANÇA
+                              </span>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div style={{
+                            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(5, 150, 105, 0.08) 100%)',
+                            border: '1.5px solid #10b981',
+                            borderRadius: '10px',
+                            padding: '12px 16px',
+                            marginBottom: '15px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '12px',
+                            boxShadow: '0 2px 8px rgba(16, 185, 129, 0.12)'
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <i className="fas fa-check-circle" style={{ color: '#10b981', fontSize: '24px' }}></i>
+                              <div>
+                                <div style={{ color: '#065f46', fontSize: '13.5px', fontWeight: '800' }}>
+                                  Assinatura Ativa & Quitada ({nomePlanoBanner})
+                                </div>
+                                <div style={{ color: '#047857', fontSize: '11.5px', fontWeight: '500', marginTop: '2px' }}>
+                                  Forma: <strong>{membroEdicao.metodoPagamento || 'PIX'}</strong> • Valor: <strong>R$ {Number(membroEdicao.valorAssinatura || 49.9).toFixed(2).replace('.', ',')}</strong> • Válido até: <strong>{dataValidadeBanner}</strong>
+                                </div>
                               </div>
                             </div>
+                            <span style={{
+                              background: '#10b981',
+                              color: '#ffffff',
+                              padding: '5px 12px',
+                              borderRadius: '20px',
+                              fontSize: '11px',
+                              fontWeight: '800',
+                              letterSpacing: '0.5px',
+                              whiteSpace: 'nowrap'
+                            }}>
+                              ✓ PAGO & LIBERADO
+                            </span>
                           </div>
-                          <span style={{
-                            background: '#10b981',
-                            color: '#ffffff',
-                            padding: '5px 12px',
-                            borderRadius: '20px',
-                            fontSize: '11px',
-                            fontWeight: '800',
-                            letterSpacing: '0.5px',
-                            whiteSpace: 'nowrap'
-                          }}>
-                            ✓ PAGO & LIBERADO
-                          </span>
-                        </div>
-                      )}
+                        );
+                      })()}
 
                       {/* BARRA DE AÇÕES RÁPIDAS DE SUPORTE (LIVRE ACESSO) */}
                       <div className="cg-quick-support-box">
