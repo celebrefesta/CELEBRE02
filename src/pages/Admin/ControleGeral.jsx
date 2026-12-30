@@ -797,26 +797,35 @@ const ControleGeral = () => {
         }
 
         let nomePlano = 'Sem plano';
+        let nomePlanoCurto = 'Sem plano';
+        let nomeEmpresaEquipe = '';
         if (status === 'suspenso') {
           nomePlano = 'Suspenso (Inatividade)';
+          nomePlanoCurto = 'Suspenso';
         } else if (isCortesia) {
           const basePlano = (dadosTarget.planoId && planosMap[dadosTarget.planoId])
             ? planosMap[dadosTarget.planoId].nome
             : 'Acesso VIP';
           nomePlano = `🎁 Cortesia VIP (${basePlano})`;
+          nomePlanoCurto = `🎁 Cortesia · ${basePlano}`;
         } else if (dadosTarget.planoId && planosMap[dadosTarget.planoId]) {
           nomePlano = planosMap[dadosTarget.planoId].nome;
+          nomePlanoCurto = nomePlano;
           if (status === 'teste') {
             nomePlano = `${nomePlano} (Teste)`;
+            nomePlanoCurto = `${nomePlanoCurto} (Teste)`;
           }
         } else if (isPaganteReal) {
           nomePlano = 'Plano Pago';
+          nomePlanoCurto = 'Plano Pago';
         } else if (status === 'teste') {
           nomePlano = `Teste VIP (${infoTeste.totalDiasTeste || 7} dias)`;
+          nomePlanoCurto = `Teste VIP (${infoTeste.totalDiasTeste || 7}d)`;
         }
 
         if (isFuncionarioVinculado) {
           const nomePatrao = dadosTarget.nomeExibicao || dadosTarget.nomeCompleto || 'Empresa';
+          nomeEmpresaEquipe = nomePatrao;
           nomePlano = `${nomePlano} (Equipe ${nomePatrao})`;
         }
 
@@ -890,6 +899,8 @@ const ControleGeral = () => {
           diasRestantes: status === 'teste' ? diasRestantes : 0,
           diasTeste,
           nomePlano,
+          nomePlanoCurto,
+          nomeEmpresaEquipe,
           planoId: data.planoId || dadosTarget.planoId || (isAssinantePago ? 'plano_basico' : ''),
           role: data.role || (isFuncionarioVinculado ? 'funcionario' : 'owner'),
           isFuncionarioVinculado,
@@ -2797,7 +2808,7 @@ const ControleGeral = () => {
 
           {/* KPI CARDS (COM FILTRO DE VENCENDO) */}
           <div className={`cg-kpi-row ${!mostrarKpi ? 'cg-kpi-hidden' : ''}`}>
-            <div className="cg-kpi-card" onClick={() => setFiltroStatus('todos')}>
+            <div className={`cg-kpi-card ${filtroStatus === 'todos' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('todos')}>
               <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #0f172a, #1e293b)' }}>
                 <i className="fas fa-building"></i>
               </div>
@@ -2807,27 +2818,27 @@ const ControleGeral = () => {
               </div>
             </div>
 
-            <div className="cg-kpi-card" onClick={() => setFiltroStatus('risco')}>
+            <div className={`cg-kpi-card ${filtroStatus === 'risco' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('risco')}>
               <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #dc2626, #991b1b)' }}>
                 <i className="fas fa-heartbeat"></i>
               </div>
               <div className="cg-kpi-info">
-                <span className="cg-kpi-value" style={{ color: totalEmRisco > 0 ? '#dc2626' : '#0f172a' }}>{totalEmRisco}</span>
+                <span className="cg-kpi-value" style={{ color: totalEmRisco > 0 ? '#dc2626' : undefined }}>{totalEmRisco}</span>
                 <span className="cg-kpi-label">Em Risco Churn</span>
               </div>
             </div>
 
-            <div className="cg-kpi-card" onClick={() => setFiltroStatus('vencendo')}>
+            <div className={`cg-kpi-card ${filtroStatus === 'vencendo' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('vencendo')}>
               <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #ea580c, #c2410c)' }}>
                 <i className="fas fa-hourglass-half"></i>
               </div>
               <div className="cg-kpi-info">
-                <span className="cg-kpi-value" style={{ color: totalVencendo > 0 ? '#ea580c' : '#0f172a' }}>{totalVencendo}</span>
+                <span className="cg-kpi-value" style={{ color: totalVencendo > 0 ? '#ea580c' : undefined }}>{totalVencendo}</span>
                 <span className="cg-kpi-label">Testes Vencendo</span>
               </div>
             </div>
 
-            <div className="cg-kpi-card" onClick={() => setFiltroStatus('ativo')}>
+            <div className={`cg-kpi-card ${filtroStatus === 'ativo' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('ativo')}>
               <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
                 <i className="fas fa-check-circle"></i>
               </div>
@@ -2837,7 +2848,7 @@ const ControleGeral = () => {
               </div>
             </div>
 
-            <div className="cg-kpi-card" onClick={() => setFiltroStatus('bloqueado')}>
+            <div className={`cg-kpi-card ${filtroStatus === 'bloqueado' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('bloqueado')}>
               <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}>
                 <i className="fas fa-lock"></i>
               </div>
@@ -2847,7 +2858,7 @@ const ControleGeral = () => {
               </div>
             </div>
 
-            <div className="cg-kpi-card" onClick={() => setFiltroStatus('suspenso')}>
+            <div className={`cg-kpi-card ${filtroStatus === 'suspenso' ? 'is-active-kpi' : ''}`} onClick={() => setFiltroStatus('suspenso')}>
               <div className="cg-kpi-icon" style={{ background: 'linear-gradient(135deg, #64748b, #475569)' }}>
                 <i className="fas fa-pause-circle"></i>
               </div>
@@ -2858,41 +2869,60 @@ const ControleGeral = () => {
             </div>
           </div>
 
-          {/* BARRA DE BUSCA E FILTROS */}
+          {/* BARRA DE BUSCA E FILTROS (ARQUITETURA EXECUTIVA EM 2 FAIXAS) */}
           <div className="cg-toolbar">
-            <div className="cg-search-box">
-              <i className="fas fa-search"></i>
-              <input 
-                type="text" 
-                placeholder="Buscar por nome, email ou documento..." 
-                value={busca} 
-                onChange={(e) => setBusca(e.target.value)}
-              />
-              {busca && (
-                <button className="cg-search-clear" onClick={() => setBusca('')}>
-                  <i className="fas fa-times"></i>
-                </button>
-              )}
-            </div>
+            <div className="cg-toolbar-top-row">
+              <div className="cg-search-box">
+                <i className="fas fa-search"></i>
+                <input 
+                  type="text" 
+                  placeholder="Buscar por empresa, responsável, e-mail ou CPF/CNPJ..." 
+                  value={busca} 
+                  onChange={(e) => setBusca(e.target.value)}
+                />
+                {busca && (
+                  <button className="cg-search-clear" onClick={() => setBusca('')} title="Limpar busca">
+                    <i className="fas fa-times"></i>
+                  </button>
+                )}
+              </div>
 
-            {/* DROPDOWN SELECT PADRÃO DE STATUS (IGUAL AO SEGUNDO PRINT) */}
-            <select
-              value={filtroStatus}
-              onChange={(e) => setFiltroStatus(e.target.value)}
-              className="select-pill-filter cg-status-select"
-              title="Filtrar por Status"
-              aria-label="Filtrar Empresas por Status"
-            >
-              <option value="todos">🏢 Todas as Empresas ({totalClientes})</option>
-              <option value="novos">✨ Novos ({totalNovos})</option>
-              <option value="risco">🔴 Em Risco ({totalEmRisco})</option>
-              <option value="vencendo">⏳ Vencendo ({totalVencendo})</option>
-              <option value="teste">🧪 Em Teste ({totalTeste})</option>
-              <option value="cortesia">🎁 Cortesia VIP ({totalCortesias})</option>
-              <option value="ativo">💎 Pagantes ({totalAtivos})</option>
-              <option value="bloqueado">🔒 Bloqueados ({totalBloqueados})</option>
-              <option value="suspenso">⏸️ Suspensos ({totalSuspensos})</option>
-            </select>
+              {/* DROPDOWN SELECT PADRÃO DE STATUS (MOBILE) */}
+              <select
+                value={filtroStatus}
+                onChange={(e) => setFiltroStatus(e.target.value)}
+                className="select-pill-filter cg-status-select"
+                title="Filtrar por Status"
+                aria-label="Filtrar Empresas por Status"
+              >
+                <option value="todos">🏢 Todas as Empresas ({totalClientes})</option>
+                <option value="novos">✨ Novos ({totalNovos})</option>
+                <option value="risco">🔴 Em Risco ({totalEmRisco})</option>
+                <option value="vencendo">⏳ Vencendo ({totalVencendo})</option>
+                <option value="teste">🧪 Em Teste ({totalTeste})</option>
+                <option value="cortesia">🎁 Cortesia VIP ({totalCortesias})</option>
+                <option value="ativo">💎 Pagantes ({totalAtivos})</option>
+                <option value="bloqueado">🔒 Bloqueados ({totalBloqueados})</option>
+                <option value="suspenso">⏸️ Suspensos ({totalSuspensos})</option>
+              </select>
+
+              <div className="cg-sync-action-group">
+                <span className="cg-results-counter" title="Empresas exibidas na listagem atual">
+                  <strong>{clientesFiltrados.length}</strong> de {clientes.length}
+                </span>
+                <button 
+                  type="button"
+                  className="cg-btn-sync-auth" 
+                  onClick={sincronizarContas} 
+                  disabled={sincronizando}
+                  title="Sincronizar todas as contas criadas com Google ou e-mail e restaurar datas"
+                >
+                  <i className={`fas fa-sync-alt ${sincronizando ? 'fa-spin' : ''}`}></i>
+                  <span className="cg-sync-label-desktop">{sincronizando ? 'Sincronizando...' : 'Sincronizar Google / Auth'}</span>
+                  <span className="cg-sync-label-mobile">{sincronizando ? 'Sincronizando...' : 'Sincronizar Auth'}</span>
+                </button>
+              </div>
+            </div>
 
             {/* Filtros em Pílulas no Desktop (Oculto no Celular) */}
             <div className="cg-filter-pills cg-desktop-only-pills">
@@ -2901,33 +2931,20 @@ const ControleGeral = () => {
                 { id: 'novos', label: `✨ Novos (${totalNovos})` },
                 { id: 'risco', label: `🔴 Em Risco (${totalEmRisco})` },
                 { id: 'vencendo', label: `⏳ Vencendo (${totalVencendo})` },
-                { id: 'teste', label: 'Em Teste' },
+                { id: 'teste', label: `Em Teste (${totalTeste})` },
                 { id: 'cortesia', label: `🎁 Cortesia (${totalCortesias})` },
-                { id: 'ativo', label: 'Pagantes' },
-                { id: 'bloqueado', label: 'Bloqueados' },
-                { id: 'suspenso', label: 'Suspensos' }
+                { id: 'ativo', label: `Pagantes (${totalAtivos})` },
+                { id: 'bloqueado', label: `Bloqueados (${totalBloqueados})` },
+                { id: 'suspenso', label: `Suspensos (${totalSuspensos})` }
               ].map(f => (
                 <button 
                   key={f.id} 
-                  className={`cg-pill ${filtroStatus === f.id ? 'active' : ''} ${f.id === 'novos' && totalNovos > 0 ? 'pill-novos' : ''} ${f.id === 'risco' && totalEmRisco > 0 ? 'pill-vencendo' : ''} ${f.id === 'vencendo' && totalVencendo > 0 ? 'pill-vencendo' : ''}`}
+                  className={`cg-pill ${filtroStatus === f.id ? 'active' : ''} ${f.id === 'novos' && totalNovos > 0 ? 'pill-novos' : ''} ${f.id === 'cortesia' && totalCortesias > 0 ? 'pill-cortesia' : ''} ${f.id === 'risco' && totalEmRisco > 0 ? 'pill-vencendo' : ''} ${f.id === 'vencendo' && totalVencendo > 0 ? 'pill-vencendo' : ''}`}
                   onClick={() => setFiltroStatus(f.id)}
                 >
                   {f.label}
                 </button>
               ))}
-            </div>
-            <div className="cg-sync-action-group">
-              <button 
-                type="button"
-                className="cg-btn-sync-auth" 
-                onClick={sincronizarContas} 
-                disabled={sincronizando}
-                title="Sincronizar todas as contas criadas com Google ou e-mail"
-              >
-                <i className={`fas fa-sync-alt ${sincronizando ? 'fa-spin' : ''}`}></i>
-                <span className="cg-sync-label-desktop">{sincronizando ? 'Sincronizando...' : 'Sincronizar Google / Auth'}</span>
-                <span className="cg-sync-label-mobile">{sincronizando ? 'Sincronizando...' : 'Sincronizar Auth'}</span>
-              </button>
             </div>
           </div>
 
@@ -2982,104 +2999,90 @@ const ControleGeral = () => {
             </div>
           )}
 
-          {/* TABELA DE CLIENTES (DESKTOP) E CARDS RESPONSIVOS (MOBILE) */}
+          {/* TABELA DE CLIENTES EXECUTIVA 6 COLUNAS (ZERO OVERFLOW DESKTOP) + CARDS RESPONSIVOS (MOBILE/TABLET) */}
           <div className="cg-table-container">
             <table className="cg-table">
               <thead>
                 <tr>
-                  <th>Empresa / Nome</th>
-                  <th>Email</th>
-                  <th>Documento</th>
-                  <th>Data Cadastro</th>
-                  <th>Plano</th>
-                  <th>Status</th>
-                  <th>Vigência / Pagamento</th>
-                  <th style={{ textAlign: 'center' }}>Ações</th>
+                  <th className="cg-col-empresa">Empresa & Contato</th>
+                  <th className="cg-col-cadastro">Cadastro</th>
+                  <th className="cg-col-plano">Plano</th>
+                  <th className="cg-col-status">Status</th>
+                  <th className="cg-col-vigencia">Vigência / Pagamento</th>
+                  <th className="cg-col-acoes" style={{ textAlign: 'right' }}>Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {clientesFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="cg-empty">
+                    <td colSpan="6" className="cg-empty">
                       <i className="fas fa-inbox"></i>
                       <p>Nenhum cliente encontrado com os filtros selecionados.</p>
                     </td>
                   </tr>
                 ) : (
                   clientesFiltrados.map(c => (
-                    <tr key={c.uid} className={`cg-row cg-row-${c.status} ${c.isNovo ? 'row-novo' : ''} ${c.status === 'teste' && c.diasRestantes <= 2 ? 'row-vencendo' : ''}`}>
+                    <tr key={c.uid} className={`cg-row cg-row-${c.status} ${c.isNovo ? 'row-novo' : ''} ${c.isCortesia ? 'row-cortesia' : ''} ${c.status === 'teste' && c.diasRestantes <= 2 ? 'row-vencendo' : ''}`}>
                       <td className="cg-cell-name">
                         <div className="cg-cell-name-inner">
                           <div className="cg-avatar">
                             {(c.nomeExibicao || '?')[0].toUpperCase()}
                           </div>
                           <div className="cg-name-group">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
-                              <strong>{c.nomeExibicao}</strong>
+                            <div className="cg-name-title-row">
+                              <strong title={c.nomeExibicao}>{c.nomeExibicao}</strong>
                               {c.isNovo && (
                                 <span className="cg-badge-novo" title={`Cliente novo! Cadastrado ${c.rotuloNovo.toLowerCase()}`}>
                                   ✨ NOVO • {c.rotuloNovo}
                                 </span>
                               )}
                               {c.isDuplicado && (
-                                <span style={{
-                                  background: '#fef3c7',
-                                  color: '#b45309',
-                                  border: '1px solid #fcd34d',
-                                  borderRadius: '6px',
-                                  fontSize: '0.66rem',
-                                  fontWeight: '700',
-                                  padding: '1px 6px',
-                                  whiteSpace: 'nowrap'
-                                }}>
-                                  ⚠️ E-mail Duplicado
+                                <span className="cg-badge-dup" title="Mais de um cadastro com este e-mail">
+                                  ⚠️ Duplicado
                                 </span>
                               )}
                             </div>
-                            {c.nomeCompleto !== c.nomeExibicao && (
-                              <small>{c.nomeCompleto}</small>
-                            )}
+                            <div className="cg-contact-subrow">
+                              <span className="cg-contact-email" title={c.email}>{c.email}</span>
+                              {c.documento && c.documento !== '—' && (
+                                <span className="cg-contact-doc" title={`${c.tipoPessoa === 'PJ' ? 'CNPJ' : 'CPF'}: ${c.documento}`}>
+                                  <span className="cg-doc-type">{c.tipoPessoa === 'PJ' ? 'CNPJ' : 'CPF'}</span>
+                                  {c.documento}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
-                      <td className="cg-cell-email">{c.email}</td>
-                      <td className="cg-cell-doc">
-                        <span className="cg-doc-type">{c.tipoPessoa === 'PJ' ? 'CNPJ' : 'CPF'}</span>
-                        <span className="cg-doc-num">{c.documento || '—'}</span>
-                      </td>
                       <td className="cg-cell-data">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', whiteSpace: 'nowrap' }}>
-                          <span style={{ whiteSpace: 'nowrap' }}>{c.dataCadastroExibida}</span>
-                          {c.isNovo && (
-                            <small style={{ color: '#059669', fontWeight: '800', fontSize: '0.70rem', whiteSpace: 'nowrap' }}>
-                              🟢 {c.rotuloNovo}
-                            </small>
+                        <div className="cg-data-stack">
+                          <span className="cg-data-main">{c.dataCadastroExibida}</span>
+                          {c.status !== 'admin' && (
+                            <span className="cg-activity-pill">
+                              {c.diasSemAtividade === 0 ? (
+                                <span className="cg-act-ok" title="Acessou o sistema hoje">🟢 Hoje</span>
+                              ) : c.diasSemAtividade >= 15 ? (
+                                <span className="cg-act-crit" title="Crítico: 15 dias ou mais sem uso">🔴 {c.diasSemAtividade}d sem uso</span>
+                              ) : c.diasSemAtividade >= 7 ? (
+                                <span className="cg-act-warn" title="Alerta: 7 a 14 dias sem uso">🟠 {c.diasSemAtividade}d sem uso</span>
+                              ) : typeof c.diasSemAtividade === 'number' && c.diasSemAtividade > 0 ? (
+                                <span className="cg-act-idle" title={`Última atividade há ${c.diasSemAtividade} dias`}>Há {c.diasSemAtividade}d</span>
+                              ) : null}
+                            </span>
                           )}
                         </div>
                       </td>
                       <td className="cg-cell-plano">
-                        <span className="cg-plano-tag">{c.nomePlano}</span>
-                        {c.status !== 'admin' && (
-                          <div style={{ marginTop: '3px', whiteSpace: 'nowrap' }}>
-                            {c.diasSemAtividade === 0 ? (
-                              <span style={{ fontSize: '10px', color: '#10b981', fontWeight: '750', whiteSpace: 'nowrap' }} title="Acessou o sistema hoje">
-                                🟢 Acesso hoje
-                              </span>
-                            ) : c.diasSemAtividade >= 15 ? (
-                              <span style={{ fontSize: '10px', color: '#dc2626', fontWeight: '800', whiteSpace: 'nowrap' }} title="Crítico: 15 dias ou mais sem uso">
-                                🔴 {c.diasSemAtividade}d sem uso
-                              </span>
-                            ) : c.diasSemAtividade >= 7 ? (
-                              <span style={{ fontSize: '10px', color: '#ea580c', fontWeight: '800', whiteSpace: 'nowrap' }} title="Alerta: 7 a 14 dias sem uso">
-                                🟠 {c.diasSemAtividade}d sem uso
-                              </span>
-                            ) : typeof c.diasSemAtividade === 'number' && c.diasSemAtividade > 0 ? (
-                              <span style={{ fontSize: '10px', color: '#64748b', whiteSpace: 'nowrap' }} title={`Última atividade há ${c.diasSemAtividade} dias`}>
-                                Há {c.diasSemAtividade}d
-                              </span>
-                            ) : null}
-                          </div>
-                        )}
+                        <div className="cg-plano-stack">
+                          <span className={`cg-plano-tag ${c.isCortesia ? 'is-cortesia' : ''}`} title={c.nomePlano}>
+                            {c.nomePlanoCurto || c.nomePlano}
+                          </span>
+                          {c.nomeEmpresaEquipe && (
+                            <small className="cg-equipe-sub" title={`Equipe vinculada: ${c.nomeEmpresaEquipe}`}>
+                              <i className="fas fa-users"></i> Equipe {c.nomeEmpresaEquipe}
+                            </small>
+                          )}
+                        </div>
                       </td>
                       <td className="cg-cell-status">{getStatusBadge(c.status)}</td>
                       <td className="cg-cell-vigencia">
@@ -3098,16 +3101,16 @@ const ControleGeral = () => {
                                 }}
                               ></div>
                             </div>
-                            <small style={{ color: c.diasRestantes <= 2 ? '#ea580c' : '#64748b', fontWeight: c.diasRestantes <= 2 ? '800' : '600', whiteSpace: 'nowrap' }}>
+                            <small style={{ color: c.diasRestantes <= 2 ? '#ea580c' : '#64748b', fontWeight: c.diasRestantes <= 2 ? '800' : '600' }}>
                               {c.diasRestantes <= 0 ? '⚠️ Vencido' : `${c.diasRestantes}d restantes`}
                             </small>
                           </div>
                         ) : c.isCortesia ? (
                           <div className="cg-vip-cell">
-                            <span className="cg-vip-tag" style={{ background: '#f3e8ff', color: '#7e22ce', border: '1px solid #d8b4fe' }}>
-                              <i className="fas fa-gift"></i> Cortesia VIP (Presente)
+                            <span className="cg-vip-tag is-presente">
+                              <i className="fas fa-gift"></i> Presente VIP
                             </span>
-                            <small className="cg-vip-ate" style={{ color: '#6b21a8', fontWeight: 700 }}>
+                            <small className="cg-vip-ate is-presente">
                               Sem cobrança · Até {formatarDataExibicao(c.dataProximaCobranca || c.dataFimTeste)}
                             </small>
                           </div>
@@ -3150,19 +3153,10 @@ const ControleGeral = () => {
                               </span>
                             </div>
                             {c.dataProximaCobranca && (
-                              <small style={{ color: '#dc2626', fontSize: '0.68rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              <small style={{ color: '#dc2626', fontSize: '0.68rem', fontWeight: 700 }}>
                                 <i className="fas fa-calendar-times"></i> Venceu {formatarDataExibicao(c.dataProximaCobranca)}
                               </small>
                             )}
-                          </div>
-                        ) : (c.dataFimTeste && c.status === 'ativo') ? (
-                          <div className="cg-vip-cell">
-                            <span className="cg-vip-tag">
-                              <i className="fas fa-award"></i> Cortesia VIP
-                            </span>
-                            <small className="cg-vip-ate">
-                              Até {formatarDataExibicao(c.dataFimTeste)}
-                            </small>
                           </div>
                         ) : (
                           <span className="cg-teste-na">—</span>
@@ -3176,8 +3170,7 @@ const ControleGeral = () => {
                                 type="button"
                                 onClick={() => handleChamarWhatsApp(c)}
                                 className="cg-btn-whatsapp-direct"
-                                title={`Chamar no WhatsApp com mensagem contextualizada (${c.telefone})`}
-                                style={{ border: 'none', cursor: 'pointer', background: 'transparent' }}
+                                title={`Chamar no WhatsApp (${c.telefone})`}
                               >
                                 <i className="fab fa-whatsapp"></i>
                               </button>
@@ -3187,21 +3180,8 @@ const ControleGeral = () => {
                                 className="cg-btn-merge"
                                 onClick={() => unificarContasDuplicadas(c.email)}
                                 title="Unificar contas duplicadas deste e-mail"
-                                style={{
-                                  background: '#d97706',
-                                  color: '#ffffff',
-                                  border: 'none',
-                                  borderRadius: '8px',
-                                  padding: '5px 8px',
-                                  cursor: 'pointer',
-                                  fontSize: '0.72rem',
-                                  fontWeight: '700',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px'
-                                }}
                               >
-                                <i className="fas fa-link"></i> Unificar
+                                <i className="fas fa-link"></i>
                               </button>
                             )}
                             <button 
@@ -3209,7 +3189,7 @@ const ControleGeral = () => {
                               onClick={() => entrarModoSuporte(c)}
                               title="Acessar conta em Modo Suporte (Livre Acesso)"
                             >
-                              <i className="fas fa-rocket"></i> Acessar
+                              <i className="fas fa-rocket"></i> <span>Acessar</span>
                             </button>
                             <button 
                               className="cg-btn-support" 
@@ -3234,8 +3214,8 @@ const ControleGeral = () => {
                             </button>
                           </div>
                         ) : (
-                          <span className="cg-admin-na" style={{ fontSize: '11.5px', fontWeight: '700', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                            <i className="fas fa-shield-alt" style={{ color: '#c5a059' }}></i> Conta Master
+                          <span className="cg-admin-na">
+                            <i className="fas fa-shield-alt"></i> Conta Master
                           </span>
                         )}
                       </td>

@@ -2,8 +2,8 @@
 
 > [!IMPORTANT]
 > **📍 PONTO DE RETOMADA DA PRÓXIMA SESSÃO — CONTINUAR POR ESTA PÁGINA:**
-> - **Página ativa de trabalho:** **Controle Geral & Moderação Master** ([ControleGeral.jsx](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/pages/Admin/ControleGeral.jsx)) + **Faturas & Auditoria** ([AbaFaturamentoAdmin.jsx](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/pages/Admin/AbaFaturamentoAdmin.jsx)) + ciclo completo de **Assinaturas** (`AbaAssinaturaUso.jsx`, `GerenciarPagamento.jsx`, `Checkout.jsx`, `periodoTesteUtils.js`, `functions/index.js`).
-> - **Onde paramos (29/12/2026 — 19h15 BRT):** Acabamos de separar oficialmente **🎁 Cortesia VIP (Presente Admin · R$ 0,00)** de **💳 Pagante Real (Mercado Pago)** e corrigir a restauração da data real de cadastro (`Thiago` → `14/05/2026`, `Teste Celebre` via equipe/config/Auth). **Ainda há melhorias/ajustes pendentes nesta página do Controle Geral** para continuar assim que retomarmos!
+> - **Página ativa de trabalho:** **Controle Geral & Moderação Master** ([ControleGeral.jsx](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/pages/Admin/ControleGeral.jsx) & [ControleGeral.css](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/pages/Admin/ControleGeral.css)) + **Faturas & Auditoria** ([AbaFaturamentoAdmin.jsx](file:///c:/Users/camil/Desktop/APLICATIVOS%20SISTEMAS/CELEBRE02/src/pages/Admin/AbaFaturamentoAdmin.jsx)) + ciclo completo de **Assinaturas**.
+> - **Onde paramos (30/12/2026 — 09h32 BRT):** Publicado o **Redesign Executivo Boutique Zero-Overflow** do **Controle Geral** (6 colunas proporcionais `table-layout: fixed`, fim do vazamento da coluna `Ações`, toolbar em 2 faixas limpas, cabeçalho executivo dourado e suporte Light/Dark/Mobile) além da separação **🎁 Cortesia VIP (Presente · R$ 0,00)** vs **💳 Pagante Real**.
 > - **Também na fila após concluir o Controle Geral:** teste real ponta a ponta de criação de conta nova (confirmar chegada do e-mail de boas-vindas Resend) + pagamento real PIX/Cartão Mercado Pago + e-mail de confirmação.
 
 > [!IMPORTANT]

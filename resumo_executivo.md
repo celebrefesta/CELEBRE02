@@ -967,5 +967,7 @@ Para testar e homologar a última versão do Catálogo e do Painel Minha Vitrine
   2. Executar o **teste real ponta a ponta** de criação de nova conta (validar chegada do e-mail de boas-vindas Resend) + pagamento PIX/Cartão Mercado Pago + e-mail de confirmação.
   3. **A partir de 31/12/2026 (48h):** Conferir tráfego verificado em **Firebase Console → App Check → APIs** e ativar **Aplicar (Enforce)** no Firestore e Storage.
 
-> **⏱️ Última atualização:** 29/12/2026 — 19h15 (BRT)  
+  - **Redesign Executivo Boutique & Layout Zero-Overflow no Controle Geral (30/12/2026 — 09h32 BRT):** Refatorada a arquitetura e o design visual de `ControleGeral.jsx` e `ControleGeral.css` (100% escopado em `.cg-wrapper`, zero CSS congelados alterados): tabela convertida de 8 colunas `min-width: 1240px` (que cortava botões à direita) para **6 colunas proporcionais `table-layout: fixed; width: 100%`** (Empresa & Contato consolidados, Cadastro & Atividade, Plano & Equipe, Status, Vigência/Cortesia e Ações sempre 100% visíveis), toolbar executiva em 2 faixas limpas, cabeçalho boutique com filete dourado e KPIs com indicador de filtro ativo, publicado em produção (`https://celebrefesta.com.br`).
+
+> **⏱️ Última atualização:** 30/12/2026 — 09h32 (BRT)  
 > **✍️ Consolidação e Fusão Executiva por:** Antigravity AI — Workspace CELEBRE02  
