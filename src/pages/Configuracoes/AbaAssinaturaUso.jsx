@@ -378,8 +378,10 @@ const AbaAssinaturaUso = ({
       preco = String(uD.valorAssinatura).replace('.', ',');
     }
 
-    let metodo = 'Cartão de Crédito';
-    if (ass?.metodoPagamento && ass.metodoPagamento !== 'Nenhum' && ass.metodoPagamento !== 'Nenhum método cadastrado') {
+    let metodo = verificarSeEhCortesia(uD || ass) ? 'Cortesia VIP (Presente)' : 'Cartão de Crédito';
+    if (verificarSeEhCortesia(uD || ass)) {
+      metodo = 'Cortesia VIP (Presente)';
+    } else if (ass?.metodoPagamento && ass.metodoPagamento !== 'Nenhum' && ass.metodoPagamento !== 'Nenhum método cadastrado') {
       metodo = ass.metodoPagamento;
     } else if (uD?.metodoPagamento && uD.metodoPagamento !== 'Nenhum' && uD.metodoPagamento !== 'Nenhum método cadastrado') {
       metodo = uD.metodoPagamento;
@@ -625,14 +627,19 @@ const AbaAssinaturaUso = ({
               codigo: 'MASTER-VITALICIO'
             });
           } else {
-            const rawInicio = uData?.dataPagamento || uData?.dataAtivacaoVip;
-            if (rawInicio) {
-              const dIniReal = parseDataGenerica(rawInicio) || new Date();
-              let dFimReal = new Date(dIniReal);
-              if (isAnual) {
-                dFimReal.setFullYear(dFimReal.getFullYear() + 1);
-              } else {
-                dFimReal.setMonth(dFimReal.getMonth() + 1);
+            const ehCortesiaFallback = verificarSeEhCortesia(uData || assinatura);
+            let dIniReal = parseDataGenerica(uData?.dataAtivacaoVip || uData?.dataPagamento);
+            let dFimReal = parseDataGenerica(uData?.dataProximaCobranca);
+            if (!dIniReal && dFimReal) {
+              dIniReal = new Date(dFimReal);
+              if (isAnual) dIniReal.setFullYear(dIniReal.getFullYear() - 1);
+              else dIniReal.setMonth(dIniReal.getMonth() - 1);
+            }
+            if (dIniReal) {
+              if (!dFimReal) {
+                dFimReal = new Date(dIniReal);
+                if (isAnual) dFimReal.setFullYear(dFimReal.getFullYear() + 1);
+                else dFimReal.setMonth(dFimReal.getMonth() + 1);
               }
               const dtInicioFmt = dIniReal.toLocaleDateString('pt-BR');
               const dtFimFmt = dFimReal.toLocaleDateString('pt-BR');
@@ -640,14 +647,18 @@ const AbaAssinaturaUso = ({
                 id: 'fat-ciclo-ativo',
                 dataPagamento: dtInicioFmt,
                 hora: '10:00',
-                descricao: `Licença Especial - Cortesia VIP (${pNome})`,
+                descricao: ehCortesiaFallback
+                  ? `Licença Especial - Cortesia VIP (${pNome})`
+                  : `Assinatura ${isAnual ? 'Anual' : 'Mensal'} - ${pNome}`,
                 periodo: `${dtInicioFmt} a ${dtFimFmt}`,
                 periodoInicio: dtInicioFmt,
                 periodoFim: dtFimFmt,
-                metodo: 'Cortesia VIP (Super Admin)',
-                valor: '0,00 (VIP)',
-                status: 'Cortesia VIP',
-                codigo: `FAT-${(tenantId || 'CELEBRE').substring(0, 8).toUpperCase()}`
+                metodo: ehCortesiaFallback ? 'Cortesia VIP (Super Admin)' : pMetodo,
+                valor: ehCortesiaFallback ? '0,00 (VIP)' : pValor,
+                status: ehCortesiaFallback ? 'Cortesia VIP' : 'Concluído',
+                codigo: ehCortesiaFallback
+                  ? 'VIP-CORTESIA'
+                  : `FAT-${(tenantId || 'CELEBRE').substring(0, 8).toUpperCase()}`
               });
             }
           }
@@ -1331,7 +1342,15 @@ const AbaAssinaturaUso = ({
           </h3>
 
           <span className="assinatura-mp-badge">
-            <i className="fas fa-sync-alt"></i> Cobrança Recorrente Mercado Pago
+            {isSuperAdmin ? (
+              <><i className="fas fa-crown"></i> Licença Master Vitalícia</>
+            ) : emCortesiaVip ? (
+              <><i className="fas fa-gift"></i> Cortesia VIP · Sem Cobrança</>
+            ) : emPeriodoTeste ? (
+              <><i className="fas fa-hourglass-half"></i> Período de Teste Gratuito</>
+            ) : (
+              <><i className="fas fa-sync-alt"></i> Cobrança Recorrente Mercado Pago</>
+            )}
           </span>
         </div>
 
@@ -1411,7 +1430,7 @@ const AbaAssinaturaUso = ({
               navigate('/gerenciar-pagamento');
             }}
           >
-            <i className="fas fa-credit-card"></i> Gerenciar Pagamento, Cartões & Recorrência
+            <i className="fas fa-credit-card"></i> {emPeriodoTeste || emCortesiaVip ? 'Assinar Plano Oficial (PIX ou Cartão)' : 'Gerenciar Pagamento, Cartões & Recorrência'}
           </button>
 
           {assinatura?.isActive && !isSuperAdmin && !emCortesiaVip && !emPeriodoTeste && (

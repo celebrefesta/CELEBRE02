@@ -1355,7 +1355,7 @@ const ControleGeral = () => {
         origemAssinatura: isPagoOuVip ? (isCortesiaManual ? 'cortesia_admin' : 'pagamento_manual_confirmado') : '',
         metodoPagamento: isPagoOuVip ? (isCortesiaManual ? 'Cortesia' : (membroEdicao.metodoPagamento && membroEdicao.metodoPagamento !== 'Cortesia' ? membroEdicao.metodoPagamento : 'PIX')) : '',
         valorAssinatura: isPagoOuVip && isCortesiaManual ? 0 : (membroEdicao.valorAssinatura || 0),
-        ...(isCortesiaManual ? { idPagamento: null, subscriptionId: null } : {}),
+        ...(isCortesiaManual ? { idPagamento: null, subscriptionId: null, dataAtivacaoVip: membroEdicao.dataAtivacaoVip || agoraIso } : {}),
         statusAssinatura: isPagoOuVip ? (membroEdicao.statusAssinatura || 'ativa') : (membroEdicao.statusAssinatura || 'inativa'),
         statusConta: isPagoOuVip ? 'ativo' : (membroEdicao.statusConta || 'ativo'),
         dataCadastro: dataCadastroIso,
@@ -1387,7 +1387,7 @@ const ControleGeral = () => {
                 origemAssinatura: payload.origemAssinatura,
                 metodoPagamento: payload.metodoPagamento,
                 valorAssinatura: payload.valorAssinatura,
-                ...(isCortesiaManual ? { idPagamento: null, subscriptionId: null } : {}),
+                ...(isCortesiaManual ? { idPagamento: null, subscriptionId: null, dataAtivacaoVip: membroEdicao.dataAtivacaoVip || agoraIso } : {}),
                 statusAssinatura: payload.statusAssinatura,
                 statusConta: payload.statusConta,
                 dataPagamento: payload.dataPagamento,
@@ -4466,9 +4466,9 @@ const ControleGeral = () => {
                           <div className="cg-preset-pills-row">
                             <button 
                               type="button" 
-                              className={`cg-preset-pill vip ${membroEdicao.assinaturaAtiva ? 'active' : ''}`}
+                              className={`cg-preset-pill vip ${membroEdicao.assinaturaAtiva && (membroEdicao.isCortesia || membroEdicao.plano === 'cortesia') ? 'active' : ''}`}
                               onClick={aplicarPresetVip}
-                              title="Liberar acesso total irrestrito"
+                              title="Liberar acesso cortesia (presente R$ 0,00 sem cobrança) por 30 dias"
                             >
                               <i className="fas fa-gift"></i> 🎁 Cortesia VIP (30d)
                             </button>
