@@ -7629,6 +7629,562 @@
   }
 }
 
+/* =====================================================================
+   🚀 MOODBOARD PRO: CURADORIA, CHECKBOXES EM LOTE, IA E UPLOAD MULTI-PNG
+   100% escopado em .cg-wrapper e .cg-portal-root (zero vazamento)
+   ===================================================================== */
+
+/* Pill de Curadoria com indicador âmbar sutil */
+.cg-wrapper .cg-pill-curadoria-warn:not(.active) .cg-pill-cnt {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+[data-theme^='dark'] .cg-wrapper .cg-pill-curadoria-warn:not(.active) .cg-pill-cnt {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
+}
+
+/* Checkbox circular nos cards da galeria */
+.cg-wrapper .cg-mb-select-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 6;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(15, 23, 42, 0.35);
+  background: rgba(255, 255, 255, 0.92);
+  color: #ffffff;
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.cg-wrapper .cg-mb-card:hover .cg-mb-select-check,
+.cg-wrapper .cg-mb-grid.has-selection-mode .cg-mb-select-check,
+.cg-wrapper .cg-mb-select-check.checked {
+  opacity: 1;
+}
+
+.cg-wrapper .cg-mb-select-check:hover {
+  transform: scale(1.08);
+  border-color: #0f172a;
+}
+
+.cg-wrapper .cg-mb-select-check.checked {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+/* Desloca a badge de categoria levemente quando o checkbox estiver visível */
+.cg-wrapper .cg-mb-card:hover .cg-mb-cat-badge,
+.cg-wrapper .cg-mb-grid.has-selection-mode .cg-mb-cat-badge,
+.cg-wrapper .cg-mb-card.is-selected .cg-mb-cat-badge {
+  left: 36px;
+}
+
+.cg-wrapper .cg-mb-card.is-selected {
+  border-color: #0f172a !important;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.18), 0 10px 24px rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-theme^='dark'] .cg-wrapper .cg-mb-card.is-selected {
+  border-color: #f8fafc !important;
+  box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.25) !important;
+}
+
+/* Micro-badge âmbar de pendência de curadoria no rodapé da vitrine */
+.cg-wrapper .cg-mb-curadoria-dot-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(254, 243, 199, 0.94);
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  backdrop-filter: blur(4px);
+}
+
+/* Barra Flutuante de Ações em Lote (Portalizada no rodapé do viewport) */
+.cg-portal-root .cg-mb-bulk-bar {
+  pointer-events: auto;
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999980;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.42);
+  max-width: calc(100vw - 24px);
+  flex-wrap: wrap;
+}
+
+.cg-portal-root .cg-mb-bulk-left,
+.cg-portal-root .cg-mb-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cg-portal-root .cg-mb-bulk-count {
+  font-size: 12.5px;
+  font-weight: 750;
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cg-portal-root .cg-mb-bulk-link {
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cg-portal-root .cg-mb-bulk-link:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.cg-portal-root .cg-mb-bulk-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.09);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.cg-portal-root .cg-mb-bulk-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.cg-portal-root .cg-mb-bulk-btn.emerald {
+  background: #059669;
+  border-color: #10b981;
+}
+
+.cg-portal-root .cg-mb-bulk-btn.emerald:hover:not(:disabled) {
+  background: #10b981;
+}
+
+.cg-portal-root .cg-mb-bulk-btn.danger {
+  background: rgba(220, 38, 38, 0.22);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+.cg-portal-root .cg-mb-bulk-btn.danger:hover:not(:disabled) {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.cg-portal-root .cg-mb-bulk-select {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  max-width: 170px;
+}
+
+/* 🪄 Removedor de Fundo com IA no Estúdio */
+.cg-portal-root .cg-mb-ai-cutout-row {
+  display: flex;
+  gap: 6px;
+}
+
+.cg-portal-root .cg-mb-btn-ai-remove {
+  flex: 1;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid #c4b5fd;
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  color: #6d28d9;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.cg-portal-root .cg-mb-btn-ai-remove:hover:not(:disabled) {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  border-color: #6d28d9;
+  color: #ffffff;
+}
+
+.cg-portal-root .cg-mb-btn-ai-remove:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+[data-theme^='dark'] .cg-portal-root .cg-mb-btn-ai-remove {
+  background: rgba(124, 58, 237, 0.18);
+  border-color: rgba(167, 139, 250, 0.4);
+  color: #ddd6fe;
+}
+
+.cg-portal-root .cg-mb-stage-ai-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cg-portal-root .cg-mb-stage-ai-loading i {
+  font-size: 20px;
+  color: #c4b5fd;
+}
+
+/* 📦 Modal Upload em Lote (Multi-PNG) */
+.cg-portal-root .cg-modal-lote-mb {
+  max-width: 960px !important;
+}
+
+.cg-portal-root .cg-lote-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px !important;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.cg-portal-root .cg-lote-defaults-bar {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto auto;
+  gap: 10px;
+  align-items: end;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.cg-portal-root .cg-lote-def-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cg-portal-root .cg-lote-def-field label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.cg-portal-root .cg-lote-apply-all-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cg-portal-root .cg-lote-apply-all-btn:hover {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.cg-portal-root .cg-lote-dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+  transition: all 0.18s ease;
+}
+
+.cg-portal-root .cg-lote-dropzone.dragging,
+.cg-portal-root .cg-lote-dropzone:hover {
+  border-color: #0f172a;
+  background: #f1f5f9;
+}
+
+.cg-portal-root .cg-lote-drop-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px 16px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cg-portal-root .cg-lote-drop-label i {
+  font-size: 28px;
+  color: #475569;
+  flex-shrink: 0;
+}
+
+.cg-portal-root .cg-lote-drop-label strong {
+  display: block;
+  font-size: 13.5px;
+  color: #0f172a;
+  margin-bottom: 2px;
+}
+
+.cg-portal-root .cg-lote-drop-label small {
+  display: block;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.cg-portal-root .cg-lote-progress-wrap {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.cg-portal-root .cg-lote-progress-text {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #1e40af;
+  margin-bottom: 6px;
+}
+
+.cg-portal-root .cg-lote-progress-track {
+  height: 7px;
+  background: #dbeafe;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.cg-portal-root .cg-lote-progress-fill {
+  height: 100%;
+  background: #2563eb;
+  transition: width 0.2s ease;
+}
+
+.cg-portal-root .cg-lote-queue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 12px;
+}
+
+.cg-portal-root .cg-lote-queue-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cg-portal-root .cg-lote-q-thumb {
+  position: relative;
+  height: 122px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(45deg, #e9eef5 25%, transparent 25%),
+    linear-gradient(-45deg, #e9eef5 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e9eef5 75%),
+    linear-gradient(-45deg, transparent 75%, #e9eef5 75%);
+  background-size: 14px 14px;
+  background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+}
+
+.cg-portal-root .cg-lote-q-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.cg-portal-root .cg-lote-q-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cg-portal-root .cg-lote-q-remove:hover {
+  background: #dc2626;
+}
+
+.cg-portal-root .cg-lote-q-ai {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(196, 181, 253, 0.7);
+  background: rgba(109, 40, 217, 0.9);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cg-portal-root .cg-lote-q-fields {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cg-portal-root .cg-lote-q-input,
+.cg-portal-root .cg-lote-q-select {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.cg-portal-root .cg-lote-q-colors {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+/* Dark Mode do Lote */
+[data-theme^='dark'] .cg-portal-root .cg-lote-defaults-bar,
+[data-theme^='dark'] .cg-portal-root .cg-lote-dropzone,
+[data-theme^='dark'] .cg-portal-root .cg-lote-queue-card {
+  background: #0f172a;
+  border-color: #334155;
+}
+[data-theme^='dark'] .cg-portal-root .cg-lote-drop-label strong,
+[data-theme^='dark'] .cg-portal-root .cg-lote-q-input,
+[data-theme^='dark'] .cg-portal-root .cg-lote-q-select {
+  color: #f8fafc;
+}
+[data-theme^='dark'] .cg-portal-root .cg-lote-q-input,
+[data-theme^='dark'] .cg-portal-root .cg-lote-q-select,
+[data-theme^='dark'] .cg-portal-root .cg-lote-apply-all-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+@media (max-width: 780px) {
+  .cg-wrapper .cg-mb-select-check {
+    opacity: 0.92;
+  }
+
+  .cg-wrapper .cg-mb-cat-badge {
+    left: 36px;
+  }
+
+  .cg-portal-root .cg-mb-bulk-bar {
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: none;
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .cg-portal-root .cg-mb-bulk-left,
+  .cg-portal-root .cg-mb-bulk-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cg-portal-root .cg-mb-bulk-select {
+    flex: 1;
+    max-width: none;
+  }
+
+  .cg-portal-root .cg-lote-defaults-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .cg-portal-root .cg-lote-queue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+
 
 
 

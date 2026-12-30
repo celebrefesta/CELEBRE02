@@ -182,6 +182,91 @@ const PALETA_RGB_MATCH = PALETA_CORES_MOODBOARD
   .map(c => ({ id: c.id, ...hexParaRgb(c.cor) }))
   .filter(c => typeof c.r === 'number');
 
+// 🪄 Motor preguiçoso de Remoção de Fundo com IA (mesmo motor WASM do Moodboard — 0 impacto no bundle inicial)
+let cgBgRemovalLib = null;
+const carregarBgRemovalAdmin = async () => {
+  if (!cgBgRemovalLib) {
+    cgBgRemovalLib = await import('@imgly/background-removal');
+  }
+  return cgBgRemovalLib;
+};
+
+// 🧹 Limpa nomes crus de arquivo (ex: "poltrona_bege-luxo.png" -> "Poltrona Bege Luxo") sem regex vulnerável
+const limparNomeArquivoParaTitulo = (filename = '') => {
+  const semExt = filename.includes('.') ? filename.slice(0, filename.lastIndexOf('.')) : filename;
+  const semResize = semExt.includes('@') ? semExt.slice(0, semExt.indexOf('@')) : semExt;
+  const partes = semResize
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+  if (partes.length === 0) return 'Novo Elemento';
+  return partes
+    .map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+    .join(' ')
+    .slice(0, 80);
+};
+
+// 🗜️ Otimiza imagem (PNG mantendo transparência) para nunca estourar o limite de 1MB do Firestore
+const otimizarImagemParaFirestore = (dataUrl, maxDim = 1100) => new Promise((resolve) => {
+  if (!dataUrl || (dataUrl.length < 520000 && !dataUrl.startsWith('blob:'))) {
+    return resolve(dataUrl);
+  }
+  const img = new Image();
+  img.onload = () => {
+    try {
+      let { naturalWidth: w, naturalHeight: h } = img;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const pngUrl = canvas.toDataURL('image/png');
+      if (pngUrl.length <= 820000) return resolve(pngUrl);
+      // Fallback WebP transparente de alta qualidade se PNG ainda passar de 820KB
+      const webpUrl = canvas.toDataURL('image/webp', 0.88);
+      resolve(webpUrl.length < pngUrl.length ? webpUrl : pngUrl);
+    } catch (_) {
+      resolve(dataUrl);
+    }
+  };
+  img.onerror = () => resolve(dataUrl);
+  img.src = dataUrl;
+});
+
+// 🔍 Auditoria automática de Curadoria: detecta peças sem cor, em "Outros" ou com nome cru de arquivo
+const verificarMotivosCuradoria = (item) => {
+  if (!item) return [];
+  const motivos = [];
+  const cat = (item.categoria || '').trim();
+  const isFundo = ['Parede', 'Piso', 'Ambiente'].includes(cat);
+  if (!cat || cat === 'Outros') {
+    motivos.push('Outros');
+  }
+  if (!isFundo && (!Array.isArray(item.cores) || item.cores.length === 0)) {
+    motivos.push('Sem cor');
+  }
+  const nomeLower = (item.nome || '').trim().toLowerCase();
+  if (
+    !nomeLower ||
+    nomeLower.includes('@resize') ||
+    nomeLower.startsWith('br-') ||
+    nomeLower.endsWith('.png') ||
+    nomeLower.endsWith('.jpg') ||
+    nomeLower.endsWith('.jpeg') ||
+    nomeLower.endsWith('.webp')
+  ) {
+    motivos.push('Nome cru');
+  }
+  return motivos;
+};
+
 const detectarCoresImagemUrl = (imgUrl) => new Promise((resolve) => {
   if (!imgUrl) return resolve({ cores: [], erro: 'vazio' });
   const img = new Image();
@@ -475,13 +560,30 @@ const ControleGeral = () => {
   const [dimensoesPreviewEdicao, setDimensoesPreviewEdicao] = useState(null);
   const [detectandoCoresEdicao, setDetectandoCoresEdicao] = useState(false);
   const [erroDeteccaoCorEdicao, setErroDeteccaoCorEdicao] = useState('');
+  const [removendoFundoEdicao, setRemovendoFundoEdicao] = useState(false);
+  const [imagemAntesRecorteEdicao, setImagemAntesRecorteEdicao] = useState('');
   const [toastMoodboard, setToastMoodboard] = useState('');
+
+  // ✅ Seleção e Ações em Lote na Galeria do Moodboard
+  const [selecionadosMoodboard, setSelecionadosMoodboard] = useState([]);
+  const [categoriaLoteAlvo, setCategoriaLoteAlvo] = useState('');
+  const [executandoAcaoLote, setExecutandoAcaoLote] = useState(false);
+
+  // 📦 Upload em Lote (Multi-PNG)
+  const [modalLoteMoodboardAberto, setModalLoteMoodboardAberto] = useState(false);
+  const [arquivosLoteMoodboard, setArquivosLoteMoodboard] = useState([]);
+  const [categoriaPadraoLote, setCategoriaPadraoLote] = useState('Baloes');
+  const [tagPadraoLote, setTagPadraoLote] = useState('Oficial');
+  const [publicarLoteGlobal, setPublicarLoteGlobal] = useState(true);
+  const [arrastandoLote, setArrastandoLote] = useState(false);
+  const [processandoLoteUpload, setProcessandoLoteUpload] = useState(false);
+  const [progressoLoteUpload, setProgressoLoteUpload] = useState({ atual: 0, total: 0 });
 
   const mostrarToastMoodboard = (msg) => {
     setToastMoodboard(msg);
     setTimeout(() => {
       setToastMoodboard(prev => (prev === msg ? '' : prev));
-    }, 2800);
+    }, 3000);
   };
 
   // 🏷️ Gestão de Categorias Dinâmicas do Moodboard (Super Admin)
@@ -2040,7 +2142,243 @@ const ControleGeral = () => {
     });
     setDimensoesPreviewEdicao(null);
     setErroDeteccaoCorEdicao('');
+    setImagemAntesRecorteEdicao('');
     setModalEdicaoItemAberto(true);
+  };
+
+  // 🪄 REMOVEDOR DE FUNDO COM IA DIRETO NO ESTÚDIO (WASM LOCAL GRATUITO)
+  const handleRemoverFundoStudio = async () => {
+    if (!itemEmEdicao?.imagemUrl || removendoFundoEdicao) return;
+    setRemovendoFundoEdicao(true);
+    try {
+      const lib = await carregarBgRemovalAdmin();
+      const resp = await fetch(itemEmEdicao.imagemUrl);
+      if (!resp.ok) throw new Error('Falha ao carregar imagem para recorte.');
+      const blobOrigem = await resp.blob();
+      const blobRecortado = await lib.removeBackground(blobOrigem);
+      const rawDataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => resolve(ev.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blobRecortado);
+      });
+      const imagemOtimizada = await otimizarImagemParaFirestore(rawDataUrl, 1100);
+      setImagemAntesRecorteEdicao(prev => prev || itemEmEdicao.imagemUrl);
+      setFundoPreviewEdicao('checker');
+      setDimensoesPreviewEdicao(null);
+
+      // Re-detecta cores automaticamente se ainda não houver nenhuma marcada
+      let novasCores = itemEmEdicao.cores || [];
+      const isDecor = !['Parede', 'Piso', 'Ambiente'].includes(itemEmEdicao.categoria);
+      if (isDecor && novasCores.length === 0) {
+        const resCor = await detectarCoresImagemUrl(imagemOtimizada);
+        if (resCor.cores?.length) novasCores = resCor.cores;
+      }
+
+      setItemEmEdicao(prev => prev ? { ...prev, imagemUrl: imagemOtimizada, cores: novasCores } : prev);
+      mostrarToastMoodboard('🪄 Fundo removido com IA! Clique em Salvar para confirmar.');
+    } catch (err) {
+      console.error('Erro ao remover fundo com IA no Estúdio:', err);
+      alert('Não foi possível remover o fundo desta imagem automaticamente (verifique conexão ou suba o arquivo via "Trocar Foto").');
+    } finally {
+      setRemovendoFundoEdicao(false);
+    }
+  };
+
+  const handleDesfazerRecorteStudio = () => {
+    if (!imagemAntesRecorteEdicao) return;
+    setItemEmEdicao(prev => prev ? { ...prev, imagemUrl: imagemAntesRecorteEdicao } : prev);
+    setImagemAntesRecorteEdicao('');
+    setDimensoesPreviewEdicao(null);
+    mostrarToastMoodboard('↺ Imagem original restaurada.');
+  };
+
+  // ✅ AÇÕES EM LOTE NA GALERIA (CHECKBOXES)
+  const toggleSelecionarItemMoodboard = (itemId, e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    setSelecionadosMoodboard(prev =>
+      prev.includes(itemId) ? prev.filter(id => id !== itemId) : [...prev, itemId]
+    );
+  };
+
+  const handleSelecionarTodosFiltrados = () => {
+    const idsVisiveis = itensMoodboardFiltrados.map(i => i.id);
+    const todosMarcados = idsVisiveis.length > 0 && idsVisiveis.every(id => selecionadosMoodboard.includes(id));
+    setSelecionadosMoodboard(todosMarcados ? [] : idsVisiveis);
+  };
+
+  const handleAcaoLoteOficial = async (tornarGlobal) => {
+    if (selecionadosMoodboard.length === 0 || executandoAcaoLote) return;
+    setExecutandoAcaoLote(true);
+    const ids = [...selecionadosMoodboard];
+    try {
+      await Promise.all(
+        ids.map(id =>
+          updateDoc(doc(db, "moodboard_elementos", id), {
+            isGlobal: tornarGlobal,
+            sugeridoParaGlobal: false
+          })
+        )
+      );
+      setItensMoodboard(prev =>
+        prev.map(i => ids.includes(i.id) ? { ...i, isGlobal: tornarGlobal, sugeridoParaGlobal: false } : i)
+      );
+      setSelecionadosMoodboard([]);
+      mostrarToastMoodboard(
+        tornarGlobal
+          ? `👑 ${ids.length} item(ns) oficializado(s) para todas as clientes!`
+          : `🔒 ${ids.length} item(ns) movido(s) para Privado.`
+      );
+    } catch (err) {
+      console.error('Erro em ação em lote (status):', err);
+      alert('Erro ao atualizar itens selecionados.');
+    } finally {
+      setExecutandoAcaoLote(false);
+    }
+  };
+
+  const handleAcaoLoteCategoria = async (novaCat) => {
+    if (!novaCat || selecionadosMoodboard.length === 0 || executandoAcaoLote) return;
+    setExecutandoAcaoLote(true);
+    const ids = [...selecionadosMoodboard];
+    try {
+      await Promise.all(
+        ids.map(id => updateDoc(doc(db, "moodboard_elementos", id), { categoria: novaCat }))
+      );
+      setItensMoodboard(prev =>
+        prev.map(i => ids.includes(i.id) ? { ...i, categoria: novaCat } : i)
+      );
+      setSelecionadosMoodboard([]);
+      setCategoriaLoteAlvo('');
+      mostrarToastMoodboard(`🏷️ ${ids.length} item(ns) movido(s) para "${novaCat}"!`);
+    } catch (err) {
+      console.error('Erro em ação em lote (categoria):', err);
+      alert('Erro ao alterar categoria em lote.');
+    } finally {
+      setExecutandoAcaoLote(false);
+    }
+  };
+
+  const handleAcaoLoteExcluir = async () => {
+    if (selecionadosMoodboard.length === 0 || executandoAcaoLote) return;
+    const qtd = selecionadosMoodboard.length;
+    if (!window.confirm(`Deseja excluir definitivamente ${qtd} ${qtd === 1 ? 'elemento selecionado' : 'elementos selecionados'} da biblioteca?`)) return;
+    setExecutandoAcaoLote(true);
+    const ids = [...selecionadosMoodboard];
+    try {
+      await Promise.all(ids.map(id => deleteDoc(doc(db, "moodboard_elementos", id))));
+      setItensMoodboard(prev => prev.filter(i => !ids.includes(i.id)));
+      setSelecionadosMoodboard([]);
+      mostrarToastMoodboard(`🗑️ ${qtd} elemento(s) excluído(s) com sucesso.`);
+    } catch (err) {
+      console.error('Erro em exclusão em lote:', err);
+      alert('Erro ao excluir itens selecionados.');
+    } finally {
+      setExecutandoAcaoLote(false);
+    }
+  };
+
+  // 📦 UPLOAD EM LOTE (MULTI-PNG) — ARRASTAR 10–25 RECORTES DE UMA VEZ
+  const handleAdicionarArquivosLote = async (fileList) => {
+    if (!fileList || fileList.length === 0) return;
+    const arquivosValidos = Array.from(fileList)
+      .filter(f => f.type && f.type.startsWith('image/'))
+      .slice(0, 25);
+    if (arquivosValidos.length === 0) return;
+
+    const isDecorPadrao = !['Parede', 'Piso', 'Ambiente'].includes(categoriaPadraoLote);
+
+    const novosItens = await Promise.all(
+      arquivosValidos.map(async (file, idx) => {
+        const rawUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = ev => resolve(ev.target.result);
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(file);
+        });
+        if (!rawUrl) return null;
+        const imagemOtimizada = await otimizarImagemParaFirestore(rawUrl, 1100);
+        const autoCores = isDecorPadrao ? (await detectarCoresImagemUrl(imagemOtimizada)).cores : [];
+        return {
+          tempId: `lote_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          nome: limparNomeArquivoParaTitulo(file.name),
+          categoria: categoriaPadraoLote,
+          tag: tagPadraoLote,
+          cores: autoCores,
+          imagemUrl: imagemOtimizada,
+          processandoIa: false
+        };
+      })
+    );
+
+    const validos = novosItens.filter(Boolean);
+    setArquivosLoteMoodboard(prev => [...prev, ...validos]);
+    if (validos.length > 0) {
+      mostrarToastMoodboard(`📦 ${validos.length} imagem(ns) pronta(s) com cores detectadas!`);
+    }
+  };
+
+  const handleRemoverFundoItemLote = async (tempId) => {
+    const alvo = arquivosLoteMoodboard.find(x => x.tempId === tempId);
+    if (!alvo || alvo.processandoIa) return;
+    setArquivosLoteMoodboard(prev => prev.map(x => x.tempId === tempId ? { ...x, processandoIa: true } : x));
+    try {
+      const lib = await carregarBgRemovalAdmin();
+      const blob = await fetch(alvo.imagemUrl).then(r => r.blob());
+      const resultBlob = await lib.removeBackground(blob);
+      const rawUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => resolve(ev.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(resultBlob);
+      });
+      const otimizada = await otimizarImagemParaFirestore(rawUrl, 1100);
+      const isDecor = !['Parede', 'Piso', 'Ambiente'].includes(alvo.categoria);
+      const coresDetect = isDecor ? (await detectarCoresImagemUrl(otimizada)).cores : alvo.cores;
+      setArquivosLoteMoodboard(prev =>
+        prev.map(x => x.tempId === tempId ? { ...x, imagemUrl: otimizada, cores: coresDetect.length ? coresDetect : x.cores, processandoIa: false } : x)
+      );
+    } catch (err) {
+      console.error('Erro IA no lote:', err);
+      setArquivosLoteMoodboard(prev => prev.map(x => x.tempId === tempId ? { ...x, processandoIa: false } : x));
+      alert(`Não foi possível remover o fundo de "${alvo.nome}".`);
+    }
+  };
+
+  const handlePublicarLoteMoodboard = async () => {
+    if (arquivosLoteMoodboard.length === 0 || processandoLoteUpload) return;
+    setProcessandoLoteUpload(true);
+    setProgressoLoteUpload({ atual: 0, total: arquivosLoteMoodboard.length });
+    let salvos = 0;
+    try {
+      for (let idx = 0; idx < arquivosLoteMoodboard.length; idx++) {
+        const item = arquivosLoteMoodboard[idx];
+        await addDoc(collection(db, "moodboard_elementos"), {
+          nome: (item.nome || 'Elemento Moodboard').trim(),
+          categoria: item.categoria || categoriaPadraoLote,
+          tag: (item.tag || tagPadraoLote || 'Oficial').trim(),
+          cores: item.cores || [],
+          imagemUrl: item.imagemUrl,
+          isGlobal: publicarLoteGlobal,
+          sugeridoParaGlobal: false,
+          criadoPorNome: "Celebre Super Admin",
+          criadoEm: new Date().toISOString()
+        });
+        salvos++;
+        setProgressoLoteUpload({ atual: salvos, total: arquivosLoteMoodboard.length });
+      }
+      setArquivosLoteMoodboard([]);
+      setModalLoteMoodboardAberto(false);
+      await carregarItensMoodboard();
+      mostrarToastMoodboard(`🎉 ${salvos} elemento(s) publicado(s) no Moodboard!`);
+    } catch (err) {
+      console.error('Erro ao publicar lote:', err);
+      alert(`Publicados ${salvos} de ${arquivosLoteMoodboard.length}. Ocorreu um erro em um dos arquivos (tente imagens mais leves).`);
+      await carregarItensMoodboard();
+    } finally {
+      setProcessandoLoteUpload(false);
+      setProgressoLoteUpload({ atual: 0, total: 0 });
+    }
   };
 
   const handleDetectarCoresEdicao = async () => {
@@ -2201,10 +2539,11 @@ const ControleGeral = () => {
         }
       }
 
-      // 2. Status / Origem
+      // 2. Status / Origem / Curadoria
       if (filtroStatusMoodboard === 'globais' && !item.isGlobal) return false;
       if (filtroStatusMoodboard === 'sugestoes' && !item.sugeridoParaGlobal) return false;
       if (filtroStatusMoodboard === 'privados' && (item.isGlobal || item.sugeridoParaGlobal)) return false;
+      if (filtroStatusMoodboard === 'curadoria' && verificarMotivosCuradoria(item).length === 0) return false;
 
       // 3. Categoria
       if (filtroCatMoodboard !== 'todas') {
@@ -2328,6 +2667,7 @@ const ControleGeral = () => {
   const sugestoesPendentes = itensMoodboard.filter(i => i.sugeridoParaGlobal).length;
   const oficiaisTotais = itensMoodboard.filter(i => i.isGlobal).length;
   const privadosTotais = itensMoodboard.filter(i => !i.isGlobal && !i.sugeridoParaGlobal).length;
+  const pendentesCuradoriaTotais = itensMoodboard.filter(i => verificarMotivosCuradoria(i).length > 0).length;
   const totalOrnamentos = Object.keys(ORNAMENTOS_FESTA).length + Object.keys(ornamentosCustom).length;
 
   const corFiltroAtivaObj = PALETA_CORES_MOODBOARD.find(c => c.id === filtroCorMoodboard);
@@ -2383,6 +2723,14 @@ const ControleGeral = () => {
                 title="Gerenciar categorias de elementos do Moodboard"
               >
                 <i className="fas fa-tags"></i> Categorias ({categoriasMoodboard.length})
+              </button>
+              <button
+                type="button"
+                className="cg-btn-refresh"
+                onClick={() => setModalLoteMoodboardAberto(true)}
+                title="Arrastar vários recortes PNG de uma vez com detecção automática de cores"
+              >
+                <i className="fas fa-images"></i> Lote PNG
               </button>
               <button
                 type="button"
@@ -2581,19 +2929,21 @@ const ControleGeral = () => {
               )}
             </div>
 
-            {/* Bandeja Segmentada Unificada (Status PNG + Sub-modo Ícones SVG em 1 clique!) */}
+            {/* Bandeja Segmentada Unificada (Status PNG + Curadoria + Ícones SVG em 1 clique!) */}
             <div className="cg-filter-pills">
               {[
                 { id: 'todos', label: 'Todos', count: itensMoodboard.length },
                 { id: 'globais', label: 'Oficiais', count: oficiaisTotais },
                 { id: 'privados', label: 'Privados', count: privadosTotais },
-                { id: 'sugestoes', label: 'Sugestões', count: sugestoesPendentes }
+                { id: 'sugestoes', label: 'Sugestões', count: sugestoesPendentes },
+                { id: 'curadoria', label: 'Curadoria', count: pendentesCuradoriaTotais, warn: true }
               ].map(st => (
                 <button
                   key={st.id}
                   type="button"
-                  className={`cg-pill ${subAbaMoodboard === 'cenarios' && filtroStatusMoodboard === st.id ? 'active' : ''}`}
+                  className={`cg-pill ${subAbaMoodboard === 'cenarios' && filtroStatusMoodboard === st.id ? 'active' : ''} ${st.warn && st.count > 0 ? 'cg-pill-curadoria-warn' : ''}`}
                   onClick={() => { setSubAbaMoodboard('cenarios'); handleSelecionarStatusMoodboard(st.id); }}
+                  title={st.id === 'curadoria' ? 'Itens sem cor marcada, na categoria Outros ou com nome cru de arquivo' : undefined}
                 >
                   <span>{st.label}</span>
                   {st.count > 0 && <span className="cg-pill-cnt">{st.count}</span>}
@@ -2897,16 +3247,31 @@ const ControleGeral = () => {
               )}
             </div>
           ) : (
-            <div className="cg-mb-grid">
+            <div className={`cg-mb-grid ${selecionadosMoodboard.length > 0 ? 'has-selection-mode' : ''}`}>
               {itensMoodboardFiltrados.map((item) => {
+                const estaSelecionado = selecionadosMoodboard.includes(item.id);
+                const motivosCuradoria = verificarMotivosCuradoria(item);
                 return (
-                  <div key={item.id} className={`cg-mb-card ${item.isGlobal ? 'is-global' : ''} ${item.sugeridoParaGlobal ? 'is-suggested' : ''}`}>
+                  <div
+                    key={item.id}
+                    className={`cg-mb-card ${item.isGlobal ? 'is-global' : ''} ${item.sugeridoParaGlobal ? 'is-suggested' : ''} ${estaSelecionado ? 'is-selected' : ''}`}
+                  >
                     <div
                       className="cg-mb-thumb-container"
-                      onClick={() => handleAbrirEdicaoItem(item)}
-                      title="Clique para editar rapidamente este elemento"
+                      onClick={() => selecionadosMoodboard.length > 0 ? toggleSelecionarItemMoodboard(item.id) : handleAbrirEdicaoItem(item)}
+                      title={selecionadosMoodboard.length > 0 ? 'Clique para marcar/desmarcar na seleção em lote' : 'Clique para abrir o Estúdio do Elemento'}
                       style={{ cursor: 'pointer' }}
                     >
+                      <button
+                        type="button"
+                        className={`cg-mb-select-check ${estaSelecionado ? 'checked' : ''}`}
+                        onClick={(e) => toggleSelecionarItemMoodboard(item.id, e)}
+                        title={estaSelecionado ? 'Desmarcar item' : 'Selecionar para ação em lote'}
+                        aria-label="Selecionar item"
+                      >
+                        {estaSelecionado && <i className="fas fa-check"></i>}
+                      </button>
+
                       <img src={item.imagemUrl} alt={item.nome} />
                       <span className="cg-mb-cat-badge">{item.categoria}</span>
                       
@@ -2916,6 +3281,15 @@ const ControleGeral = () => {
                         <span className="cg-mb-status-badge suggested"><i className="fas fa-star"></i> SUGESTÃO</span>
                       ) : (
                         <span className="cg-mb-status-badge private"><i className="fas fa-lock"></i> PRIVADO</span>
+                      )}
+
+                      {motivosCuradoria.length > 0 && (
+                        <span
+                          className="cg-mb-curadoria-dot-badge"
+                          title={`Pendente de curadoria: ${motivosCuradoria.join(' · ')}`}
+                        >
+                          <i className="fas fa-exclamation-circle"></i> {motivosCuradoria[0]}
+                        </span>
                       )}
                     </div>
 
@@ -4796,6 +5170,336 @@ const ControleGeral = () => {
         document.body
       )}
 
+      {/* ✅ BARRA FLUTUANTE DE AÇÕES EM LOTE DA GALERIA (PORTALIZADA NO VIEWPORT) */}
+      {abaPrincipal === 'moodboard' && subAbaMoodboard === 'cenarios' && selecionadosMoodboard.length > 0 && createPortal(
+        <div className="cg-portal-root">
+          <div className="cg-mb-bulk-bar">
+            <div className="cg-mb-bulk-left">
+              <span className="cg-mb-bulk-count">
+                <i className="fas fa-check-square"></i> {selecionadosMoodboard.length} {selecionadosMoodboard.length === 1 ? 'selecionado' : 'selecionados'}
+              </span>
+              <button type="button" className="cg-mb-bulk-link" onClick={handleSelecionarTodosFiltrados}>
+                {itensMoodboardFiltrados.every(i => selecionadosMoodboard.includes(i.id)) ? 'Desmarcar todos' : `Todos (${itensMoodboardFiltrados.length})`}
+              </button>
+              <button type="button" className="cg-mb-bulk-link" onClick={() => setSelecionadosMoodboard([])}>
+                Limpar
+              </button>
+            </div>
+
+            <div className="cg-mb-bulk-actions">
+              <button
+                type="button"
+                className="cg-mb-bulk-btn emerald"
+                disabled={executandoAcaoLote}
+                onClick={() => handleAcaoLoteOficial(true)}
+                title="Tornar todos os selecionados Oficiais Globais"
+              >
+                <i className="fas fa-crown"></i> Oficializar
+              </button>
+              <button
+                type="button"
+                className="cg-mb-bulk-btn"
+                disabled={executandoAcaoLote}
+                onClick={() => handleAcaoLoteOficial(false)}
+                title="Mover todos os selecionados para Privado"
+              >
+                <i className="fas fa-lock"></i> Privado
+              </button>
+              <select
+                className="cg-mb-bulk-select"
+                value={categoriaLoteAlvo}
+                disabled={executandoAcaoLote}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setCategoriaLoteAlvo(v);
+                  if (v) handleAcaoLoteCategoria(v);
+                }}
+                title="Mover selecionados para outra categoria"
+              >
+                <option value="">Mover categoria...</option>
+                <optgroup label="Cenários & Fundos">
+                  <option value="Parede">🧱 Parede</option>
+                  <option value="Piso">🪵 Piso</option>
+                  <option value="Ambiente">🏞️ Ambiente</option>
+                </optgroup>
+                <optgroup label="Cenografia & Decoração">
+                  {categoriasMoodboard.map(c => (
+                    <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>
+                  ))}
+                </optgroup>
+              </select>
+              <button
+                type="button"
+                className="cg-mb-bulk-btn danger"
+                disabled={executandoAcaoLote}
+                onClick={handleAcaoLoteExcluir}
+                title="Excluir todos os selecionados"
+              >
+                <i className="fas fa-trash-alt"></i> Excluir
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* 📦 MODAL: UPLOAD EM LOTE (MULTI-PNG COM DETECÇÃO AUTOMÁTICA DE CORES E IA) */}
+      {modalLoteMoodboardAberto && createPortal(
+        <div className="cg-portal-root">
+          <div className="cg-modal-overlay" onClick={() => !processandoLoteUpload && setModalLoteMoodboardAberto(false)}>
+            <div className="cg-modal-content cg-modal-edit-studio cg-modal-lote-mb" onClick={e => e.stopPropagation()}>
+              <div className="cg-modal-header cg-mb-edit-header">
+                <div className="cg-mb-edit-header-left">
+                  <h2><i className="fas fa-images"></i> Upload em Lote (Multi-PNG)</h2>
+                  {arquivosLoteMoodboard.length > 0 && (
+                    <span className="cg-mb-edit-status-pill oficial">
+                      {arquivosLoteMoodboard.length} na fila
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="cg-modal-close"
+                  disabled={processandoLoteUpload}
+                  onClick={() => setModalLoteMoodboardAberto(false)}
+                >✕</button>
+              </div>
+
+              <div className="cg-modal-body cg-lote-body">
+                {/* Barra de Padrões do Lote */}
+                <div className="cg-lote-defaults-bar">
+                  <div className="cg-lote-def-field">
+                    <label>Categoria padrão</label>
+                    <select
+                      className="cg-form-select"
+                      value={categoriaPadraoLote}
+                      onChange={e => setCategoriaPadraoLote(e.target.value)}
+                    >
+                      <optgroup label="Cenários & Fundos">
+                        <option value="Parede">🧱 Fundo de Parede</option>
+                        <option value="Piso">🪵 Fundo de Piso / Chão</option>
+                        <option value="Ambiente">🏞️ Ambiente Inteiro</option>
+                      </optgroup>
+                      <optgroup label="Cenografia & Decoração">
+                        {categoriasMoodboard.map(c => (
+                          <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+
+                  <div className="cg-lote-def-field">
+                    <label>Tag / Tema padrão</label>
+                    <input
+                      type="text"
+                      className="cg-form-input"
+                      placeholder="Ex: Boho, Luxo, Safari..."
+                      value={tagPadraoLote}
+                      onChange={e => setTagPadraoLote(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="cg-lote-def-field">
+                    <label>Publicar como</label>
+                    <div className="cg-mb-vis-segmented">
+                      <button
+                        type="button"
+                        className={!publicarLoteGlobal ? 'active privado' : ''}
+                        onClick={() => setPublicarLoteGlobal(false)}
+                      >
+                        <i className="fas fa-lock"></i> Privado
+                      </button>
+                      <button
+                        type="button"
+                        className={publicarLoteGlobal ? 'active oficial' : ''}
+                        onClick={() => setPublicarLoteGlobal(true)}
+                      >
+                        <i className="fas fa-crown"></i> Oficial
+                      </button>
+                    </div>
+                  </div>
+
+                  {arquivosLoteMoodboard.length > 0 && (
+                    <button
+                      type="button"
+                      className="cg-lote-apply-all-btn"
+                      onClick={() => {
+                        setArquivosLoteMoodboard(prev => prev.map(x => ({
+                          ...x,
+                          categoria: categoriaPadraoLote,
+                          tag: tagPadraoLote
+                        })));
+                        mostrarToastMoodboard('✓ Categoria e tag padrão aplicadas a toda a fila!');
+                      }}
+                      title="Aplica a categoria e a tag acima em todos os itens da fila"
+                    >
+                      Aplicar a todos
+                    </button>
+                  )}
+                </div>
+
+                {/* Zona Drag & Drop Multi-arquivos */}
+                <div
+                  className={`cg-lote-dropzone ${arrastandoLote ? 'dragging' : ''}`}
+                  onDragOver={(e) => { e.preventDefault(); setArrastandoLote(true); }}
+                  onDragLeave={() => setArrastandoLote(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setArrastandoLote(false);
+                    handleAdicionarArquivosLote(e.dataTransfer.files);
+                  }}
+                >
+                  <input
+                    id="cg-lote-file-input"
+                    type="file"
+                    accept="image/png, image/jpeg, image/jpg, image/webp"
+                    multiple
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      handleAdicionarArquivosLote(e.target.files);
+                      e.target.value = '';
+                    }}
+                  />
+                  <label htmlFor="cg-lote-file-input" className="cg-lote-drop-label">
+                    <i className="fas fa-cloud-upload-alt"></i>
+                    <div>
+                      <strong>Arraste até 25 recortes PNG/JPG aqui ou clique para selecionar</strong>
+                      <small>Nomes limpos, compressão segura e detecção de cores aplicados automaticamente em cada peça.</small>
+                    </div>
+                  </label>
+                </div>
+
+                {/* Barra de Progresso de Publicação */}
+                {processandoLoteUpload && progressoLoteUpload.total > 0 && (
+                  <div className="cg-lote-progress-wrap">
+                    <div className="cg-lote-progress-text">
+                      <span><i className="fas fa-spinner fa-spin"></i> Publicando no acervo...</span>
+                      <strong>{progressoLoteUpload.atual} de {progressoLoteUpload.total}</strong>
+                    </div>
+                    <div className="cg-lote-progress-track">
+                      <div
+                        className="cg-lote-progress-fill"
+                        style={{ width: `${Math.round((progressoLoteUpload.atual / progressoLoteUpload.total) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Grade de Pré-visualização da Fila */}
+                {arquivosLoteMoodboard.length > 0 && (
+                  <div className="cg-lote-queue-grid">
+                    {arquivosLoteMoodboard.map((item) => (
+                      <div key={item.tempId} className="cg-lote-queue-card">
+                        <div className="cg-lote-q-thumb">
+                          <img src={item.imagemUrl} alt={item.nome} />
+                          <button
+                            type="button"
+                            className="cg-lote-q-remove"
+                            disabled={processandoLoteUpload}
+                            onClick={() => setArquivosLoteMoodboard(prev => prev.filter(x => x.tempId !== item.tempId))}
+                            title="Remover da fila"
+                          >✕</button>
+                          {!['Parede', 'Piso', 'Ambiente'].includes(item.categoria) && (
+                            <button
+                              type="button"
+                              className="cg-lote-q-ai"
+                              disabled={item.processandoIa || processandoLoteUpload}
+                              onClick={() => handleRemoverFundoItemLote(item.tempId)}
+                              title="Remover fundo desta peça com IA"
+                            >
+                              {item.processandoIa ? <i className="fas fa-spinner fa-spin"></i> : <><i className="fas fa-magic"></i> IA</>}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="cg-lote-q-fields">
+                          <input
+                            type="text"
+                            className="cg-lote-q-input"
+                            value={item.nome}
+                            onChange={e => setArquivosLoteMoodboard(prev => prev.map(x => x.tempId === item.tempId ? { ...x, nome: e.target.value } : x))}
+                            placeholder="Nome do item"
+                          />
+                          <select
+                            className="cg-lote-q-select"
+                            value={item.categoria}
+                            onChange={e => setArquivosLoteMoodboard(prev => prev.map(x => x.tempId === item.tempId ? { ...x, categoria: e.target.value } : x))}
+                          >
+                            <optgroup label="Cenários">
+                              <option value="Parede">🧱 Parede</option>
+                              <option value="Piso">🪵 Piso</option>
+                              <option value="Ambiente">🏞️ Ambiente</option>
+                            </optgroup>
+                            <optgroup label="Decoração">
+                              {categoriasMoodboard.map(c => (
+                                <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>
+                              ))}
+                            </optgroup>
+                          </select>
+                          {item.cores && item.cores.length > 0 && (
+                            <div className="cg-lote-q-colors">
+                              {item.cores.map(cid => {
+                                const cObj = PALETA_CORES_MOODBOARD.find(c => c.id === cid);
+                                return cObj ? (
+                                  <span
+                                    key={cid}
+                                    className="cg-color-dot-micro"
+                                    style={{ background: cObj.cor, border: cObj.borda ? `1px solid ${cObj.borda}` : 'none' }}
+                                    title={cObj.label}
+                                  />
+                                ) : null;
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="cg-modal-footer cg-mb-edit-footer">
+                <div className="cg-mb-edit-footer-left">
+                  {arquivosLoteMoodboard.length > 0 && (
+                    <button
+                      type="button"
+                      className="cg-mb-btn-del-inline"
+                      disabled={processandoLoteUpload}
+                      onClick={() => setArquivosLoteMoodboard([])}
+                    >
+                      <i className="fas fa-trash-alt"></i> Limpar Fila
+                    </button>
+                  )}
+                </div>
+                <div className="cg-mb-edit-footer-right">
+                  <button
+                    type="button"
+                    className="cg-btn-cancel"
+                    disabled={processandoLoteUpload}
+                    onClick={() => setModalLoteMoodboardAberto(false)}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="cg-btn-save"
+                    disabled={arquivosLoteMoodboard.length === 0 || processandoLoteUpload}
+                    onClick={handlePublicarLoteMoodboard}
+                  >
+                    {processandoLoteUpload ? (
+                      <><i className="fas fa-spinner fa-spin"></i> Publicando ({progressoLoteUpload.atual}/{progressoLoteUpload.total})...</>
+                    ) : (
+                      <><i className="fas fa-check"></i> Publicar {arquivosLoteMoodboard.length || ''} {arquivosLoteMoodboard.length === 1 ? 'Item' : 'Itens'}</>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {/* ✏️ MODAL ESTÚDIO: EDIÇÃO RÁPIDA DE ELEMENTO MOODBOARD (PORTAL CENTRALIZADO NO VIEWPORT) */}
       {modalEdicaoItemAberto && itemEmEdicao && (() => {
         const idxAtual = itensMoodboardFiltrados.findIndex(i => i.id === itemEmEdicao.id);
@@ -4867,6 +5571,13 @@ const ControleGeral = () => {
                         }}
                       />
 
+                      {removendoFundoEdicao && (
+                        <div className="cg-mb-stage-ai-loading">
+                          <i className="fas fa-magic fa-spin"></i>
+                          <span>Recortando com IA...</span>
+                        </div>
+                      )}
+
                       {dimensoesPreviewEdicao && (
                         <span className="cg-mb-stage-dims">
                           {dimensoesPreviewEdicao.w} × {dimensoesPreviewEdicao.h} px
@@ -4875,6 +5586,35 @@ const ControleGeral = () => {
                     </div>
 
                     <div className="cg-mb-edit-visual-side">
+                      {/* 🪄 Removedor de Fundo IA + Desfazer */}
+                      {!isCenarioFundo && (
+                        <div className="cg-mb-ai-cutout-row">
+                          <button
+                            type="button"
+                            className="cg-mb-btn-ai-remove"
+                            onClick={handleRemoverFundoStudio}
+                            disabled={removendoFundoEdicao}
+                            title="Remove automaticamente o fundo branco/colorido usando IA local gratuita"
+                          >
+                            {removendoFundoEdicao ? (
+                              <><i className="fas fa-spinner fa-spin"></i> Recortando...</>
+                            ) : (
+                              <><i className="fas fa-magic"></i> Remover Fundo (IA)</>
+                            )}
+                          </button>
+                          {imagemAntesRecorteEdicao && !removendoFundoEdicao && (
+                            <button
+                              type="button"
+                              className="cg-mb-img-action-btn"
+                              onClick={handleDesfazerRecorteStudio}
+                              title="Desfazer recorte e voltar para a imagem anterior"
+                            >
+                              <i className="fas fa-undo"></i>
+                            </button>
+                          )}
+                        </div>
+                      )}
+
                       {/* Ações da Imagem (Trocar / Baixar / Abrir) */}
                       <div className="cg-mb-edit-img-actions">
                         <label className="cg-mb-img-action-btn primary" title="Substituir imagem por um novo arquivo PNG/JPG">
