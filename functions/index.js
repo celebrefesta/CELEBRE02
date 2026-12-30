@@ -15,7 +15,7 @@ const cors = require("cors")({
     return callback(new Error("Origem não autorizada pela política de CORS"));
   }
 });
-const { MercadoPagoConfig, PreApproval, Payment } = require("mercadopago");
+const { MercadoPagoConfig, PreApproval, Payment, Preference } = require("mercadopago");
 
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { defineSecret } = require("firebase-functions/params");
@@ -946,8 +946,8 @@ exports.webhookMercadoPago = functions.https.onRequest({ secrets: [MERCADOPAGO_A
                       const metodoId = String(pagamentoOficial.payment_method_id || '').toLowerCase();
                       const metodoFormatado = metodoId === 'pix' ? 'PIX' : (metodoId.includes('bol') ? 'Boleto' : 'Cartão de Crédito');
 
-                      let idPlano = uData.planoPendente || uData.planoId;
-                      let nomePlano = uData.nomePlanoPendente || uData.nomePlano;
+                      let idPlano = pagamentoOficial.metadata?.plano_id || uData.planoPendente || uData.planoId;
+                      let nomePlano = pagamentoOficial.metadata?.plano_nome || uData.nomePlanoPendente || uData.nomePlano;
                       if (!idPlano || idPlano === 'trial' || idPlano === 'gratuito') {
                           if (valorPago < 60) {
                               idPlano = 'plano_basico';
@@ -2987,6 +2987,137 @@ exports.obterVitrinePublica = functions.https.onRequest((req, res) => {
     } catch (err) {
       console.error('Erro em obterVitrinePublica:', err);
       return res.status(500).send({ error: 'Erro ao carregar vitrine pública.' });
+    }
+  });
+});
+
+// ============================================================================
+// 🔗 FUNÇÃO 18: GERAR LINK DE PAGAMENTO OFICIAL MERCADO PAGO (SUPER ADMIN)
+// Cria link Checkout Pro (PIX, Cartão até 12x e Boleto) com preço oficial do servidor
+// e ativação 100% automática via webhookMercadoPago após confirmação do pagamento.
+// ============================================================================
+exports.gerarLinkPagamentoAdmin = functions.https.onRequest({ secrets: [MERCADOPAGO_ACCESS_TOKEN_SECRET] }, (req, res) => {
+  cors(req, res, async () => {
+    if (req.method === "OPTIONS") {
+      res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+      res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      res.set("Access-Control-Max-Age", "3600");
+      return res.status(204).send("");
+    }
+    if (req.method !== "POST") {
+      return res.status(405).send({ error: "Método não permitido." });
+    }
+
+    try {
+      const decoded = await requireAuth(req, res);
+      if (!decoded) return;
+      if (String(decoded.email || "").toLowerCase().trim() !== SUPER_ADMIN_EMAIL) {
+        return res.status(403).send({ error: "Acesso restrito ao Super Admin." });
+      }
+
+      const { userId, planoId } = req.body || {};
+      if (!userId || !planoId) {
+        return res.status(400).send({ error: "userId e planoId são obrigatórios." });
+      }
+
+      const userSnap = await db.collection("usuarios").doc(String(userId)).get();
+      if (!userSnap.exists) {
+        return res.status(404).send({ error: "Conta não encontrada no Firestore." });
+      }
+      const uData = userSnap.data() || {};
+
+      // Se o UID informado for de um funcionário vinculado, gera o link para a empresa titular
+      let targetUid = String(userId);
+      let targetData = uData;
+      if (uData.role && uData.role !== "owner" && uData.tenantId && uData.tenantId !== targetUid) {
+        const ownerSnap = await db.collection("usuarios").doc(String(uData.tenantId)).get();
+        if (ownerSnap.exists) {
+          targetUid = String(uData.tenantId);
+          targetData = ownerSnap.data() || uData;
+        }
+      }
+
+      const { planoId: idPlanoOficial, nomeOficial, valorOficial } = await resolverPrecoPlanoOficial(planoId, null, targetData);
+      const emailCliente = String(targetData.email || uData.email || "").trim().toLowerCase();
+      const nomeCliente = String(targetData.nomeExibicao || targetData.nomeCompleto || "Cliente Celebre").trim();
+
+      const expiraEm = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+      const mpClient = getMercadoPagoClient();
+      const preferenceClient = new Preference(mpClient);
+      const prefResp = await preferenceClient.create({
+        body: {
+          items: [
+            {
+              id: idPlanoOficial,
+              title: `Assinatura Celebre - ${nomeOficial}`,
+              description: `Acesso oficial ao sistema Celebre (${nomeOficial})`,
+              quantity: 1,
+              currency_id: "BRL",
+              unit_price: Number(valorOficial)
+            }
+          ],
+          payer: {
+            email: emailCliente || undefined,
+            name: nomeCliente
+          },
+          external_reference: targetUid,
+          metadata: {
+            user_id: targetUid,
+            plano_id: idPlanoOficial,
+            plano_nome: nomeOficial,
+            origem: "link_admin"
+          },
+          notification_url: "https://webhookmercadopago-yfhz7t44jq-uc.a.run.app",
+          back_urls: {
+            success: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=aprovado",
+            pending: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=pendente",
+            failure: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=falha"
+          },
+          auto_return: "approved",
+          statement_descriptor: "CELEBRE FESTA",
+          expires: true,
+          expiration_date_to: expiraEm
+        }
+      });
+
+      const linkPagamento = prefResp?.init_point;
+      if (!linkPagamento) {
+        return res.status(502).send({ error: "Mercado Pago não retornou o link de pagamento." });
+      }
+
+      // Salva o plano pendente sem ativar a conta (ativação ocorre automaticamente no webhook após pagamento real)
+      await db.collection("usuarios").doc(targetUid).set({
+        planoPendente: idPlanoOficial,
+        nomePlanoPendente: nomeOficial,
+        ultimoLinkPagamentoUrl: linkPagamento,
+        ultimoLinkPagamentoGeradoEm: new Date().toISOString()
+      }, { merge: true }).catch(() => {});
+
+      await db.collection("logs_atividades").add({
+        empresaId: targetUid,
+        userId: targetUid,
+        funcionarioId: decoded.uid,
+        nomeFuncionario: "Super Admin",
+        usuarioEmail: emailCliente || "Desconhecido",
+        acao: "LINK DE PAGAMENTO GERADO (ADMIN)",
+        detalhes: `Link oficial Mercado Pago gerado para ${nomeOficial} (R$ ${Number(valorOficial).toFixed(2).replace(".", ",")}) — aguardando pagamento do cliente.`,
+        dataHora: new Date().toISOString(),
+        criadoEm: new Date()
+      }).catch(() => {});
+
+      return res.status(200).send({
+        link: linkPagamento,
+        preferenceId: prefResp.id || null,
+        planoId: idPlanoOficial,
+        planoNome: nomeOficial,
+        valor: Number(valorOficial),
+        expiraEm,
+        targetUid
+      });
+    } catch (err) {
+      console.error("Erro em gerarLinkPagamentoAdmin:", err);
+      return res.status(500).send({ error: "Erro ao gerar link de pagamento no Mercado Pago.", details: err.message });
     }
   });
 });

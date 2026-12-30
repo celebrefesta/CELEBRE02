@@ -615,6 +615,9 @@ const ControleGeral = () => {
   const [enviandoAvisoInatividade, setEnviandoAvisoInatividade] = useState(false);
   const [mostrarControlesAvancadosAssinatura, setMostrarControlesAvancadosAssinatura] = useState(false);
   const [mostrarDadosCadastraisEdicao, setMostrarDadosCadastraisEdicao] = useState(false);
+  const [gerandoLinkPagamento, setGerandoLinkPagamento] = useState(false);
+  const [linkPagamentoGerado, setLinkPagamentoGerado] = useState(null); // { link, planoNome, valor, expiraEm }
+  const [linkPagamentoCopiado, setLinkPagamentoCopiado] = useState(false);
   const [unificando, setUnificando] = useState(false);
   const [duplicatasDetectadas, setDuplicatasDetectadas] = useState([]);
 
@@ -1305,7 +1308,66 @@ const ControleGeral = () => {
     });
     setMostrarControlesAvancadosAssinatura(false);
     setMostrarDadosCadastraisEdicao(false);
+    setLinkPagamentoGerado(null);
+    setLinkPagamentoCopiado(false);
     setModalAberto(true);
+  };
+
+  // 🔗 GERAR LINK DE PAGAMENTO OFICIAL MERCADO PAGO (CHECKOUT PRO — PIX, CARTÃO E BOLETO)
+  const handleGerarLinkPagamentoCliente = async () => {
+    if (!membroEdicao?.uid) return;
+    if (!membroEdicao.planoId) {
+      alert("Selecione qual plano deseja cobrar (Básico, Premium ou Plus) antes de gerar o link.");
+      return;
+    }
+    setGerandoLinkPagamento(true);
+    setLinkPagamentoCopiado(false);
+    try {
+      const headers = await obterAuthHeaders();
+      const resp = await fetch('https://us-central1-celebre-9f5c9.cloudfunctions.net/gerarLinkPagamentoAdmin', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          userId: membroEdicao.uid,
+          planoId: membroEdicao.planoId
+        })
+      });
+      const dados = await resp.json().catch(() => ({}));
+      if (!resp.ok || !dados.link) {
+        throw new Error(dados.error || dados.details || `Erro HTTP ${resp.status}`);
+      }
+      setLinkPagamentoGerado({
+        link: dados.link,
+        planoNome: dados.planoNome || resolverPlanoOption(membroEdicao.planoId)?.nome || membroEdicao.planoId,
+        valor: dados.valor,
+        expiraEm: dados.expiraEm
+      });
+    } catch (err) {
+      console.error("Erro ao gerar link de pagamento:", err);
+      alert(`Não foi possível gerar o link de pagamento: ${err.message}`);
+    } finally {
+      setGerandoLinkPagamento(false);
+    }
+  };
+
+  const handleCopiarLinkPagamento = () => {
+    if (!linkPagamentoGerado?.link) return;
+    navigator.clipboard.writeText(linkPagamentoGerado.link).then(() => {
+      setLinkPagamentoCopiado(true);
+      setTimeout(() => setLinkPagamentoCopiado(false), 2600);
+    }).catch(() => {});
+  };
+
+  const handleEnviarLinkPagamentoWhatsApp = () => {
+    if (!linkPagamentoGerado?.link || !membroEdicao) return;
+    const nome = membroEdicao.nomeExibicao || membroEdicao.nomeCompleto || 'Cliente';
+    const valorFmt = Number(linkPagamentoGerado.valor || 0).toFixed(2).replace('.', ',');
+    const msg = `Olá ${nome}, tudo bem? Segue o link oficial e seguro do Mercado Pago para ativar sua assinatura do *Celebre Festa* (${linkPagamentoGerado.planoNome} · R$ ${valorFmt}):\n\n${linkPagamentoGerado.link}\n\nVocê pode pagar via *PIX*, *Cartão de Crédito* ou *Boleto*. Assim que o pagamento for confirmado, seu acesso é liberado automaticamente! ✨`;
+    const tel = String(membroEdicao.telefone || '').replace(/\D/g, '');
+    const urlZap = tel
+      ? `https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(urlZap, '_blank', 'noopener,noreferrer');
   };
 
   // 🔄 SINCRONIZAR ACESSO: Propaga dados financeiros para TODOS os documentos do mesmo e-mail
@@ -4593,6 +4655,64 @@ const ControleGeral = () => {
                                           onChange={e => setMembroEdicao({ ...membroEdicao, dataProximaCobranca: e.target.value })}
                                         />
                                       </div>
+                                    </div>
+
+                                    {/* 🔗 GERADOR DE LINK OFICIAL DE PAGAMENTO MERCADO PAGO (PIX / CARTÃO / BOLETO) */}
+                                    <div className="cg-paylink-box">
+                                      <div className="cg-paylink-top">
+                                        <div className="cg-paylink-info">
+                                          <strong><i className="fas fa-link"></i> Link de Cobrança Mercado Pago</strong>
+                                          <small>Envie para o cliente pagar via PIX, Cartão ou Boleto (liberação automática).</small>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          className="cg-btn-gen-paylink"
+                                          onClick={handleGerarLinkPagamentoCliente}
+                                          disabled={gerandoLinkPagamento || !membroEdicao.planoId}
+                                          title="Gera um link oficial do Mercado Pago para o plano selecionado acima"
+                                        >
+                                          {gerandoLinkPagamento ? (
+                                            <><i className="fas fa-spinner fa-spin"></i> Gerando...</>
+                                          ) : (
+                                            <><i className="fas fa-bolt"></i> {linkPagamentoGerado ? 'Gerar Novo Link' : 'Gerar Link'}</>
+                                          )}
+                                        </button>
+                                      </div>
+
+                                      {linkPagamentoGerado && (
+                                        <div className="cg-paylink-result">
+                                          <div className="cg-paylink-url-row">
+                                            <span className="cg-paylink-meta-tag">
+                                              {linkPagamentoGerado.planoNome} · R$ {Number(linkPagamentoGerado.valor || 0).toFixed(2).replace('.', ',')}
+                                            </span>
+                                            <input
+                                              type="text"
+                                              readOnly
+                                              className="cg-paylink-input"
+                                              value={linkPagamentoGerado.link}
+                                              onFocus={e => e.target.select()}
+                                            />
+                                          </div>
+                                          <div className="cg-paylink-actions">
+                                            <button type="button" className="cg-pl-btn" onClick={handleCopiarLinkPagamento}>
+                                              <i className={`fas ${linkPagamentoCopiado ? 'fa-check' : 'fa-copy'}`}></i>
+                                              {linkPagamentoCopiado ? 'Copiado!' : 'Copiar Link'}
+                                            </button>
+                                            <button type="button" className="cg-pl-btn zap" onClick={handleEnviarLinkPagamentoWhatsApp}>
+                                              <i className="fab fa-whatsapp"></i> Enviar no WhatsApp
+                                            </button>
+                                            <a
+                                              href={linkPagamentoGerado.link}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="cg-pl-btn"
+                                              title="Abrir link do Mercado Pago em nova guia"
+                                            >
+                                              <i className="fas fa-external-link-alt"></i>
+                                            </a>
+                                          </div>
+                                        </div>
+                                      )}
                                     </div>
                                   </div>
                                 )}
