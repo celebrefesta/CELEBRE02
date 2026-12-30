@@ -1334,7 +1334,8 @@ const ControleGeral = () => {
       });
       const dados = await resp.json().catch(() => ({}));
       if (!resp.ok || !dados.link) {
-        throw new Error(dados.error || dados.details || `Erro HTTP ${resp.status}`);
+        const detalhe = dados.details ? ` (${dados.details})` : '';
+        throw new Error(`${dados.error || `Erro HTTP ${resp.status}`}${detalhe}`);
       }
       setLinkPagamentoGerado({
         link: dados.link,

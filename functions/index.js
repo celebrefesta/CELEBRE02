@@ -157,9 +157,15 @@ async function resolverPrecoPlanoOficial(planoIdRaw, cupomRaw, userData) {
     const planoSnap = await db.collection("planos").doc(planoId).get();
     if (planoSnap.exists) {
       const p = planoSnap.data();
-      const precoBanco = Number(p.preco ?? p.valor ?? p.precoMensal);
+      const rawPreco = p.preco ?? p.valor ?? p.precoMensal;
+      let precoStr = typeof rawPreco === "number" ? String(rawPreco) : String(rawPreco || "").trim();
+      precoStr = precoStr.replace(/[^0-9.,]/g, "");
+      if (precoStr.includes(",")) {
+        precoStr = precoStr.replace(/\./g, "").replace(",", ".");
+      }
+      const precoBanco = Number(precoStr);
       if (!isNaN(precoBanco) && precoBanco > 0) {
-        valorOficial = precoBanco;
+        valorOficial = Number(precoBanco.toFixed(2));
         nomeOficial = p.nome || planoId;
       }
     }
@@ -3041,45 +3047,57 @@ exports.gerarLinkPagamentoAdmin = functions.https.onRequest({ secrets: [MERCADOP
       const emailCliente = String(targetData.email || uData.email || "").trim().toLowerCase();
       const nomeCliente = String(targetData.nomeExibicao || targetData.nomeCompleto || "Cliente Celebre").trim();
 
-      const expiraEm = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      // Formata data com fuso -03:00 exigido pela API Checkout Pro do Mercado Pago
+      const formatarDataMpBrt = (dateObj) => {
+        const brtMs = dateObj.getTime() - 3 * 60 * 60 * 1000;
+        return new Date(brtMs).toISOString().replace("Z", "-03:00");
+      };
+      const agoraDate = new Date();
+      const expiraDate = new Date(agoraDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const expiraEm = expiraDate.toISOString();
+
+      const prefBody = {
+        items: [
+          {
+            id: String(idPlanoOficial),
+            title: `Assinatura Celebre - ${nomeOficial}`,
+            description: `Acesso oficial ao sistema Celebre (${nomeOficial})`,
+            quantity: 1,
+            currency_id: "BRL",
+            unit_price: Number(Number(valorOficial).toFixed(2))
+          }
+        ],
+        external_reference: targetUid,
+        metadata: {
+          user_id: targetUid,
+          plano_id: idPlanoOficial,
+          plano_nome: nomeOficial,
+          origem: "link_admin"
+        },
+        notification_url: "https://webhookmercadopago-yfhz7t44jq-uc.a.run.app",
+        back_urls: {
+          success: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=aprovado",
+          pending: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=pendente",
+          failure: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=falha"
+        },
+        auto_return: "approved",
+        statement_descriptor: "CELEBREFESTA",
+        expires: true,
+        expiration_date_from: formatarDataMpBrt(agoraDate),
+        expiration_date_to: formatarDataMpBrt(expiraDate)
+      };
+
+      // Só envia payer.email se for válido e diferente do e-mail da conta vendedora
+      if (emailCliente && emailCliente.includes("@") && emailCliente !== SUPER_ADMIN_EMAIL) {
+        prefBody.payer = {
+          email: emailCliente,
+          name: nomeCliente
+        };
+      }
 
       const mpClient = getMercadoPagoClient();
       const preferenceClient = new Preference(mpClient);
-      const prefResp = await preferenceClient.create({
-        body: {
-          items: [
-            {
-              id: idPlanoOficial,
-              title: `Assinatura Celebre - ${nomeOficial}`,
-              description: `Acesso oficial ao sistema Celebre (${nomeOficial})`,
-              quantity: 1,
-              currency_id: "BRL",
-              unit_price: Number(valorOficial)
-            }
-          ],
-          payer: {
-            email: emailCliente || undefined,
-            name: nomeCliente
-          },
-          external_reference: targetUid,
-          metadata: {
-            user_id: targetUid,
-            plano_id: idPlanoOficial,
-            plano_nome: nomeOficial,
-            origem: "link_admin"
-          },
-          notification_url: "https://webhookmercadopago-yfhz7t44jq-uc.a.run.app",
-          back_urls: {
-            success: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=aprovado",
-            pending: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=pendente",
-            failure: "https://celebrefesta.com.br/configuracoes?tab=assinatura&pagamento=falha"
-          },
-          auto_return: "approved",
-          statement_descriptor: "CELEBRE FESTA",
-          expires: true,
-          expiration_date_to: expiraEm
-        }
-      });
+      const prefResp = await preferenceClient.create({ body: prefBody });
 
       const linkPagamento = prefResp?.init_point;
       if (!linkPagamento) {
@@ -3116,8 +3134,12 @@ exports.gerarLinkPagamentoAdmin = functions.https.onRequest({ secrets: [MERCADOP
         targetUid
       });
     } catch (err) {
-      console.error("Erro em gerarLinkPagamentoAdmin:", err);
-      return res.status(500).send({ error: "Erro ao gerar link de pagamento no Mercado Pago.", details: err.message });
+      const mpCause = err?.cause?.[0]?.description || err?.cause?.[0]?.code || err?.message || String(err);
+      console.error("Erro em gerarLinkPagamentoAdmin:", mpCause, err);
+      return res.status(500).send({
+        error: "Erro ao gerar link de pagamento no Mercado Pago.",
+        details: String(mpCause)
+      });
     }
   });
 });
