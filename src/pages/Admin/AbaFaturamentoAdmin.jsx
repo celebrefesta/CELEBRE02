@@ -515,7 +515,7 @@ const AbaFaturamentoAdmin = ({ clientes = [], onAbrirSuporteCliente }) => {
   };
 
   return (
-    <div className="cg-faturamento-container fade-in">
+    <div className="cg-faturamento-container">
       {/* 🚀 AÇÕES PRIMÁRIAS NO HEADER SUPERIOR DO CONTROLE GERAL (DESKTOP > 900px — ZERO SALTO ENTRE ABAS) */}
       {headerSlotEl && createPortal(
         <div className="cg-fat-header-portal-actions">
