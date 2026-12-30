@@ -3015,9 +3015,11 @@ exports.gerarLinkPagamentoAdmin = functions.https.onRequest({ secrets: [MERCADOP
     }
 
     try {
-      const decoded = await requireAuth(req, res);
-      if (!decoded) return;
-      if (String(decoded.email || "").toLowerCase().trim() !== SUPER_ADMIN_EMAIL) {
+      const decoded = await verificarAuth(req);
+      if (!decoded) {
+        return res.status(401).send({ error: "Autenticação obrigatória." });
+      }
+      if (!isSuperAdminToken(decoded)) {
         return res.status(403).send({ error: "Acesso restrito ao Super Admin." });
       }
 
