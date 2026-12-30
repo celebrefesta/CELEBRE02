@@ -614,6 +614,7 @@ const ControleGeral = () => {
   const [enviandoEmailSenha, setEnviandoEmailSenha] = useState(false);
   const [enviandoAvisoInatividade, setEnviandoAvisoInatividade] = useState(false);
   const [mostrarControlesAvancadosAssinatura, setMostrarControlesAvancadosAssinatura] = useState(false);
+  const [mostrarDadosCadastraisEdicao, setMostrarDadosCadastraisEdicao] = useState(false);
   const [unificando, setUnificando] = useState(false);
   const [duplicatasDetectadas, setDuplicatasDetectadas] = useState([]);
 
@@ -1299,9 +1300,11 @@ const ControleGeral = () => {
       planoAnteriorId: planoOpt ? planoOpt.id : '',
       planoAnteriorNome: planoOpt ? planoOpt.nome : '',
       planoAnteriorEraPago: Boolean(cliente.isAssinantePago && !cliente.isCortesia),
+      observacaoAdmin: cliente.rawUserData?.observacaoAdmin || '',
       telefone: cliente.telefone || ''
     });
     setMostrarControlesAvancadosAssinatura(false);
+    setMostrarDadosCadastraisEdicao(false);
     setModalAberto(true);
   };
 
@@ -1471,7 +1474,8 @@ const ControleGeral = () => {
         ...(dataCadastroIso ? { criadoEm: dataCadastroIso } : {}),
         dataFimTeste: dataFimIso,
         dataPagamento: isCortesiaManual ? null : (membroEdicao.dataPagamento || (isPagoOuVip ? agoraIso : null)),
-        dataProximaCobranca: dataProxIso
+        dataProximaCobranca: dataProxIso,
+        observacaoAdmin: (membroEdicao.observacaoAdmin || '').trim()
       };
 
       await updateDoc(userRef, payload);
@@ -4229,7 +4233,7 @@ const ControleGeral = () => {
                     {/* TOPO DO MODAL */}
                     <div className="cg-modal-header cg-mb-edit-header">
                       <div className="cg-mb-edit-header-left">
-                        <h2><i className="fas fa-user-cog"></i> Gestão do Cliente</h2>
+                        <h2><i className="fas fa-wallet"></i> Gestão Financeira & Planos</h2>
                         <span className={`cg-mb-edit-status-pill ${modoAcesso === 'cortesia' ? 'sugestao' : modoAcesso === 'pago' ? 'oficial' : 'privado'}`}>
                           {modoAcesso === 'cortesia'
                             ? `🎁 Cortesia VIP${planoAtualOpt ? ` · ${planoAtualOpt.nome}` : ''}`
@@ -4246,12 +4250,10 @@ const ControleGeral = () => {
                     </div>
 
                     <form onSubmit={salvarEdicao} className="cg-mb-edit-form">
-                      <div className="cg-modal-body cg-client-clean-grid">
-                        
-                        {/* COLUNA ESQUERDA: IDENTIDADE + SUPORTE RÁPIDO + CONTROLE DE ACESSO */}
-                        <div className="cg-client-clean-col">
-                          {/* IDENTIDADE COMPACTA */}
-                          <div className="cg-client-identity-strip">
+                      <div className="cg-modal-body cg-client-fin-body">
+                        {/* FAIXA SUPERIOR COMPACTA: IDENTIDADE + AÇÕES DE SUPORTE (1 ÚNICA LINHA, ZERO ROLAGEM) */}
+                        <div className="cg-client-top-strip">
+                          <div className="cg-client-top-id">
                             <div className="cg-client-hero-avatar">
                               {(membroEdicao.nomeExibicao || '?')[0].toUpperCase()}
                             </div>
@@ -4261,20 +4263,34 @@ const ControleGeral = () => {
                                 {membroEdicao.isNovo && (
                                   <span className="cg-badge-novo">✨ NOVO • {membroEdicao.rotuloNovo}</span>
                                 )}
+                                {membroEdicao.nomeEmpresaEquipe && (
+                                  <span className="cg-team-owner-pill" title="Funcionário vinculado: a assinatura principal pertence à empresa titular">
+                                    <i className="fas fa-users"></i> Equipe {membroEdicao.nomeEmpresaEquipe}
+                                  </span>
+                                )}
                               </div>
-                              <span>{membroEdicao.email}</span>
+                              <div className="cg-client-sub-meta">
+                                <span>{membroEdicao.email}</span>
+                                <span>•</span>
+                                <span><i className="fas fa-lock" style={{ fontSize: '9.5px' }}></i> Cadastro {formatarDataExibicao(membroEdicao.dataCadastro)}</span>
+                                {membroEdicao.documento && membroEdicao.documento !== '—' && (
+                                  <>
+                                    <span>•</span>
+                                    <span>{membroEdicao.documento}</span>
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
 
-                          {/* BARRA COMPACTA DE SUPORTE RÁPIDO (1 LINHA LIMPA) */}
-                          <div className="cg-support-toolbar-compact">
+                          <div className="cg-client-top-actions">
                             <button
                               type="button"
                               className="cg-sup-btn primary"
                               onClick={() => entrarModoSuporte(membroEdicao)}
                               title="Entrar na conta desta empresa em Modo Suporte"
                             >
-                              <i className="fas fa-rocket"></i> Acessar Conta
+                              <i className="fas fa-rocket"></i> Acessar
                             </button>
                             <button
                               type="button"
@@ -4282,7 +4298,7 @@ const ControleGeral = () => {
                               onClick={() => handleChamarWhatsApp(membroEdicao)}
                               title="Chamar no WhatsApp"
                             >
-                              <i className="fab fa-whatsapp"></i> WhatsApp
+                              <i className="fab fa-whatsapp"></i>
                             </button>
                             <button
                               type="button"
@@ -4291,464 +4307,443 @@ const ControleGeral = () => {
                               disabled={enviandoEmailSenha}
                               title="Enviar link de redefinição de senha"
                             >
-                              <i className={`fas ${enviandoEmailSenha ? 'fa-spinner fa-spin' : 'fa-key'}`}></i> Senha
+                              <i className={`fas ${enviandoEmailSenha ? 'fa-spinner fa-spin' : 'fa-key'}`}></i>
                             </button>
                             <button
                               type="button"
                               className="cg-sup-btn violet"
                               onClick={handleSincronizarAcesso}
                               disabled={salvando}
-                              title="Propagar status para contas duplicadas com mesmo e-mail"
+                              title="Sincronizar acesso entre contas duplicadas do mesmo e-mail"
                             >
-                              <i className="fas fa-sync-alt"></i> Sincronizar
+                              <i className="fas fa-sync-alt"></i>
                             </button>
                           </div>
+                        </div>
 
-                          {/* GESTÃO DE CONTA SUSPENSA OU CONTROLE CLARO DE ASSINATURA */}
-                          {ehSuspensoModal ? (
-                            <div className="cg-suspended-management-card">
-                              <div className="cg-suspended-card-header">
-                                <div className="cg-suspended-card-header-left">
-                                  <i className="fas fa-pause-circle"></i>
-                                  <h3>Gestão de Conta Suspensa</h3>
-                                </div>
-                                <span className="cg-suspended-badge-timer">
-                                  <i className="fas fa-clock"></i> 6 Meses Inativo
-                                </span>
-                              </div>
-
-                              <p className="cg-suspended-card-desc">
-                                Conta suspensa por inatividade prolongada (180+ dias). Os dados continuam preservados temporariamente.
-                              </p>
-
-                              {membroEdicao.ultimoAvisoInatividade && (
-                                <div className="cg-client-info-chip">
-                                  <i className="fas fa-paper-plane"></i>
-                                  Aviso enviado em {formatarDataExibicao(membroEdicao.ultimoAvisoInatividade)}
-                                </div>
-                              )}
-
-                              <div className="cg-suspended-actions-list">
-                                <div className="cg-suspended-plan-picker">
-                                  <div className="cg-suspended-plan-label">
-                                    <span><i className="fas fa-gift" style={{ color: '#9333ea' }}></i> Reativar com Cortesia VIP (30 dias):</span>
+                        {/* CORPO PRINCIPAL EM 2 COLUNAS EQUILIBRADAS (100% FINANCEIRO & PLANOS · ZERO ESPAÇO VAZIO) */}
+                        <div className="cg-client-fin-grid">
+                          {/* COLUNA ESQUERDA: MODALIDADE DE ACESSO & ESCOLHA DE PLANO */}
+                          <div className="cg-client-fin-col">
+                            {ehSuspensoModal ? (
+                              <div className="cg-suspended-management-card">
+                                <div className="cg-suspended-card-header">
+                                  <div className="cg-suspended-card-header-left">
+                                    <i className="fas fa-pause-circle"></i>
+                                    <h3>Gestão de Conta Suspensa</h3>
                                   </div>
-                                  <select
-                                    value={membroEdicao.planoId || opcoesPlanosAdmin[0]?.id || 'plano_basico'}
-                                    onChange={e => setMembroEdicao({ ...membroEdicao, planoId: e.target.value })}
-                                    className="cg-select-plano-reativacao"
-                                  >
-                                    {opcoesPlanosAdmin.map(p => (
-                                      <option key={p.id} value={p.id}>
-                                        {p.nome}{p.preco ? ` (R$ ${p.preco}/mês)` : ''}
-                                      </option>
-                                    ))}
-                                  </select>
+                                  <span className="cg-suspended-badge-timer">
+                                    <i className="fas fa-clock"></i> 6 Meses Inativo
+                                  </span>
+                                </div>
+
+                                <p className="cg-suspended-card-desc">
+                                  Conta suspensa por inatividade prolongada (180+ dias). Os dados continuam preservados temporariamente.
+                                </p>
+
+                                {membroEdicao.ultimoAvisoInatividade && (
+                                  <div className="cg-client-info-chip">
+                                    <i className="fas fa-paper-plane"></i>
+                                    Aviso enviado em {formatarDataExibicao(membroEdicao.ultimoAvisoInatividade)}
+                                  </div>
+                                )}
+
+                                <div className="cg-suspended-actions-list">
+                                  <div className="cg-suspended-plan-picker">
+                                    <div className="cg-suspended-plan-label">
+                                      <span><i className="fas fa-gift" style={{ color: '#9333ea' }}></i> Reativar com Cortesia VIP (30 dias):</span>
+                                    </div>
+                                    <select
+                                      value={membroEdicao.planoId || opcoesPlanosAdmin[0]?.id || 'plano_basico'}
+                                      onChange={e => setMembroEdicao({ ...membroEdicao, planoId: e.target.value })}
+                                      className="cg-select-plano-reativacao"
+                                    >
+                                      {opcoesPlanosAdmin.map(p => (
+                                        <option key={p.id} value={p.id}>
+                                          {p.nome}{p.preco ? ` (R$ ${p.preco}/mês)` : ''}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <button
+                                      type="button"
+                                      className="cg-btn-suspended-action reactivate-vip"
+                                      onClick={handleReativarComPlanoPago}
+                                      disabled={salvando}
+                                    >
+                                      <i className="fas fa-gift"></i>
+                                      <div className="cg-action-texts">
+                                        <strong>Reativar com Cortesia VIP (30 dias)</strong>
+                                        <small>Remove suspensão e libera acesso no plano acima sem cobrança</small>
+                                      </div>
+                                    </button>
+                                  </div>
+
                                   <button
                                     type="button"
-                                    className="cg-btn-suspended-action reactivate-vip"
-                                    onClick={handleReativarComPlanoPago}
+                                    className="cg-btn-suspended-action reactivate"
+                                    onClick={handleReativarContaSuspensa}
                                     disabled={salvando}
                                   >
-                                    <i className="fas fa-gift"></i>
+                                    <i className="fas fa-redo-alt"></i>
                                     <div className="cg-action-texts">
-                                      <strong>Reativar com Cortesia VIP (30 dias)</strong>
-                                      <small>Remove suspensão e libera acesso no plano acima sem cobrança</small>
+                                      <strong>Reativar com Degustação (+7 Dias)</strong>
+                                      <small>Restaura status ativo com 7 dias de avaliação</small>
+                                    </div>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="cg-btn-suspended-action notify"
+                                    onClick={handleEnviarAvisoSuspensao}
+                                    disabled={enviandoAvisoInatividade}
+                                  >
+                                    <i className={`fas ${enviandoAvisoInatividade ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`}></i>
+                                    <div className="cg-action-texts">
+                                      <strong>{enviandoAvisoInatividade ? 'Enviando E-mail...' : 'Enviar E-mail de Aviso de Suspensão'}</strong>
+                                      <small>Aviso oficial de carência de 30 dias antes da exclusão</small>
+                                    </div>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="cg-btn-suspended-action delete"
+                                    onClick={handleExcluirDefinitivoModal}
+                                  >
+                                    <i className="fas fa-trash-alt"></i>
+                                    <div className="cg-action-texts">
+                                      <strong>Excluir Definitivamente</strong>
+                                      <small>Remove autenticação e dados mantendo cartório anti-burla</small>
                                     </div>
                                   </button>
                                 </div>
-
-                                <button
-                                  type="button"
-                                  className="cg-btn-suspended-action reactivate"
-                                  onClick={handleReativarContaSuspensa}
-                                  disabled={salvando}
-                                >
-                                  <i className="fas fa-redo-alt"></i>
-                                  <div className="cg-action-texts">
-                                    <strong>Reativar com Degustação (+7 Dias)</strong>
-                                    <small>Restaura status ativo com 7 dias de avaliação</small>
-                                  </div>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  className="cg-btn-suspended-action notify"
-                                  onClick={handleEnviarAvisoSuspensao}
-                                  disabled={enviandoAvisoInatividade}
-                                >
-                                  <i className={`fas ${enviandoAvisoInatividade ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`}></i>
-                                  <div className="cg-action-texts">
-                                    <strong>{enviandoAvisoInatividade ? 'Enviando E-mail...' : 'Enviar E-mail de Aviso de Suspensão'}</strong>
-                                    <small>Aviso oficial de carência de 30 dias antes da exclusão</small>
-                                  </div>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  className="cg-btn-suspended-action delete"
-                                  onClick={handleExcluirDefinitivoModal}
-                                >
-                                  <i className="fas fa-trash-alt"></i>
-                                  <div className="cg-action-texts">
-                                    <strong>Excluir Definitivamente</strong>
-                                    <small>Remove autenticação e dados mantendo cartório anti-burla</small>
-                                  </div>
-                                </button>
                               </div>
-                            </div>
-                          ) : (
-                            <div className="cg-access-control-card">
-                              <div className="cg-access-card-head">
-                                <h3><i className="fas fa-shield-alt"></i> Modalidade de Acesso</h3>
-                                <span>Escolha como esta empresa acessa o Celebre</span>
-                              </div>
+                            ) : (
+                              <div className="cg-access-control-card cg-equal-card">
+                                <div className="cg-access-card-head">
+                                  <h3><i className="fas fa-shield-alt"></i> Plano & Liberação Financeira</h3>
+                                  <span>Selecione a modalidade</span>
+                                </div>
 
-                              {/* 4 MODOS CLAROS E MUTUAMENTE EXCLUSIVOS */}
-                              <div className="cg-access-modes-grid">
-                                <button
-                                  type="button"
-                                  className={`cg-mode-btn cortesia ${modoAcesso === 'cortesia' ? 'active' : ''}`}
-                                  onClick={aplicarPresetVip}
-                                >
-                                  <i className="fas fa-gift"></i>
-                                  <strong>Cortesia VIP</strong>
-                                  <small>Presente · R$ 0</small>
-                                </button>
+                                <div className="cg-access-modes-grid">
+                                  <button
+                                    type="button"
+                                    className={`cg-mode-btn cortesia ${modoAcesso === 'cortesia' ? 'active' : ''}`}
+                                    onClick={aplicarPresetVip}
+                                  >
+                                    <i className="fas fa-gift"></i>
+                                    <strong>Cortesia VIP</strong>
+                                    <small>Presente · R$ 0</small>
+                                  </button>
 
-                                <button
-                                  type="button"
-                                  className={`cg-mode-btn pago ${modoAcesso === 'pago' ? 'active' : ''}`}
-                                  onClick={aplicarPresetPago}
-                                >
-                                  <i className="fas fa-check-circle"></i>
-                                  <strong>Pagante Real</strong>
-                                  <small>PIX / Cartão</small>
-                                </button>
+                                  <button
+                                    type="button"
+                                    className={`cg-mode-btn pago ${modoAcesso === 'pago' ? 'active' : ''}`}
+                                    onClick={aplicarPresetPago}
+                                  >
+                                    <i className="fas fa-check-circle"></i>
+                                    <strong>Pagante Real</strong>
+                                    <small>PIX / Cartão</small>
+                                  </button>
 
-                                <button
-                                  type="button"
-                                  className={`cg-mode-btn teste ${modoAcesso === 'teste' ? 'active' : ''}`}
-                                  onClick={aplicarPresetTeste}
-                                >
-                                  <i className="fas fa-hourglass-half"></i>
-                                  <strong>Em Teste</strong>
-                                  <small>Degustação</small>
-                                </button>
+                                  <button
+                                    type="button"
+                                    className={`cg-mode-btn teste ${modoAcesso === 'teste' ? 'active' : ''}`}
+                                    onClick={aplicarPresetTeste}
+                                  >
+                                    <i className="fas fa-hourglass-half"></i>
+                                    <strong>Em Teste</strong>
+                                    <small>Degustação</small>
+                                  </button>
 
-                                <button
-                                  type="button"
-                                  className={`cg-mode-btn bloqueado ${modoAcesso === 'bloqueado' ? 'active' : ''}`}
-                                  onClick={aplicarPresetBloquear}
-                                >
-                                  <i className="fas fa-ban"></i>
-                                  <strong>Bloqueado</strong>
-                                  <small>Sem acesso</small>
-                                </button>
-                              </div>
+                                  <button
+                                    type="button"
+                                    className={`cg-mode-btn bloqueado ${modoAcesso === 'bloqueado' ? 'active' : ''}`}
+                                    onClick={aplicarPresetBloquear}
+                                  >
+                                    <i className="fas fa-ban"></i>
+                                    <strong>Bloqueado</strong>
+                                    <small>Sem acesso</small>
+                                  </button>
+                                </div>
 
-                              {/* PAINEL CONTEXTUAL 1: CORTESIA VIP */}
-                              {modoAcesso === 'cortesia' && (
-                                <div className="cg-mode-detail-panel cortesia">
-                                  <div className="cg-mode-detail-title">
-                                    <span>1. Qual plano oferecer na Cortesia?</span>
-                                    {membroEdicao.planoAnteriorId && (
-                                      <button
-                                        type="button"
-                                        className={`cg-keep-prev-plan-chip ${membroEdicao.planoId === membroEdicao.planoAnteriorId ? 'active' : ''}`}
-                                        onClick={() => setMembroEdicao({ ...membroEdicao, planoId: membroEdicao.planoAnteriorId })}
-                                        title="Manter exatamente o plano que o cliente já usava anteriormente"
-                                      >
-                                        <i className="fas fa-history"></i> Manter anterior ({membroEdicao.planoAnteriorNome})
-                                      </button>
+                                {modoAcesso === 'cortesia' && (
+                                  <div className="cg-mode-detail-panel cortesia">
+                                    <div className="cg-mode-detail-title">
+                                      <span>1. Qual plano oferecer na Cortesia?</span>
+                                      {membroEdicao.planoAnteriorId && (
+                                        <button
+                                          type="button"
+                                          className={`cg-keep-prev-plan-chip ${membroEdicao.planoId === membroEdicao.planoAnteriorId ? 'active' : ''}`}
+                                          onClick={() => setMembroEdicao({ ...membroEdicao, planoId: membroEdicao.planoAnteriorId })}
+                                        >
+                                          <i className="fas fa-history"></i> Manter anterior ({membroEdicao.planoAnteriorNome})
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    {!membroEdicao.planoId && (
+                                      <div className="cg-plan-pick-alert">
+                                        <i className="fas fa-hand-pointer"></i> Escolha abaixo qual plano deseja oferecer como presente:
+                                      </div>
                                     )}
-                                  </div>
 
-                                  {!membroEdicao.planoId && (
-                                    <div className="cg-plan-pick-alert">
-                                      <i className="fas fa-hand-pointer"></i> Selecione abaixo qual plano deseja liberar como presente:
-                                    </div>
-                                  )}
-
-                                  <div className="cg-plan-cards-picker">
-                                    {opcoesPlanosAdmin.map(p => {
-                                      const ativo = membroEdicao.planoId === p.id;
-                                      const eraAnterior = membroEdicao.planoAnteriorId === p.id;
-                                      return (
-                                        <button
-                                          key={p.id}
-                                          type="button"
-                                          className={`cg-plan-pick-card ${ativo ? 'active cortesia' : ''}`}
-                                          onClick={() => setMembroEdicao({ ...membroEdicao, planoId: p.id })}
-                                        >
-                                          <div className="cg-plan-pick-top">
-                                            <strong>{p.nome}</strong>
-                                            {eraAnterior && <span className="cg-plan-prev-tag">Anterior</span>}
-                                          </div>
-                                          <span className="cg-plan-pick-price">
-                                            {ativo ? '🎁 R$ 0,00 (Cortesia)' : (p.preco ? `Ref. R$ ${p.preco}/mês` : 'Selecionar')}
-                                          </span>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-
-                                  <div className="cg-mode-duration-row">
-                                    <div className="cg-form-group" style={{ flex: 1, margin: 0 }}>
-                                      <label>2. Cortesia válida até:</label>
-                                      <input
-                                        type="date"
-                                        className="cg-form-input"
-                                        value={formatarDataParaInput(membroEdicao.dataProximaCobranca)}
-                                        onChange={e => setMembroEdicao({ ...membroEdicao, dataProximaCobranca: e.target.value })}
-                                      />
-                                    </div>
-                                    <div className="cg-duration-pills-col">
-                                      <label>Atalhos:</label>
-                                      <div className="cg-duration-pills">
-                                        {[15, 30, 60, 90].map(d => (
+                                    <div className="cg-plan-cards-picker">
+                                      {opcoesPlanosAdmin.map(p => {
+                                        const ativo = membroEdicao.planoId === p.id;
+                                        const eraAnterior = membroEdicao.planoAnteriorId === p.id;
+                                        return (
                                           <button
-                                            key={d}
+                                            key={p.id}
                                             type="button"
-                                            className="cg-dur-pill"
-                                            onClick={() => aplicarDuracaoCortesia(d)}
+                                            className={`cg-plan-pick-card ${ativo ? 'active cortesia' : ''}`}
+                                            onClick={() => setMembroEdicao({ ...membroEdicao, planoId: p.id })}
                                           >
-                                            {d}d
+                                            <div className="cg-plan-pick-top">
+                                              <strong>{p.nome}</strong>
+                                              {eraAnterior && <span className="cg-plan-prev-tag">Anterior</span>}
+                                            </div>
+                                            <span className="cg-plan-pick-price">
+                                              {ativo ? '🎁 R$ 0,00 (Cortesia)' : (p.preco ? `Ref. R$ ${p.preco}/mês` : 'Selecionar')}
+                                            </span>
                                           </button>
-                                        ))}
+                                        );
+                                      })}
+                                    </div>
+
+                                    <div className="cg-mode-duration-row">
+                                      <div className="cg-form-group" style={{ flex: 1, margin: 0 }}>
+                                        <label>2. Cortesia válida até:</label>
+                                        <input
+                                          type="date"
+                                          className="cg-form-input"
+                                          value={formatarDataParaInput(membroEdicao.dataProximaCobranca)}
+                                          onChange={e => setMembroEdicao({ ...membroEdicao, dataProximaCobranca: e.target.value })}
+                                        />
+                                      </div>
+                                      <div className="cg-duration-pills-col">
+                                        <label>Atalhos:</label>
+                                        <div className="cg-duration-pills">
+                                          {[15, 30, 60, 90].map(d => (
+                                            <button
+                                              key={d}
+                                              type="button"
+                                              className="cg-dur-pill"
+                                              onClick={() => aplicarDuracaoCortesia(d)}
+                                            >
+                                              {d}d
+                                            </button>
+                                          ))}
+                                        </div>
                                       </div>
                                     </div>
                                   </div>
-                                </div>
-                              )}
+                                )}
 
-                              {/* PAINEL CONTEXTUAL 2: PAGANTE REAL */}
-                              {modoAcesso === 'pago' && (
-                                <div className="cg-mode-detail-panel pago">
-                                  <div className="cg-mode-detail-title">
-                                    <span>1. Plano Contratado (Pagante Real)</span>
-                                  </div>
+                                {modoAcesso === 'pago' && (
+                                  <div className="cg-mode-detail-panel pago">
+                                    <div className="cg-mode-detail-title">
+                                      <span>1. Plano Contratado (Pagante Real)</span>
+                                    </div>
 
-                                  <div className="cg-plan-cards-picker">
-                                    {opcoesPlanosAdmin.map(p => {
-                                      const ativo = membroEdicao.planoId === p.id;
-                                      const precoNum = p.preco ? Number(String(p.preco).replace(',', '.')) || 0 : 0;
-                                      return (
-                                        <button
-                                          key={p.id}
-                                          type="button"
-                                          className={`cg-plan-pick-card ${ativo ? 'active pago' : ''}`}
-                                          onClick={() => setMembroEdicao({
-                                            ...membroEdicao,
-                                            planoId: p.id,
-                                            valorAssinatura: precoNum > 0 ? precoNum : membroEdicao.valorAssinatura
-                                          })}
+                                    <div className="cg-plan-cards-picker">
+                                      {opcoesPlanosAdmin.map(p => {
+                                        const ativo = membroEdicao.planoId === p.id;
+                                        const precoNum = p.preco ? Number(String(p.preco).replace(',', '.')) || 0 : 0;
+                                        return (
+                                          <button
+                                            key={p.id}
+                                            type="button"
+                                            className={`cg-plan-pick-card ${ativo ? 'active pago' : ''}`}
+                                            onClick={() => setMembroEdicao({
+                                              ...membroEdicao,
+                                              planoId: p.id,
+                                              valorAssinatura: precoNum > 0 ? precoNum : membroEdicao.valorAssinatura
+                                            })}
+                                          >
+                                            <div className="cg-plan-pick-top">
+                                              <strong>{p.nome}</strong>
+                                            </div>
+                                            <span className="cg-plan-pick-price">
+                                              {p.preco ? `R$ ${p.preco}/mês` : 'Ativo'}
+                                            </span>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+
+                                    <div className="cg-form-row-2" style={{ marginTop: '6px' }}>
+                                      <div className="cg-form-group" style={{ margin: 0 }}>
+                                        <label>Forma de Pagamento</label>
+                                        <select
+                                          className="cg-form-select"
+                                          value={membroEdicao.metodoPagamento && membroEdicao.metodoPagamento !== 'Cortesia' ? membroEdicao.metodoPagamento : 'PIX'}
+                                          onChange={e => setMembroEdicao({ ...membroEdicao, metodoPagamento: e.target.value })}
                                         >
-                                          <div className="cg-plan-pick-top">
-                                            <strong>{p.nome}</strong>
-                                          </div>
-                                          <span className="cg-plan-pick-price">
-                                            {p.preco ? `R$ ${p.preco}/mês` : 'Ativo'}
-                                          </span>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-
-                                  <div className="cg-form-row-2" style={{ marginTop: '10px' }}>
-                                    <div className="cg-form-group" style={{ margin: 0 }}>
-                                      <label>Forma de Pagamento</label>
-                                      <select
-                                        className="cg-form-select"
-                                        value={membroEdicao.metodoPagamento && membroEdicao.metodoPagamento !== 'Cortesia' ? membroEdicao.metodoPagamento : 'PIX'}
-                                        onChange={e => setMembroEdicao({ ...membroEdicao, metodoPagamento: e.target.value })}
-                                      >
-                                        <option value="PIX">PIX</option>
-                                        <option value="Cartão de Crédito">Cartão de Crédito</option>
-                                        <option value="Boleto Bancário">Boleto Bancário</option>
-                                      </select>
-                                    </div>
-                                    <div className="cg-form-group" style={{ margin: 0 }}>
-                                      <label>Próxima Cobrança / Vigência</label>
-                                      <input
-                                        type="date"
-                                        className="cg-form-input"
-                                        value={formatarDataParaInput(membroEdicao.dataProximaCobranca)}
-                                        onChange={e => setMembroEdicao({ ...membroEdicao, dataProximaCobranca: e.target.value })}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* PAINEL CONTEXTUAL 3: PERÍODO DE TESTE */}
-                              {modoAcesso === 'teste' && (
-                                <div className="cg-mode-detail-panel teste">
-                                  <div className="cg-mode-duration-row">
-                                    <div className="cg-form-group" style={{ flex: 1, margin: 0 }}>
-                                      <label>Término do Período de Teste:</label>
-                                      <input
-                                        type="date"
-                                        className="cg-form-input"
-                                        value={formatarDataParaInput(membroEdicao.dataFimTeste)}
-                                        onChange={e => setMembroEdicao({ ...membroEdicao, dataFimTeste: e.target.value })}
-                                      />
-                                    </div>
-                                    <div className="cg-duration-pills-col">
-                                      <label>Prorrogar:</label>
-                                      <div className="cg-duration-pills">
-                                        <button type="button" className="cg-dur-pill" onClick={() => prorrogarTesteDias(7)}>+7d</button>
-                                        <button type="button" className="cg-dur-pill" onClick={() => prorrogarTesteDias(15)}>+15d</button>
-                                        <button type="button" className="cg-dur-pill" onClick={() => prorrogarTesteDias(30)}>+30d</button>
-                                        <button type="button" className="cg-dur-pill reset" onClick={resetarTesteHoje}>Hoje +7d</button>
+                                          <option value="PIX">PIX</option>
+                                          <option value="Cartão de Crédito">Cartão de Crédito</option>
+                                          <option value="Boleto Bancário">Boleto Bancário</option>
+                                        </select>
+                                      </div>
+                                      <div className="cg-form-group" style={{ margin: 0 }}>
+                                        <label>Próxima Cobrança / Vigência</label>
+                                        <input
+                                          type="date"
+                                          className="cg-form-input"
+                                          value={formatarDataParaInput(membroEdicao.dataProximaCobranca)}
+                                          onChange={e => setMembroEdicao({ ...membroEdicao, dataProximaCobranca: e.target.value })}
+                                        />
                                       </div>
                                     </div>
                                   </div>
-                                </div>
-                              )}
+                                )}
 
-                              {/* PAINEL CONTEXTUAL 4: BLOQUEADO */}
-                              {modoAcesso === 'bloqueado' && (
-                                <div className="cg-mode-detail-panel bloqueado">
-                                  <i className="fas fa-lock"></i>
-                                  <span>Esta empresa ficará bloqueada ao salvar e verá a tela de assinatura até contratar um plano ou receber nova liberação.</span>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                                {modoAcesso === 'teste' && (
+                                  <div className="cg-mode-detail-panel teste">
+                                    <div className="cg-mode-duration-row">
+                                      <div className="cg-form-group" style={{ flex: 1, margin: 0 }}>
+                                        <label>Término do Período de Teste:</label>
+                                        <input
+                                          type="date"
+                                          className="cg-form-input"
+                                          value={formatarDataParaInput(membroEdicao.dataFimTeste)}
+                                          onChange={e => setMembroEdicao({ ...membroEdicao, dataFimTeste: e.target.value })}
+                                        />
+                                      </div>
+                                      <div className="cg-duration-pills-col">
+                                        <label>Prorrogar:</label>
+                                        <div className="cg-duration-pills">
+                                          <button type="button" className="cg-dur-pill" onClick={() => prorrogarTesteDias(7)}>+7d</button>
+                                          <button type="button" className="cg-dur-pill" onClick={() => prorrogarTesteDias(15)}>+15d</button>
+                                          <button type="button" className="cg-dur-pill" onClick={() => prorrogarTesteDias(30)}>+30d</button>
+                                          <button type="button" className="cg-dur-pill reset" onClick={resetarTesteHoje}>Hoje +7d</button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
 
-                        {/* COLUNA DIREITA: DADOS CADASTRAIS + DATA INALTERÁVEL + RESUMO FINAL */}
-                        <div className="cg-client-clean-col">
-                          <div className="cg-right-section-card">
-                            <div className="cg-form-section-title">
-                              <i className="fas fa-id-card"></i> Dados Cadastrais & Contato
-                            </div>
-
-                            <div className="cg-form-grid">
-                              <div className="cg-form-group">
-                                <label>Nome Fantasia / Empresa</label>
-                                <input
-                                  type="text"
-                                  value={membroEdicao.nomeExibicao || ''}
-                                  onChange={e => setMembroEdicao({ ...membroEdicao, nomeExibicao: e.target.value })}
-                                  required
-                                />
+                                {modoAcesso === 'bloqueado' && (
+                                  <div className="cg-mode-detail-panel bloqueado">
+                                    <i className="fas fa-lock"></i>
+                                    <span>Esta empresa ficará bloqueada ao salvar e verá a tela de assinatura até contratar um plano ou receber nova liberação.</span>
+                                  </div>
+                                )}
                               </div>
-
-                              <div className="cg-form-group">
-                                <label>Razão Social / Nome Completo</label>
-                                <input
-                                  type="text"
-                                  value={membroEdicao.nomeCompleto || ''}
-                                  onChange={e => setMembroEdicao({ ...membroEdicao, nomeCompleto: e.target.value })}
-                                  required
-                                />
-                              </div>
-
-                              <div className="cg-form-group">
-                                <label>E-mail do Proprietário</label>
-                                <input
-                                  type="email"
-                                  value={membroEdicao.email || ''}
-                                  onChange={e => setMembroEdicao({ ...membroEdicao, email: e.target.value })}
-                                  required
-                                />
-                              </div>
-
-                              <div className="cg-form-group">
-                                <label>Telefone / WhatsApp</label>
-                                <input
-                                  type="text"
-                                  placeholder="(00) 00000-0000"
-                                  value={membroEdicao.telefone || ''}
-                                  onChange={e => setMembroEdicao({ ...membroEdicao, telefone: e.target.value })}
-                                />
-                              </div>
-
-                              <div className="cg-form-group">
-                                <label>CPF ou CNPJ</label>
-                                <input
-                                  type="text"
-                                  value={membroEdicao.documento || ''}
-                                  onChange={e => setMembroEdicao({ ...membroEdicao, documento: e.target.value })}
-                                />
-                              </div>
-
-                              <div className="cg-form-group">
-                                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                                  <span>Data de Cadastro</span>
-                                  <span className="cg-lock-pill-mini">
-                                    <i className="fas fa-lock"></i> Inalterável
-                                  </span>
-                                </label>
-                                <input
-                                  type="date"
-                                  value={formatarDataParaInput(membroEdicao.dataCadastro)}
-                                  readOnly
-                                  disabled
-                                  className="cg-input-locked"
-                                  title="Data permanente do 1º cadastro (vinculada ao E-mail e CPF/CNPJ). Inalterável."
-                                />
-                              </div>
-                            </div>
+                            )}
                           </div>
 
-                          {/* RESUMO CRISTALINO DO QUE SERÁ SALVO */}
-                          <div className={`cg-save-summary-card mode-${modoAcesso}`}>
-                            <div className="cg-save-summary-head">
-                              <i className={`fas ${modoAcesso === 'cortesia' ? 'fa-gift' : modoAcesso === 'pago' ? 'fa-check-circle' : modoAcesso === 'bloqueado' ? 'fa-ban' : 'fa-hourglass-half'}`}></i>
-                              <strong>Resumo da Configuração Atual</strong>
-                            </div>
-                            <div className="cg-save-summary-rows">
-                              <div className="cg-sum-row">
-                                <span>Modalidade</span>
-                                <strong>
-                                  {modoAcesso === 'cortesia'
-                                    ? '🎁 Cortesia VIP (Presente)'
-                                    : modoAcesso === 'pago'
-                                      ? '💳 Assinatura Paga Real'
-                                      : modoAcesso === 'bloqueado'
-                                        ? '🚫 Acesso Bloqueado'
-                                        : '⏳ Período de Teste'}
-                                </strong>
+                          {/* COLUNA DIREITA: RESUMO FINANCEIRO + OBSERVAÇÃO INTERNA (MESMA ALTURA, ZERO ESPAÇO VAZIO) */}
+                          <div className="cg-client-fin-col">
+                            <div className={`cg-save-summary-card cg-equal-card mode-${modoAcesso}`}>
+                              <div className="cg-save-summary-head">
+                                <i className={`fas ${modoAcesso === 'cortesia' ? 'fa-gift' : modoAcesso === 'pago' ? 'fa-check-circle' : modoAcesso === 'bloqueado' ? 'fa-ban' : 'fa-hourglass-half'}`}></i>
+                                <strong>Resumo Financeiro & Vigência</strong>
                               </div>
-                              {(modoAcesso === 'cortesia' || modoAcesso === 'pago') && (
+
+                              <div className="cg-save-summary-rows">
                                 <div className="cg-sum-row">
-                                  <span>Plano Liberado</span>
-                                  <strong>{nomePlanoResumo}</strong>
+                                  <span>Modalidade</span>
+                                  <strong>
+                                    {modoAcesso === 'cortesia'
+                                      ? '🎁 Cortesia VIP'
+                                      : modoAcesso === 'pago'
+                                        ? '💳 Pagante Real'
+                                        : modoAcesso === 'bloqueado'
+                                          ? '🚫 Bloqueado'
+                                          : '⏳ Em Teste'}
+                                  </strong>
                                 </div>
-                              )}
-                              <div className="cg-sum-row">
-                                <span>Cobrança</span>
-                                <strong>
-                                  {modoAcesso === 'cortesia'
-                                    ? 'R$ 0,00 · Sem cobrança'
-                                    : modoAcesso === 'pago'
-                                      ? `${membroEdicao.metodoPagamento || 'PIX'} · R$ ${Number(membroEdicao.valorAssinatura || 0).toFixed(2).replace('.', ',')}`
-                                      : modoAcesso === 'teste'
-                                        ? 'R$ 0,00 · Degustação'
-                                        : 'Inativa'}
-                                </strong>
+                                {(modoAcesso === 'cortesia' || modoAcesso === 'pago') && (
+                                  <div className="cg-sum-row">
+                                    <span>Plano Liberado</span>
+                                    <strong>{nomePlanoResumo}</strong>
+                                  </div>
+                                )}
+                                <div className="cg-sum-row">
+                                  <span>Cobrança</span>
+                                  <strong>
+                                    {modoAcesso === 'cortesia'
+                                      ? 'R$ 0,00 (Sem cobrança)'
+                                      : modoAcesso === 'pago'
+                                        ? `${membroEdicao.metodoPagamento || 'PIX'} · R$ ${Number(membroEdicao.valorAssinatura || 0).toFixed(2).replace('.', ',')}`
+                                        : modoAcesso === 'teste'
+                                          ? 'R$ 0,00 (Degustação)'
+                                          : 'Inativa'}
+                                  </strong>
+                                </div>
+                                <div className="cg-sum-row">
+                                  <span>{modoAcesso === 'teste' ? 'Fim do Teste' : 'Vigência até'}</span>
+                                  <strong>{modoAcesso === 'teste' ? dataFimTesteResumo : modoAcesso === 'bloqueado' ? 'Expirada' : dataVigenciaResumo}</strong>
+                                </div>
+                                <div className="cg-sum-row">
+                                  <span>1º Cadastro</span>
+                                  <strong>🔒 {formatarDataExibicao(membroEdicao.dataCadastro)}</strong>
+                                </div>
                               </div>
-                              <div className="cg-sum-row">
-                                <span>{modoAcesso === 'teste' ? 'Fim do Teste' : 'Vigência até'}</span>
-                                <strong>{modoAcesso === 'teste' ? dataFimTesteResumo : modoAcesso === 'bloqueado' ? 'Expirada' : dataVigenciaResumo}</strong>
+
+                              <div className="cg-fin-note-box">
+                                <label>Observação Interna (motivo da cortesia / acordo):</label>
+                                <textarea
+                                  rows={2}
+                                  className="cg-fin-note-textarea"
+                                  placeholder="Ex: Cortesia 30d para teste de implantação, acordo anual via PIX..."
+                                  value={membroEdicao.observacaoAdmin || ''}
+                                  onChange={e => setMembroEdicao({ ...membroEdicao, observacaoAdmin: e.target.value })}
+                                />
                               </div>
-                              <div className="cg-sum-row">
-                                <span>1º Cadastro (Imutável)</span>
-                                <strong>🔒 {formatarDataExibicao(membroEdicao.dataCadastro)}</strong>
-                              </div>
+
+                              <button
+                                type="button"
+                                className="cg-toggle-cadastral-btn"
+                                onClick={() => setMostrarDadosCadastraisEdicao(prev => !prev)}
+                              >
+                                <i className={`fas ${mostrarDadosCadastraisEdicao ? 'fa-chevron-up' : 'fa-id-card'}`}></i>
+                                {mostrarDadosCadastraisEdicao ? 'Ocultar dados cadastrais' : 'Editar nome / WhatsApp / CPF'}
+                              </button>
                             </div>
                           </div>
                         </div>
 
+                        {/* GAVETA OPCIONAL (RECOLHIDA POR PADRÃO) PARA CORRIGIR DADOS CADASTRAIS SÓ SE PRECISAR */}
+                        {mostrarDadosCadastraisEdicao && (
+                          <div className="cg-cadastral-drawer-inline">
+                            <div className="cg-form-group">
+                              <label>Nome Fantasia</label>
+                              <input
+                                type="text"
+                                className="cg-form-input"
+                                value={membroEdicao.nomeExibicao || ''}
+                                onChange={e => setMembroEdicao({ ...membroEdicao, nomeExibicao: e.target.value })}
+                                required
+                              />
+                            </div>
+                            <div className="cg-form-group">
+                              <label>Telefone / WhatsApp</label>
+                              <input
+                                type="text"
+                                className="cg-form-input"
+                                placeholder="(00) 00000-0000"
+                                value={membroEdicao.telefone || ''}
+                                onChange={e => setMembroEdicao({ ...membroEdicao, telefone: e.target.value })}
+                              />
+                            </div>
+                            <div className="cg-form-group">
+                              <label>CPF ou CNPJ</label>
+                              <input
+                                type="text"
+                                className="cg-form-input"
+                                value={membroEdicao.documento || ''}
+                                onChange={e => setMembroEdicao({ ...membroEdicao, documento: e.target.value })}
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="cg-modal-footer cg-mb-edit-footer">
                         <div className="cg-mb-edit-footer-left">
                           <span className="cg-footer-security-hint">
-                            <i className="fas fa-shield-alt"></i> Data original bloqueada contra burla de CPF/E-mail
+                            <i className="fas fa-shield-alt"></i> Data de cadastro bloqueada contra burla (E-mail + CPF/CNPJ)
                           </span>
                         </div>
                         <div className="cg-mb-edit-footer-right">

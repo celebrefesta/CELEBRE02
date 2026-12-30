@@ -8745,9 +8745,26 @@
 }
 
 @media (max-width: 860px) {
-  .cg-portal-root .cg-client-clean-grid {
+  .cg-portal-root .cg-client-clean-grid,
+  .cg-portal-root .cg-client-fin-grid {
     grid-template-columns: 1fr !important;
+  }
+  .cg-portal-root .cg-client-fin-body {
     padding: 14px !important;
+  }
+  .cg-portal-root .cg-client-top-strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cg-portal-root .cg-client-top-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .cg-portal-root .cg-client-top-actions .cg-sup-btn.primary {
+    flex: 1;
+  }
+  .cg-portal-root .cg-cadastral-drawer-inline {
+    grid-template-columns: 1fr !important;
   }
   .cg-portal-root .cg-support-toolbar-compact {
     grid-template-columns: repeat(2, 1fr);
@@ -8762,6 +8779,179 @@
     display: none;
   }
 }
+
+/* Layout Zero-Scroll 100% Financeiro & Planos (Colunas de Altura Igual) */
+.cg-portal-root .cg-client-studio-modal {
+  max-width: 920px !important;
+}
+
+.cg-portal-root .cg-client-fin-body {
+  display: flex !important;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px !important;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.cg-portal-root .cg-client-top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.cg-portal-root .cg-client-top-id {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cg-portal-root .cg-client-sub-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #64748b;
+  flex-wrap: wrap;
+}
+
+.cg-portal-root .cg-team-owner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.cg-portal-root .cg-client-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cg-portal-root .cg-client-top-actions .cg-sup-btn {
+  height: 34px;
+  padding: 0 11px;
+}
+
+.cg-portal-root .cg-client-top-actions .cg-sup-btn:not(.primary) {
+  width: 34px;
+  padding: 0;
+}
+
+.cg-portal-root .cg-client-fin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.cg-portal-root .cg-client-fin-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cg-portal-root .cg-equal-card {
+  flex: 1;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.cg-portal-root .cg-fin-note-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.35);
+}
+
+.cg-portal-root .cg-fin-note-box label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.cg-portal-root .cg-fin-note-textarea {
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 7px 9px;
+  resize: none;
+  box-sizing: border-box;
+}
+
+.cg-portal-root .cg-toggle-cadastral-btn {
+  margin-top: 6px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px dashed #cbd5e1;
+  background: transparent;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.cg-portal-root .cg-toggle-cadastral-btn:hover {
+  border-color: #64748b;
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.cg-portal-root .cg-cadastral-drawer-inline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+[data-theme^='dark'] .cg-portal-root .cg-client-top-strip,
+[data-theme^='dark'] .cg-portal-root .cg-cadastral-drawer-inline {
+  background: #0f172a;
+  border-color: #334155;
+}
+[data-theme^='dark'] .cg-portal-root .cg-fin-note-textarea {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+[data-theme^='dark'] .cg-portal-root .cg-toggle-cadastral-btn {
+  border-color: #334155;
+  color: #94a3b8;
+}
+[data-theme^='dark'] .cg-portal-root .cg-toggle-cadastral-btn:hover {
+  color: #f8fafc;
+  border-color: #64748b;
+}
+
 
 
 
